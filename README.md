@@ -55,7 +55,8 @@ Data satu meja ada di `rooms/<KODE>` di database:
 3. **Putus koneksi**: Firebase `onDisconnect` menandai pemain offline. Host langsung menyuruh bot memainkan kursinya; setelah ±20 detik di antara ronde kursinya diserahkan ke bot. Kalau kembali (buka link yang sama di tab yang sama), dia duduk lagi.
 4. **Host keluar**: pemain yang paling lama di meja otomatis jadi host dan melanjutkan `state` yang sama.
 5. **Chip** tiap pemain tersimpan di akunnya (`users/<uid>/save`). Hasil ronde dari host diterapkan sekali per ronde.
-6. **Batas waktu**: capsa 90 detik menyusun (habis → Susun otomatis), blackjack 20 detik taruhan dan 30 detik per giliran (habis → Berhenti).
+6. **Meja blackjack bisa diatur host** (di antara ronde): jumlah kursi 2–6 dan **Isi bot** nyala/mati. Bot mati = kursi tanpa orang dibiarkan kosong; pemain yang keluar juga meninggalkan kursi kosong. Pengaturan disimpan di `state.cfg`.
+7. **Batas waktu**: capsa 90 detik menyusun (habis → Susun otomatis), blackjack 20 detik taruhan dan 30 detik per giliran (habis → Berhenti).
 
 > Catatan curang: ini untuk main santai. Semua kartu tersimpan di database tanpa enkripsi, jadi orang yang paham teknis bisa mengintip lewat DevTools. Tidak ada anti-curang.
 

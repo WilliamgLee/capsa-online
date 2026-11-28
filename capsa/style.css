@@ -183,3 +183,6 @@ aside{display:flex;flex-direction:column;gap:14px}
 #rankTab button{min-height:40px}
 .menu .sm{display:none}
 @media(max-width:520px){.menu .lg{display:none}.menu .sm{display:inline}}
+.stepper{display:flex;align-items:center;gap:8px;font-weight:600}.stepper .btn{min-height:44px;width:44px;padding:0;font-size:22px}.stepper b{min-width:22px;text-align:center;font-size:20px;color:var(--gold)}
+.oseat.empty{justify-content:center;border:2px dashed #ffffff26;background:none;min-height:90px;color:var(--mute)}
+.pl.empty{opacity:.6}.pl.empty i{background:none;border:1.5px dashed #ffffff80}

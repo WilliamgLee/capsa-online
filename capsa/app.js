@@ -377,7 +377,12 @@ const enc=c=>c.r+SL[c.s];
 const dec=x=>({r:x.slice(0,-1),s:LS[x.slice(-1)],id:x});
 const decL=s=>s?String(s).split(',').filter(Boolean).map(dec):[];
 const encL=a=>a.map(enc).join(',');
-const SEATS=['s0','s1','s2','s3'];
+const SEATS=['s0','s1','s2','s3'];// capsa selalu 4 kursi
+// Blackjack: jumlah kursi diatur host (st.cfg.n, 2–6). KEYS(st) = daftar kursi meja ini.
+const ALLK=['s0','s1','s2','s3','s4','s5'];
+const KEYS=st=>st&&st.game==='bj'?ALLK.slice(0,(st.cfg&&st.cfg.n)||4):SEATS;
+const botsOn=st=>!(st&&st.cfg&&st.cfg.bots===false);
+const BOTX=['Mbak Sari','Pak Joko','Om Rudi'];
 const DEAL_MS=3600,ARR_MS=90000,BET_MS=20000,TURN_MS=30000,AWAY_MS=25000;
 const rid=(n,abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789')=>{let s='';const a=new Uint32Array(n);crypto.getRandomValues(a);for(const x of a)s+=abc[x%abc.length];return s};
 const clone=o=>JSON.parse(JSON.stringify(o??null));
@@ -390,7 +395,7 @@ const O={net:null,code:null,rp:'',meta:null,players:{},plLoaded:false,st:null,ac
 const L={round:-1,hand:[],rows:{top:[],mid:[],back:[]},target:'back',sent:0,anim:-1,cnt:{},bjSeen:{},bjRound:-1,bet:0,lastBet:0};
 const now=()=>O.net?O.net.now():Date.now();
 const alive=p=>!!p&&p.online!==false&&now()-(p.seen||0)<AWAY_MS;
-const seatOf=(st,u)=>{if(!st||!st.seats)return null;for(const k of SEATS){const s=st.seats[k];if(s&&s.k==='h'&&s.u===u)return k}return null};
+const seatOf=(st,u)=>{if(!st||!st.seats)return null;for(const k of KEYS(st)){const s=st.seats[k];if(s&&s.k==='h'&&s.u===u)return k}return null};
 const myKey=()=>seatOf(O.st,myId);
 
 // ---------- lobby ----------
@@ -494,17 +499,20 @@ function hostStep(){
   d=(st.game==='cp'?cpTick(st,t):bjTick(st,t))||d;
   if(d){commit(st);if(O.react){O.react=false;botReact2(O.st)}}}
 const between=st=>st.game==='cp'?(st.phase==='idle'||st.phase==='show'):(st.phase==='idle'||st.phase==='done'||st.phase==='bet');
-function mkBot(st){const used=new Set(SEATS.map(k=>st.seats[k]&&st.seats[k].k==='b'?st.seats[k].bi:-1));const bi=[0,1,2].find(i=>!used.has(i));
-  return bi===undefined?{k:'b',bi:Math.random()*3|0,name:'Bot '+rid(2)}:{k:'b',bi,name:BOTN[bi]}}
+function mkBot(st){const used=new Set(KEYS(st).map(k=>st.seats[k]&&st.seats[k].k==='b'?st.seats[k].name:''));
+  const names=[...BOTN,...BOTX],i=names.findIndex(n=>!used.has(n));
+  return i<0?{k:'b',bi:Math.random()*3|0,name:'Bot '+rid(2)}:{k:'b',bi:i%3,name:names[i]}}
+// kursi yang ditinggal / kosong: bot kalau "Isi bot" nyala, kalau tidak kursi kosong
+const freeSeat=st=>botsOn(st)?mkBot(st):{k:'e'};
 function syncSeats(st,t){
   let d=false;const btw=between(st);
-  for(const k of SEATS){const s=st.seats[k];if(!s||s.k!=='h')continue;const p=O.players[s.u];
+  for(const k of KEYS(st)){const s=st.seats[k];if(!s||s.k!=='h')continue;const p=O.players[s.u];
     if(alive(p)){if(s.away){delete s.away;delete s.awayAt;d=true}if(p.name&&p.name!==s.name){s.name=p.name;d=true}}
     else{if(!s.away){s.away=1;s.awayAt=t;d=true}
-      if(btw&&(t-(s.awayAt||t)>20000||(p&&p.seen===0))){st.seats[k]=mkBot(st);if(st.bets)delete st.bets[k];d=true}}}
-  if(btw){const seated=new Set(SEATS.map(k=>st.seats[k]&&st.seats[k].k==='h'?st.seats[k].u:null).filter(Boolean));
+      if(btw&&(t-(s.awayAt||t)>20000||(p&&p.seen===0))){st.seats[k]=freeSeat(st);if(st.bets)delete st.bets[k];d=true}}}
+  if(btw){const seated=new Set(KEYS(st).map(k=>st.seats[k]&&st.seats[k].k==='h'?st.seats[k].u:null).filter(Boolean));
     const wait=Object.entries(O.players).filter(([u,p])=>alive(p)&&!seated.has(u)).sort((a,b)=>(a[1].joined||0)-(b[1].joined||0));
-    for(const[u,p]of wait){const k=SEATS.find(k=>!st.seats[k]||st.seats[k].k==='b');if(!k)break;st.seats[k]={k:'h',u,name:p.name||'Pemain'};if(st.bets)delete st.bets[k];d=true}}
+    for(const[u,p]of wait){const k=KEYS(st).find(k=>!st.seats[k]||st.seats[k].k!=='h');if(!k)break;st.seats[k]={k:'h',u,name:p.name||'Pemain'};if(st.bets)delete st.bets[k];d=true}}
   return d}
 
 // -- capsa host --
@@ -544,11 +552,11 @@ const addC=(s,c)=>s?s+','+c:c;
 function bjDraw(st){let a=st.shoe?st.shoe.split(','):[];if(a.length<60){a=[];for(let d=0;d<6;d++)for(const s of SUITS)for(const r of RANKS)a.push(r+SL[s]);shuffle(a)}const c=a.pop();st.shoe=a.join(',');return c}
 const order=st=>(st.order||'').split(',').filter(Boolean);
 function bjStartBet(st,t){st.round=(st.round||0)+1;st.phase='bet';st.bets={};st.hands=null;st.dealer='';st.res=null;st.turn=null;st.order='';st.deadline=t+BET_MS;st.note=null;
-  SEATS.forEach(k=>{const s=st.seats[k];if(s&&s.k==='b')st.bets[k]=[25,50,100][Math.random()*3|0]})}
+  KEYS(st).forEach(k=>{const s=st.seats[k];if(s&&s.k==='b')st.bets[k]=[25,50,100][Math.random()*3|0]})}
 function bjStart(){if(!O.isHost||!O.st)return;const st=clone(O.st);if(!(st.phase==='idle'||st.phase==='done'))return;const t=now();syncSeats(st,t);bjStartBet(st,t);commit(st)}
 const dealAnimMs=n=>((n+1)*2*180)+400;
 function bjDeal(st,t){
-  const act=SEATS.filter(k=>st.seats[k]&&st.bets&&st.bets[k]>0);st.hands={};act.forEach(k=>st.hands[k]=[{c:'',b:st.bets[k]}]);st.dealer='';
+  const act=KEYS(st).filter(k=>st.seats[k]&&st.bets&&st.bets[k]>0);st.hands={};act.forEach(k=>st.hands[k]=[{c:'',b:st.bets[k]}]);st.dealer='';
   for(let r=0;r<2;r++){act.forEach(k=>{st.hands[k][0].c=addC(st.hands[k][0].c,bjDraw(st))});st.dealer=addC(st.dealer,bjDraw(st))}
   st.order=act.join(',');st.dealAt=t;const t0=t+dealAnimMs(act.length);
   if(val(decL(st.dealer)).t===21){st.phase='dealer';st.turnAt=t0;return}
@@ -580,7 +588,7 @@ function bjBot(st,t,human){
   bjMove(st,mv,t)}
 function bjTick(st,t){
   let d=false;
-  if(st.phase==='bet'){const hum=SEATS.filter(k=>{const s=st.seats[k];return s&&s.k==='h'&&!s.away});
+  if(st.phase==='bet'){const hum=KEYS(st).filter(k=>{const s=st.seats[k];return s&&s.k==='h'&&!s.away});
     const all=hum.length&&hum.every(k=>st.bets&&st.bets[k]>0);
     if(all||t>=st.deadline){if(hum.some(k=>st.bets&&st.bets[k]>0))bjDeal(st,t);else{st.phase='idle';st.bets=null;st.note='Tidak ada yang bertaruh. Host bisa mulai ronde lagi.'}d=true}}
   else if(st.phase==='play'&&st.turn){const s=st.seats[st.turn.k];
@@ -604,7 +612,7 @@ function bjSettle(st,t){
 // -- bot ngobrol (hanya host yang mengirim, supaya tidak dobel) --
 function botLine(k,kind){const s=O.st&&O.st.seats&&O.st.seats[k];if(!O.isHost||!s||s.k!=='b')return;const bi=s.bi%3;
   O.net.push(O.rp+'/chat',{u:'bot',n:s.name,c:bi,t:pick(LINES[kind][bi]),ts:now()})}
-const botSeats=()=>SEATS.filter(k=>O.st&&O.st.seats[k]&&O.st.seats[k].k==='b');
+const botSeats=()=>KEYS(O.st).filter(k=>O.st&&O.st.seats[k]&&O.st.seats[k].k==='b');
 function botSay2(kind){const b=botSeats();if(b.length&&Math.random()<.6)setTimeout(()=>botLine(pick(b),kind),900)}
 function botReact2(st){const b=shuffle(botSeats()).slice(0,2);
   b.forEach((k,i)=>{const r=st.res&&st.res[k],x=r?(st.game==='cp'?r.p:r.net):0;setTimeout(()=>botLine(k,x>0?'win':x<0?'lose':'any'),900+i*1100)})}
@@ -640,12 +648,13 @@ function renderRoom(){
   if(!O.code||!O.st)return;const st=O.st,game=st.game,me=myKey();
   $('ocp').hidden=game!=='cp';$('obj').hidden=game!=='bj';
   const host=O.meta&&O.meta.host;
-  const seatHTML=SEATS.map(k=>{const s=st.seats&&st.seats[k];if(!s)return'';const isMe=s.k==='h'&&s.u===myId;
+  const seatHTML=KEYS(st).map(k=>{const s=st.seats&&st.seats[k];if(!s)return'';if(s.k==='e')return'';const isMe=s.k==='h'&&s.u===myId;
     const cls=s.k==='b'?'bot':s.away?'away':'';const tag=s.k==='b'?' (bot)':s.away?' (bot sementara)':'';
     return `<span class="pl ${cls}${isMe?' me':''}"><i></i>${esc(isMe?'Kamu':s.name)}${tag}${s.k==='h'&&s.u===host?' 👑︎':''}</span>`}).join('');
-  const seated=new Set(SEATS.map(k=>st.seats[k]&&st.seats[k].u));
+  const seated=new Set(KEYS(st).map(k=>st.seats[k]&&st.seats[k].u));
   const spec=Object.entries(O.players).filter(([u,p])=>alive(p)&&!seated.has(u)).map(([u,p])=>`<span class="pl spec${u===myId?' me':''}"><i></i>${esc(u===myId?'Kamu':p.name)} (menonton)${u===host?' 👑︎':''}</span>`).join('');
-  $('seatList').innerHTML=seatHTML+spec;
+  const nE=KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k==='e').length;
+  $('seatList').innerHTML=seatHTML+spec+(nE?`<span class="pl empty"><i></i>${nE} kursi kosong</span>`:'');
   if(game==='cp')renderOCP();else renderOBJ();
   applyResult();onlineTimers()}
 function oMsg(id,t,big){const m=$(id);if(m.textContent!==t||m.classList.contains('big')!==!!big){m.textContent=t;m.className='omsg'+(big?' big':'')}}
@@ -754,7 +763,7 @@ function renderOBJ(){
   const dc=decL(st.dealer),hide=ph==='play'||ph==='bet';
   $('obDealer').innerHTML=cardsHTML('d',dc,hide?1:null,nA);
   $('obDVal').textContent=dc.length?(hide?cv(dc[0]):val(dc).t):'';
-  $('obSeats').innerHTML=SEATS.map(k=>{const s=st.seats[k];if(!s)return'';const isMe=k===me,hs=st.hands&&st.hands[k]?arr(st.hands[k]):[],si=ord.indexOf(k);
+  $('obSeats').innerHTML=KEYS(st).map(k=>{const s=st.seats[k];if(!s)return'';if(s.k==='e')return'<div class="oseat empty"><small>Kursi kosong</small></div>';const isMe=k===me,hs=st.hands&&st.hands[k]?arr(st.hands[k]):[],si=ord.indexOf(k);
     const turn=ph==='play'&&st.turn&&st.turn.k===k;const r=st.res&&st.res[k];
     let info='';if(ph==='bet')info=st.bets&&st.bets[k]?'Taruhan '+fmt(st.bets[k]):(s.k==='h'&&!s.away?'memilih taruhan…':'');
     else if(!hs.length)info=ph==='idle'?'':'tidak ikut ronde ini';
@@ -773,6 +782,10 @@ function renderOBJ(){
   if(canBet){if(L.bet>S.bank)L.bet=0;$('obBet').textContent=fmt(L.bet);
     $('obChips').innerHTML=CHIPS.map(c=>{const lock=S.level<c.l;return `<button class="chip${lock?' locked':''}" style="background:${c.c}" data-ov="${c.v}" ${lock||c.v>S.bank-L.bet?'disabled':''} title="${lock?'Terbuka di level '+c.l:'Tambah '+c.v}">${c.v>=1000?c.v/1000+'K':c.v}</button>`}).join('');
     $('obPlace').disabled=L.bet<=0||wait;$('obClear').disabled=L.bet<=0}
+  const nK=KEYS(st).length,hum=KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k==='h').length,canCfg=O.isHost&&(ph==='idle'||ph==='done');
+  $('obCfg').hidden=!canCfg;$('obNv').textContent=nK;$('obBots').textContent='Isi bot: '+(botsOn(st)?'nyala':'mati');$('obBots').setAttribute('aria-pressed',String(botsOn(st)));
+  $('obN').querySelector('[data-d="-1"]').disabled=nK<=Math.max(2,hum);$('obN').querySelector('[data-d="1"]').disabled=nK>=6;
+  $('obInfo').textContent=`Meja ${nK} kursi · bot ${botsOn(st)?'nyala':'mati'}`+(canCfg?'':' · diatur host');
   $('obStart').hidden=!(O.isHost&&(ph==='idle'||ph==='done'));$('obStart').textContent=ph==='done'?'Ronde berikutnya':'Mulai ronde';
   const hn=hostName(),cur=st.turn&&st.seats[st.turn.k];
   if(ph==='idle')oMsg('obMsg',st.note||(O.isHost?'Kamu host. Tekan Mulai ronde.':`Menunggu ${hn} memulai ronde…`));
@@ -788,6 +801,18 @@ $('obPlace').onclick=()=>{if(L.bet<=0||L.bet>S.bank)return;L.lastBet=L.bet;L.pen
 const bjMv=m=>()=>{if($('obPlay').hidden)return;const b={hit:'obHit',stand:'obStand',dbl:'obDbl',split:'obSplit'}[m];if($(b).disabled)return;L.pend=send(m);renderOBJ()};
 $('obHit').onclick=bjMv('hit');$('obStand').onclick=bjMv('stand');$('obDbl').onclick=bjMv('dbl');$('obSplit').onclick=bjMv('split');
 $('obStart').onclick=bjStart;
+// Host mengatur meja blackjack (hanya di antara ronde): jumlah kursi 2–6 dan isi bot.
+function bjSetCfg(n,bots){
+  if(!O.isHost||!O.st)return;const st=clone(O.st);
+  if(!(st.phase==='idle'||st.phase==='done'))return toast('Atur meja di antara ronde ya');
+  const humans=KEYS(st).map(k=>st.seats[k]).filter(s=>s&&s.k==='h');
+  n=Math.max(2,Math.min(6,n));if(n<humans.length)return toast(`Ada ${humans.length} pemain, kursi tidak bisa kurang dari itu`);
+  st.cfg={n,bots:!!bots};st.seats={};
+  ALLK.slice(0,n).forEach((k,i)=>{st.seats[k]=i<humans.length?humans[i]:freeSeat(st)});
+  st.phase='idle';st.hands=null;st.res=null;st.bets=null;st.dealer='';st.order='';st.note=null;
+  commit(st);sfx.chip()}
+$('obN').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!O.st)return;bjSetCfg(((O.st.cfg&&O.st.cfg.n)||4)+(+b.dataset.d),botsOn(O.st))});
+$('obBots').onclick=()=>{if(O.st)bjSetCfg((O.st.cfg&&O.st.cfg.n)||4,!botsOn(O.st))};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||mode!=='on'||openP||!O.st||O.st.game!=='bj')return;const k=e.key.toLowerCase();
   if(k==='h')bjMv('hit')();else if(k==='s')bjMv('stand')();else if(k==='d')bjMv('dbl')();else if(k==='p')bjMv('split')()});
 
