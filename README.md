@@ -1,0 +1,97 @@
+# Blackjack Malam · Capsa Online
+
+Game kartu santai (Capsa susun + Blackjack) dengan mode **solo** dan **online bareng teman**.
+Situs statis tanpa server (tanpa build). Sinkronisasi online lewat **Firebase Realtime Database (paket gratis Spark)**.
+Chip virtual, bukan uang sungguhan.
+
+- `/capsa` → game (`capsa/index.html`)
+- `/` → langsung diarahkan ke `/capsa`
+
+## Struktur
+
+```
+index.html              redirect ke /capsa
+vercel.json             cleanUrls (/capsa tanpa .html)
+database.rules.json     Security Rules Firebase (tempel di console)
+capsa/
+  index.html            markup halaman
+  style.css             tampilan (felt hijau, kayu, emas)
+  firebase-config.js    <-- isi config Firebase-mu di sini
+  audio.js              semua suara (Web Audio + buka kunci di sentuhan pertama)
+  net.js                lapisan data: Firebase, atau "mode uji lokal" antar-tab
+  app.js                logika game: solo blackjack, solo capsa, dan mode online
+```
+
+## Cara kerja mode online (singkat)
+
+Data satu meja ada di `rooms/<KODE>` di database:
+
+| Path | Siapa yang menulis | Isi |
+|---|---|---|
+| `meta` | pembuat meja / host baru | jenis game, siapa host, kapan kedaluwarsa |
+| `players/<id>` | tiap pemain (dirinya sendiri) | nama, online, detak "masih hidup" tiap 8 detik |
+| `act/<id>` | tiap pemain | aksi terakhir: susunan capsa, taruhan, ambil/berhenti/… |
+| `state` | **hanya host** | kursi, kartu, giliran, batas waktu, hasil |
+| `chat` | semua | pesan (maks 140 huruf, ditampilkan sebagai teks biasa) |
+
+1. **Host** membaca `act`, memvalidasi, lalu menulis `state` baru. Pemain lain cuma membaca `state` dan menggambar ulang layar. Karena semua menggambar dari data yang sama, animasi bagi kartu juga sinkron (waktu mulai animasi disimpan di `state.dealAt`, pakai jam server).
+2. **Bot** dijalankan host: mengisi kursi kosong, menyusun capsa, main blackjack, dan ikut ngobrol.
+3. **Putus koneksi**: Firebase `onDisconnect` menandai pemain offline. Host langsung menyuruh bot memainkan kursinya; setelah ±20 detik di antara ronde kursinya diserahkan ke bot. Kalau kembali (buka link yang sama di tab yang sama), dia duduk lagi.
+4. **Host keluar**: pemain yang paling lama di meja otomatis jadi host dan melanjutkan `state` yang sama.
+5. **Chip** tiap pemain tetap di `localStorage` perangkat masing-masing. Hasil ronde dari host diterapkan sekali per ronde.
+6. **Batas waktu**: capsa 90 detik menyusun (habis → Susun otomatis), blackjack 20 detik taruhan dan 30 detik per giliran (habis → Berhenti).
+
+> Catatan curang: ini untuk main santai. Semua kartu tersimpan di database tanpa enkripsi, jadi orang yang paham teknis bisa mengintip lewat DevTools. Tidak ada anti-curang.
+
+## Mode uji lokal (tanpa Firebase)
+
+Selama `capsa/firebase-config.js` masih berisi `ISI_...`, mode Online memakai **mode uji lokal**: data dikirim antar-tab lewat `BroadcastChannel`. Buka 2 tab di browser yang sama untuk mencoba. Chip di mode ini terbagi antar tab (sama-sama satu localStorage).
+
+Jalankan lokal:
+
+```bash
+python3 -m http.server 8080
+# buka http://localhost:8080/capsa/#online di dua tab
+```
+
+## Setup Firebase (gratis, tanpa kartu kredit)
+
+1. Buka https://console.firebase.google.com → **Add project** (Google Analytics boleh dimatikan). Paket otomatis **Spark** (gratis).
+2. Menu **Build → Realtime Database → Create Database**. Pilih lokasi **Singapore (asia-southeast1)**, mulai dalam **locked mode**.
+3. Tab **Rules** → hapus isinya → tempel isi `database.rules.json` → **Publish**.
+4. **Project settings (⚙️) → General → Your apps → ikon Web `</>`** → beri nama → Register. Salin objek `firebaseConfig`.
+   Pastikan ada baris `databaseURL` (muncul kalau database dibuat sebelum mendaftarkan app; kalau tidak ada, salin URL dari halaman Realtime Database, contoh `https://nama-project-default-rtdb.asia-southeast1.firebasedatabase.app`).
+5. Tempel ke `capsa/firebase-config.js`, commit, push. Vercel otomatis deploy ulang.
+
+Aturan (rules) yang dipakai:
+- Hanya path `rooms/<KODE>` yang bisa dibaca/ditulis, kode harus format `CAPSA-XXXX` / `BJACK-XXXX`.
+- Meja hanya bisa ditulis selama belum kedaluwarsa (12 jam, host memperpanjang otomatis selama masih dipakai).
+- Meja kedaluwarsa boleh dihapus; setiap kali ada yang membuka mode Online, game menghapus sampai 10 meja kedaluwarsa (paket gratis tidak punya TTL otomatis).
+- Nama maks 16 huruf, pesan chat maks 140 huruf, field lain ditolak.
+
+## Deploy ke Vercel (langkah demi langkah)
+
+1. Login https://vercel.com pakai akun GitHub.
+2. **Add New… → Project** → pilih repo `capsa-online` → **Import**.
+   (Kalau repo tidak muncul: **Adjust GitHub App Permissions** → beri akses ke repo ini.)
+3. **Framework Preset: Other**. Build Command & Output Directory **kosongkan** (situs statis). Root Directory: `./`.
+4. Klik **Deploy**. Tunggu ±30 detik → dapat URL, misal `https://capsa-online.vercel.app`.
+5. Buka `https://<url>/capsa`. Undang teman: tab **Online → Buat meja → Salin link** atau **Bagikan**.
+6. (Opsional) Domain sendiri: Project → **Settings → Domains** → tambah `capsa.william-lee.dev` lalu ikuti instruksi DNS.
+
+Setiap `git push` ke branch `main` = deploy ulang otomatis.
+
+### Uji setelah Firebase diisi (2 menit)
+
+1. Buka `/capsa#online` di laptop → isi nama → **Buat meja**.
+2. Buka link undangan di HP (data seluler, bukan Wi-Fi yang sama, biar benar-benar online) → isi nama → masuk.
+3. Laptop: **Bagikan capsa**. Cek animasi bagi kartu muncul di dua layar, timer berjalan, dua-duanya **Siap**, kartu terbuka bersamaan.
+4. Kirim chat dari HP, muncul di laptop.
+5. Tutup tab laptop (host). Dalam ±5 detik HP menampilkan "Host meja sekarang: kamu" dan bisa lanjut membagikan kartu.
+6. Kalau muncul error `PERMISSION_DENIED` di console: rules belum di-Publish atau `databaseURL` salah.
+
+## Suara di HP
+
+- Browser HP mengunci audio sampai ada sentuhan. `audio.js` membuka kunci di sentuhan/klik/tombol pertama (Web Audio `resume()` + 1 sampel hening, plus `navigator.audioSession = 'playback'` di iOS 17+ supaya tetap bunyi walau tombol senyap aktif).
+- Sebelum disentuh, muncul pil "Ketuk di mana saja untuk menyalakan suara". Kalau browser tetap menolak, pil berubah merah dengan petunjuk.
+- Kalau game dipasang di dalam iframe situs lain, iframe-nya perlu izin: `<iframe src="https://<url>/capsa" allow="autoplay"></iframe>`.

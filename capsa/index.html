@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blackjack Malam · Capsa Online</title>
+<meta name="description" content="Capsa susun dan blackjack santai, main sendiri atau online bareng teman. Chip virtual.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="toasts" id="toasts"></div>
+<button class="sndpill" id="sndPill" hidden></button>
+<div class="wrap">
+<header>
+  <h1>Blackjack Malam</h1>
+  <nav class="modes"><button data-m="bj">Blackjack</button><button data-m="cp">Capsa</button><button data-m="on">Online</button></nav>
+  <button class="btn ghost" id="sound" style="min-height:40px;padding:0 14px" aria-pressed="true">Suara: nyala</button>
+  <div class="stat"><span>Chip</span><b id="bank">1.000</b></div>
+  <div class="stat" id="streakBox"><span>Streak menang</span><b id="streak">0</b></div>
+  <div class="stat lvl"><span id="lvlTxt">Level 1</span><div class="bar"><i id="xpBar"></i></div></div>
+</header>
+<div class="grid">
+<main class="table" id="bjView">
+  <div class="zone">
+    <div class="label">Dealer <b id="dVal"></b></div>
+    <div class="cards" id="dealer"></div>
+  </div>
+  <div class="mid-row"><div id="msg">Pasang taruhan, lalu Bagikan</div></div>
+  <div class="zone"><div class="hands" id="hands"></div></div>
+  <div class="controls" id="play">
+    <button class="btn" id="hit">Ambil<kbd>H</kbd></button>
+    <button class="btn" id="stand">Berhenti<kbd>S</kbd></button>
+    <button class="btn" id="dbl">Gandakan<kbd>D</kbd></button>
+    <button class="btn" id="split">Pisah<kbd>P</kbd></button>
+  </div>
+  <div class="rail" id="betting">
+    <div id="chips" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div>
+    <div class="betbox">Taruhan <b id="bet">0</b></div>
+    <button class="btn ghost" id="clear">Hapus</button>
+    <button class="btn ghost" id="allin" style="color:var(--gold)">All in<kbd>A</kbd></button>
+    <button class="btn ghost" id="rebet">Ulang &amp; bagikan<kbd>R</kbd></button>
+    <button class="btn gold" id="deal">Bagikan<kbd>Spasi</kbd></button>
+  </div>
+  <p class="note">Chip virtual, tanpa uang sungguhan. Blackjack bayar 3:2, dealer berhenti di 17.</p>
+</main>
+<main class="table cp" id="cpView" hidden>
+  <div class="bots" id="bots"></div>
+  <div class="mid-row"><div class="deckwrap"><div class="deck" id="deck" hidden><div class="card sm back" style="transform:translate(-3px,3px)"></div><div class="card sm back" style="transform:translate(-1.5px,1.5px)"></div><div class="card sm back"></div><small>Dealer</small></div><div id="cpMsg">Pilih nilai per poin, lalu Bagikan</div></div></div>
+  <div class="prows" id="prows"></div>
+  <div class="phand" id="phand"></div>
+  <div class="controls" id="cpPlay">
+    <button class="btn" id="cpAuto">Susun otomatis</button>
+    <button class="btn ghost" id="cpBack">Kembalikan semua</button>
+    <button class="btn gold" id="cpOpen">Buka kartu</button>
+  </div>
+  <div class="rail" id="cpBet">
+    <div id="cpChips" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div>
+    <div class="betbox">Per poin <b id="cpStake">10</b></div>
+    <button class="btn gold" id="cpDeal">Bagikan capsa</button>
+  </div>
+  <div class="chat">
+    <h3>Obrolan meja</h3>
+    <div class="log" id="log" aria-live="polite"></div>
+    <form class="chatf" id="chatf"><input id="chatIn" maxlength="140" autocomplete="off" placeholder="Ketik pesan… (bot ikut nimbrung)" aria-label="Pesan chat"><button class="btn gold" type="submit">Kirim</button></form>
+  </div>
+  <p class="note">Susun 13 kartu: belakang (5) ≥ tengah (5) ≥ depan (3). Menang satu baris +1 poin. Bonus: trips di depan 3, full house di tengah 2, four of a kind 4 (belakang) / 8 (tengah), straight flush 5 / 10. Menang 3 baris atas lawan yang sama: poin ×2.</p>
+</main>
+<main class="table ono" id="onView" hidden>
+  <section class="lobby" id="lobby">
+    <h2>Main online bareng teman</h2>
+    <p class="netnote" id="netNote" hidden></p>
+    <label class="fld">Nama panggilan<input id="nick" maxlength="16" autocomplete="nickname" placeholder="mis. Willy"></label>
+    <div class="seg" id="gamePick"><button data-g="cp" class="on">Capsa susun</button><button data-g="bj">Blackjack</button></div>
+    <button class="btn gold" id="mkRoom">Buat meja</button>
+    <div class="or">atau gabung pakai kode</div>
+    <form class="joinrow" id="joinF"><input id="joinCode" maxlength="10" placeholder="CAPSA-7K2Q" aria-label="Kode ruangan" autocomplete="off"><button class="btn" type="submit">Gabung</button></form>
+    <p class="note warn" id="lobbyErr" style="margin:0"></p>
+    <p class="note" style="margin:0">2–4 orang per meja. Kursi kosong diisi bot. Chip tetap tersimpan di perangkat masing-masing.</p>
+  </section>
+  <section id="room" hidden>
+    <div class="roombar"><span class="code" id="roomCode"></span><button class="btn ghost" id="copyLink">Salin link</button><button class="btn ghost" id="shareLink">Bagikan</button><button class="btn ghost" id="leave">Keluar</button></div>
+    <div class="seatlist" id="seatList"></div>
+    <div id="ocp" hidden>
+      <div class="bots" id="oBots"></div>
+      <div class="mid-row"><div class="deckwrap"><div class="deck" id="oDeck" hidden><div class="card sm back" style="transform:translate(-3px,3px)"></div><div class="card sm back" style="transform:translate(-1.5px,1.5px)"></div><div class="card sm back"></div><small>Dealer</small></div><div id="oMsg" class="omsg"></div><span class="timer" id="oTimer" hidden></span></div></div>
+      <div class="prows" id="oRows"></div>
+      <div class="phand" id="oHand"></div>
+      <div class="controls" id="oPlay">
+        <button class="btn" id="oAuto">Susun otomatis</button>
+        <button class="btn ghost" id="oBack">Kembalikan semua</button>
+        <button class="btn gold" id="oReady">Siap</button>
+      </div>
+      <div class="hostrow" id="oHost">
+        <div id="oStakes" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div>
+        <div class="betbox">Per poin <b id="oStake">10</b></div>
+        <button class="btn gold" id="oDeal">Bagikan capsa</button>
+      </div>
+    </div>
+    <div id="obj" hidden>
+      <div class="zone" style="min-height:0"><div class="label">Dealer <b id="obDVal"></b></div><div class="cards" id="obDealer"></div></div>
+      <div style="text-align:center;margin:8px 0"><div id="obMsg" class="omsg"></div><span class="timer" id="obTimer" hidden></span></div>
+      <div class="obseats" id="obSeats"></div>
+      <div class="controls" id="obPlay">
+        <button class="btn" id="obHit">Ambil<kbd>H</kbd></button>
+        <button class="btn" id="obStand">Berhenti<kbd>S</kbd></button>
+        <button class="btn" id="obDbl">Gandakan<kbd>D</kbd></button>
+        <button class="btn" id="obSplit">Pisah<kbd>P</kbd></button>
+      </div>
+      <div class="rail" id="obBetting">
+        <div id="obChips" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div>
+        <div class="betbox">Taruhan <b id="obBet">0</b></div>
+        <button class="btn ghost" id="obClear">Hapus</button>
+        <button class="btn gold" id="obPlace">Pasang</button>
+      </div>
+      <div class="hostrow"><button class="btn gold" id="obStart">Mulai ronde</button></div>
+    </div>
+    <div class="chat">
+      <h3>Obrolan meja</h3>
+      <div class="log" id="oLog" aria-live="polite"></div>
+      <form class="chatf" id="oChatF"><input id="oChatIn" maxlength="140" autocomplete="off" placeholder="Ketik pesan ke semua pemain…" aria-label="Pesan chat"><button class="btn gold" type="submit">Kirim</button></form>
+    </div>
+    <p class="note">Main santai: kartu disimpan di database tanpa enkripsi, jadi orang yang paham teknis bisa mengintip. Jangan dipakai taruhan sungguhan.</p>
+  </section>
+</main>
+<aside>
+  <div class="panel">
+    <h2>Bonus harian</h2>
+    <button class="btn gold" id="daily">Klaim</button>
+    <p class="note" id="dailyNote" style="text-align:left;margin:8px 0 0"></p>
+  </div>
+  <div class="panel"><h2>Statistik</h2><div class="rows" id="stats"></div></div>
+  <div class="panel"><h2>Pencapaian <span id="achCount" style="font:600 14px Outfit;color:var(--mute)"></span></h2><div class="ach" id="ach"></div></div>
+  <div class="panel" id="resetBox">
+    <h2>Mulai dari awal</h2>
+    <button class="btn ghost" id="resetBtn" style="width:100%">Reset semua progres</button>
+    <div id="resetAsk" hidden>
+      <p class="note warn" style="text-align:left;margin:0 0 10px">Chip kembali ke 1.000, level, statistik, dan pencapaian dihapus. Tidak bisa dibatalkan.</p>
+      <div style="display:flex;gap:8px"><button class="btn" id="resetYes" style="flex:1;background:var(--red);color:#fff;box-shadow:0 4px 0 #7a1c1c">Ya, reset</button><button class="btn ghost" id="resetNo" style="flex:1">Batal</button></div>
+    </div>
+  </div>
+</aside>
+</div>
+</div>
+<script src="firebase-config.js"></script>
+<script src="audio.js"></script>
+<script src="net.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

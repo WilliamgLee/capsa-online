@@ -1,0 +1,46 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      ".read": "query.orderByChild === 'meta/expires' && query.limitToFirst <= 20",
+      ".indexOn": ["meta/expires"],
+      "$code": {
+        ".read": "$code.matches(/^(CAPSA|BJACK)-[A-Z2-9]{4}$/)",
+        ".write": "$code.matches(/^(CAPSA|BJACK)-[A-Z2-9]{4}$/) && ((!data.exists() && newData.child('meta/expires').isNumber()) || (data.exists() && newData.exists() && data.child('meta/expires').val() > now) || (data.exists() && !newData.exists() && data.child('meta/expires').val() < now))",
+        "meta": {
+          "game": { ".validate": "newData.val() === 'cp' || newData.val() === 'bj'" },
+          "host": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "created": { ".validate": "newData.isNumber()" },
+          "expires": { ".validate": "newData.isNumber() && newData.val() <= now + 46800000" },
+          "$other": { ".validate": false }
+        },
+        "players": {
+          "$uid": {
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+            "online": { ".validate": "newData.isBoolean()" },
+            "seen": { ".validate": "newData.isNumber()" },
+            "joined": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "act": {
+          "$uid": { ".validate": "newData.hasChildren(['n', 't'])" }
+        },
+        "chat": {
+          "$msg": {
+            ".validate": "newData.hasChildren(['u', 'n', 't', 'ts'])",
+            "u": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "n": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "t": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 140" },
+            "ts": { ".validate": "newData.isNumber()" },
+            "c": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "state": { ".validate": "newData.hasChildren(['game', 'phase'])" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
