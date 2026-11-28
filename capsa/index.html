@@ -12,6 +12,7 @@
 </head>
 <body>
 <div class="toasts" id="toasts"></div>
+<div class="invite" id="invite" hidden role="alertdialog" aria-live="assertive"><p id="invText"></p><div style="display:flex;gap:8px"><button class="btn gold" id="invYes">Gabung</button><button class="btn ghost" id="invNo">Nanti</button></div></div>
 <button class="sndpill" id="sndPill" hidden></button>
 <div class="wrap">
 <header>
@@ -23,12 +24,13 @@
   <div class="stat lvl"><span id="lvlTxt">Level 1</span><div class="bar"><i id="xpBar"></i></div></div>
 </header>
 <nav class="menu" id="menu" aria-label="Menu">
-  <button data-p="akun">Akun</button>
-  <button data-p="quest">Quest<i class="dot" id="dotQuest" hidden></i></button>
-  <button data-p="bonus">Bonus<i class="dot" id="dotBonus" hidden></i></button>
-  <button data-p="stat"><span class="lg">Statistik</span><span class="sm">Stat</span></button>
-  <button data-p="ach"><span class="lg">Pencapaian</span><span class="sm">Capaian</span></button>
-  <button data-p="rank"><span class="lg">Peringkat</span><span class="sm">Top</span></button>
+  <button data-p="akun"><span class="ic" aria-hidden="true">👤</span>Akun</button>
+  <button data-p="friends"><span class="ic" aria-hidden="true">👥</span>Teman<i class="dot" id="dotFriends" hidden></i></button>
+  <button data-p="quest"><span class="ic" aria-hidden="true">🎯</span>Quest<i class="dot" id="dotQuest" hidden></i></button>
+  <button data-p="bonus"><span class="ic" aria-hidden="true">🎁</span>Bonus<i class="dot" id="dotBonus" hidden></i></button>
+  <button data-p="stat"><span class="ic" aria-hidden="true">📊</span><span class="lg">Statistik</span><span class="sm">Stat</span></button>
+  <button data-p="ach"><span class="ic" aria-hidden="true">🏅</span><span class="lg">Pencapaian</span><span class="sm">Capaian</span></button>
+  <button data-p="rank"><span class="ic" aria-hidden="true">🏆</span><span class="lg">Peringkat</span><span class="sm">Top</span></button>
 </nav>
 <div class="grid">
 <main class="table" id="bjView">
@@ -188,6 +190,13 @@
     <div class="seg" id="rankTab"><button type="button" data-r="wins" class="on">Menang</button><button type="button" data-r="best">Streak</button><button type="button" data-r="chips">Chip</button></div>
     <p class="note" id="rankNote" style="text-align:left;margin:0"></p>
     <ol class="rank" id="rankList"></ol>
+  </section>
+  <section data-p="friends">
+    <p class="note" id="frNote" style="text-align:left;margin:0"></p>
+    <form class="joinrow" id="frF"><input id="frIn" maxlength="16" placeholder="username teman" autocapitalize="none" spellcheck="false" aria-label="Username teman" style="text-transform:none;letter-spacing:0"><button class="btn gold" type="submit">Tambah</button></form>
+    <p class="note warn" id="frErr" style="text-align:left;margin:0"></p>
+    <div class="frl" id="frReq"></div>
+    <div class="frl" id="frList"></div>
   </section>
   <section data-p="gift">
     <div class="panel">

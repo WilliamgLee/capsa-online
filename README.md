@@ -32,6 +32,13 @@ capsa/
 - Sesi login disimpan browser, jadi tetap masuk walau web ditutup. Satu browser = satu akun yang sedang login.
 - Rules: `users/<uid>` hanya bisa dibaca/ditulis pemiliknya; semua `rooms` butuh login.
 
+## Teman & undangan
+
+- Menu **Teman**: tambah teman pakai username → teman menekan **Terima**. Daftar teman menampilkan online / offline / sedang di meja mana.
+- Saat kamu di meja: tombol **Undang** di samping teman yang online → di layarnya muncul kartu **Gabung / Nanti** (undangan berlaku 2 menit). Kalau teman sedang di meja lain, ada tombol **Gabung** untuk menyusul.
+- Data: `unames/<username>` → uid, `freq/<uid>/<pengirim>` permintaan, `friends/<uid>/<teman>`, `status/<uid>` (online + kode meja, detak 60 detik + onDisconnect), `invites/<uid>/<pengirim>`.
+- Rules: daftar teman & undangan hanya bisa dibaca pemiliknya; menambah diri ke daftar teman orang lain hanya boleh kalau orang itu yang mengirim permintaan.
+
 ## Kirim chip & emoji
 
 - Di meja online, **ketuk nama teman** → isi jumlah → Kirim. Chip pengirim berkurang dan ditulis ke `gifts/<uid penerima>/<id>`.

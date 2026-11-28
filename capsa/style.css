@@ -193,3 +193,16 @@ button.pl{border:0;font:inherit;color:inherit;cursor:pointer}button.pl:hover{bac
 .emo{position:fixed;z-index:30;font-size:34px;pointer-events:none;animation:emoup 1.8s ease-out forwards;text-shadow:0 4px 10px #0008}
 @keyframes emoup{0%{transform:translate(-50%,0) scale(.4);opacity:0}15%{transform:translate(-50%,-10px) scale(1.2);opacity:1}100%{transform:translate(-50%,-110px) scale(1);opacity:0}}
 .giftq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.giftq .btn{padding:0;min-height:44px}
+.frl{display:flex;flex-direction:column;gap:6px}
+.fr{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;background:#0d2219;border:1px solid #1f4434;border-radius:12px;padding:8px 10px}
+.fr i{width:10px;height:10px;border-radius:50%;background:#5a6b63}.fr i.on{background:#5bd68a}.fr i.room{background:var(--gold)}
+.fr b{font-weight:600;display:block}.fr small{color:var(--mute);font-size:13px}
+.fr .act{display:flex;gap:6px}.fr .btn{min-height:38px;padding:0 12px;font-size:14px}
+.frh{font-size:13px;color:var(--mute);margin:6px 0 0;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.invite{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;width:min(92vw,380px);background:#1b1205;border:2px solid var(--gold);border-radius:16px;padding:14px;box-shadow:0 20px 50px #000c;animation:tin .3s both}
+.invite p{margin:0 0 10px;font-weight:600}.invite .btn{flex:1}
+.menu .ic{margin-right:6px}
+@media(max-width:520px){.menu{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:3px;overflow:visible}
+.menu button{flex-direction:column;display:flex;align-items:center;justify-content:center;padding:4px 0;min-height:52px;font-size:11px;line-height:1.1;gap:2px}
+.menu .ic{margin:0;font-size:19px}.menu .dot{top:4px;right:calc(50% - 16px)}
+.menu .lg{display:none}.menu .sm{display:inline}}

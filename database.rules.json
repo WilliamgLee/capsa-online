@@ -176,6 +176,88 @@
           }
         }
       }
+    },
+    "unames": {
+      "$name": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+        ".validate": "newData.isString() && $name.matches(/^[a-z0-9_]+$/) && $name.length >= 3 && $name.length <= 16"
+      }
+    },
+    "status": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        },
+        "online": {
+          ".validate": "newData.isBoolean()"
+        },
+        "room": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "freq": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && ((auth.uid === $from && $from !== $to) || (auth.uid === $to && !newData.exists()))",
+          ".validate": "newData.hasChildren(['name','ts'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "friends": {
+      "$owner": {
+        ".read": "auth != null && auth.uid === $owner",
+        "$other": {
+          ".write": "auth != null && (auth.uid === $owner || (auth.uid === $other && (!newData.exists() || root.child('freq').child(auth.uid).child($owner).exists())))",
+          ".validate": "newData.hasChildren(['name'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "invites": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && ((auth.uid === $from && $from !== $to) || (auth.uid === $to && !newData.exists()))",
+          ".validate": "newData.hasChildren(['from','room','ts'])",
+          "from": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "room": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

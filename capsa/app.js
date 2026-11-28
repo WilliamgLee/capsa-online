@@ -455,7 +455,7 @@ async function enterRoom(code,nick){
   O.hb=setInterval(()=>{net.update(me,{seen:net.now(),online:true})},8000);
   O.timer=setInterval(tick,500);
   $('lobby').hidden=true;$('room').hidden=false;$('roomCode').textContent=code;
-  $('oLog').innerHTML='';addSys('Kamu masuk ke meja '+code+'. Bagikan link supaya teman bisa gabung.');
+  $('oLog').innerHTML='';addSys('Kamu masuk ke meja '+code+'. Bagikan link supaya teman bisa gabung.');setStatus();renderFriends();
 }
 async function leaveRoom(){
   if(!O.code)return;const net=O.net,me=O.rp+'/players/'+myId;
@@ -463,7 +463,7 @@ async function leaveRoom(){
   net.cancelDisconnect();await net.update(me,{online:false,seen:0}).catch(()=>{});
   O.code=null;O.st=null;O.meta=null;O.isHost=false;
   try{history.replaceState(null,'',location.pathname+'#online')}catch(e){}
-  $('room').hidden=true;$('lobby').hidden=false;
+  $('room').hidden=true;$('lobby').hidden=false;setStatus();renderFriends();
 }
 $('leave').onclick=leaveRoom;
 const roomLink=()=>location.origin+location.pathname+'?room='+O.code;
@@ -885,7 +885,7 @@ function floatAt(id,t){const f=document.createElement('div');f.className='float'
 
 
 // ===== NAVBAR MENU =====
-const PTITLE={akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip'};
+const PTITLE={akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip',friends:'Teman'};
 // ===== PAPAN PERINGKAT (live) =====
 // Berlangganan leaderboard/ hanya saat panel Peringkat terbuka. Firebase mengirim ulang
 // data setiap ada perubahan, lalu kita urutkan di browser per kategori.
@@ -908,12 +908,74 @@ function openPanel(p){
   openP=p;lastFocus=document.activeElement;$('sheetTitle').textContent=PTITLE[p];
   document.querySelectorAll('#sheet section').forEach(x=>x.hidden=x.dataset.p!==p);
   document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();$('giftBank').textContent=fmt(S.bank);if(p==='rank')rankOpen();else rankClose();setTimeout(()=>$('sheetClose').focus(),30)}
+  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();renderFriends();$('giftBank').textContent=fmt(S.bank);if(p==='rank')rankOpen();else rankClose();setTimeout(()=>$('sheetClose').focus(),30)}
 function closePanel(){openP=null;rankClose();$('sheet').hidden=$('sheetBg').hidden=true;document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('on'));if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openPanel(b.dataset.p)});
 $('sheetClose').onclick=closePanel;$('sheetBg').onclick=closePanel;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&openP)closePanel()},true);
 $('quests').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b&&!b.disabled)claimQ(b.dataset.q)});
+
+// ===== TEMAN: tambah teman, status online, undang ke meja =====
+// unames/<username>=uid · freq/<uid>/<dari>=permintaan · friends/<uid>/<teman>={name}
+// status/<uid>={online, room} · invites/<uid>/<dari>={room}
+const SOC={net:null,uid:null,offs:[],friends:{},reqs:{},stat:{},statOffs:{},hb:0};
+const fOn=st=>st&&st.online&&now()-(st.ts||0)<180000;
+function socStop(){SOC.offs.forEach(f=>{try{f&&f()}catch(e){}});Object.values(SOC.statOffs).forEach(f=>{try{f&&f()}catch(e){}});
+  clearInterval(SOC.hb);if(SOC.net&&SOC.uid)SOC.net.update('status/'+SOC.uid,{online:false,ts:now()}).catch(()=>{});
+  Object.assign(SOC,{net:null,uid:null,offs:[],friends:{},reqs:{},stat:{},statOffs:{}});renderFriends();$('invite').hidden=true}
+function setStatus(){if(!SOC.net||!ACC)return;SOC.net.update('status/'+SOC.uid,{name:ACC.name,online:true,room:O.code||'',ts:now()}).catch(()=>{});SOC.net.onDisconnect('status/'+SOC.uid+'/online',false)}
+async function socStart(net,uid){
+  socStop();Object.assign(SOC,{net,uid});
+  const k=ACC.name.toLowerCase();
+  try{const cur=await net.get('unames/'+k);if(!cur)await net.set('unames/'+k,uid)}catch(e){console.warn('unames',e)}
+  setStatus();SOC.hb=setInterval(setStatus,60000);
+  SOC.offs.push(net.on('friends/'+uid,v=>{SOC.friends=v||{};
+    for(const f of Object.keys(SOC.friends))if(!SOC.statOffs[f])SOC.statOffs[f]=net.on('status/'+f,st=>{SOC.stat[f]=st;renderFriends()});
+    for(const f of Object.keys(SOC.statOffs))if(!SOC.friends[f]){SOC.statOffs[f]();delete SOC.statOffs[f];delete SOC.stat[f]}
+    renderFriends()}));
+  SOC.offs.push(net.on('freq/'+uid,v=>{const prev=Object.keys(SOC.reqs).length;SOC.reqs=v||{};
+    if(Object.keys(SOC.reqs).length>prev)toast('Ada permintaan teman baru. Buka menu <b>Teman</b>');renderFriends()}));
+  SOC.offs.push(net.on('invites/'+uid,v=>showInvite(v||{})))}
+function renderFriends(){
+  $('dotFriends').hidden=!Object.keys(SOC.reqs).length;
+  if(!ACC){$('frNote').textContent='Login dulu untuk menambah teman.';$('frF').hidden=true;$('frReq').innerHTML=$('frList').innerHTML='';return}
+  $('frF').hidden=false;
+  const ent=Object.entries(SOC.friends),onl=ent.filter(([u])=>fOn(SOC.stat[u])).length;
+  $('frNote').textContent=ent.length?`${ent.length} teman · ${onl} online.`:'Belum punya teman. Tambah pakai username mereka.';
+  $('frReq').innerHTML=Object.keys(SOC.reqs).length?'<p class="frh">Permintaan masuk</p>'+Object.entries(SOC.reqs).map(([u,r])=>`<div class="fr"><i class="on"></i><div><b>${esc(r.name||'?')}</b><small>ingin berteman</small></div><div class="act"><button class="btn gold" data-acc="${esc(u)}">Terima</button><button class="btn ghost" data-rej="${esc(u)}">Tolak</button></div></div>`).join(''):'';
+  ent.sort((a,b)=>(fOn(SOC.stat[b[0]])-fOn(SOC.stat[a[0]]))||String(a[1].name).localeCompare(b[1].name));
+  $('frList').innerHTML=(ent.length?'<p class="frh">Teman</p>':'')+ent.map(([u,f])=>{const st=SOC.stat[u],on=fOn(st),room=on&&st.room;
+    const btn=on&&O.code&&room!==O.code?`<button class="btn gold" data-inv="${esc(u)}">Undang</button>`:room&&room!==O.code?`<button class="btn" data-go="${esc(room)}">Gabung</button>`:'';
+    return `<div class="fr"><i class="${room?'room':on?'on':''}"></i><div><b>${esc(f.name)}</b><small>${room?'di meja '+esc(room):on?'online':'offline'}</small></div><div class="act">${btn}<button class="btn ghost" data-del="${esc(u)}" aria-label="Hapus ${esc(f.name)}">✕</button></div></div>`}).join('')}
+$('frF').addEventListener('submit',async e=>{e.preventDefault();const er=$('frErr');er.textContent='';
+  const n=$('frIn').value.trim();if(!ACC||!SOC.net)return er.textContent='Login dulu.';
+  if(!UNAME.test(n))return er.textContent='Username tidak valid.';
+  if(n.toLowerCase()===ACC.name.toLowerCase())return er.textContent='Itu username kamu sendiri.';
+  let fu=null;try{fu=await SOC.net.get('unames/'+n.toLowerCase())}catch(x){return er.textContent='Gagal mencari: '+x.message}
+  if(!fu)return er.textContent='Username '+n+' tidak ditemukan.';
+  if(SOC.friends[fu])return er.textContent='Sudah berteman.';
+  if(SOC.reqs[fu]){acceptReq(fu);$('frIn').value='';return}
+  try{await SOC.net.set('freq/'+fu+'/'+SOC.uid,{name:ACC.name,ts:now()});$('frIn').value='';toast('Permintaan teman terkirim ke <b>'+esc(n)+'</b>')}catch(x){er.textContent='Gagal: '+x.message}});
+async function acceptReq(u){const r=SOC.reqs[u];if(!r)return;const net=SOC.net;
+  try{await net.set('friends/'+SOC.uid+'/'+u,{name:r.name});await net.set('friends/'+u+'/'+SOC.uid,{name:ACC.name});await net.remove('freq/'+SOC.uid+'/'+u);toast('Sekarang berteman dengan <b>'+esc(r.name)+'</b>')}
+  catch(x){toast('Gagal menerima: '+esc(x.message))}}
+$('frReq').addEventListener('click',e=>{const a=e.target.closest('[data-acc]'),r=e.target.closest('[data-rej]');
+  if(a)acceptReq(a.dataset.acc);if(r)SOC.net.remove('freq/'+SOC.uid+'/'+r.dataset.rej)});
+$('frList').addEventListener('click',async e=>{const inv=e.target.closest('[data-inv]'),go=e.target.closest('[data-go]'),del=e.target.closest('[data-del]');
+  if(inv&&O.code){await SOC.net.set('invites/'+inv.dataset.inv+'/'+SOC.uid,{from:ACC.name,room:O.code,ts:now()}).catch(x=>toast('Gagal: '+esc(x.message)));toast('Undangan terkirim ke <b>'+esc(SOC.friends[inv.dataset.inv].name)+'</b>');inv.disabled=true}
+  if(go){closePanel();goRoom(go.dataset.go)}
+  if(del){const u=del.dataset.del,n=SOC.friends[u]&&SOC.friends[u].name;if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='Hapus?';setTimeout(()=>{del.dataset.sure='';del.textContent='✕'},3000);return}
+    await SOC.net.remove('friends/'+SOC.uid+'/'+u).catch(()=>{});SOC.net.remove('friends/'+u+'/'+SOC.uid).catch(()=>{});toast('<b>'+esc(n||'Teman')+'</b> dihapus dari daftar teman')}});
+async function goRoom(code){if(O.code===code)return;if(O.code)await leaveRoom();setMode('on');try{history.replaceState(null,'',location.pathname+'#online')}catch(e){}joinRoom(code)}
+let invCur=null;
+function showInvite(v){const list=Object.entries(v).filter(([u,i])=>i&&i.room&&now()-(i.ts||0)<120000&&i.room!==O.code).sort((a,b)=>b[1].ts-a[1].ts);
+  // undangan basi dibuang
+  Object.entries(v).forEach(([u,i])=>{if(!i||now()-(i.ts||0)>=120000)SOC.net.remove('invites/'+SOC.uid+'/'+u)});
+  if(!list.length){$('invite').hidden=true;invCur=null;return}
+  const[u,i]=list[0];if(invCur&&invCur[0]===u&&invCur[1].ts===i.ts)return;invCur=[u,i];
+  $('invText').textContent=`🎴 ${i.from} mengajak kamu main di meja ${i.room}`;$('invite').hidden=false;sfx.win()}
+$('invYes').onclick=()=>{if(!invCur)return;const[u,i]=invCur;SOC.net.remove('invites/'+SOC.uid+'/'+u);$('invite').hidden=true;invCur=null;goRoom(i.room)};
+$('invNo').onclick=()=>{if(!invCur)return;SOC.net.remove('invites/'+SOC.uid+'/'+invCur[0]);$('invite').hidden=true;invCur=null};
 
 // ===== AKUN (username + password lewat Firebase Authentication) =====
 let authMode='in';
@@ -941,7 +1003,7 @@ $('logoutBtn').onclick=$('accBtn').onclick=async()=>{
 // Saat status login berubah: muat progres akun dari database (atau pindahkan progres perangkat ke akun baru).
 async function onAuth(u){
   const prev=ACC&&ACC.uid;
-  if(!u){watchGifts(null,null);if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
+  if(!u){watchGifts(null,null);socStop();if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
   if(prev===u.uid){if(u.name&&ACC.name!==u.name&&!ACC.fixed){ACC.name=u.name;renderAcc()}return}
   const net=await getNet();ACC={uid:u.uid,name:u.name,net};renderAcc();
   let doc=null;try{doc=await net.get('users/'+u.uid)}catch(e){console.warn(e)}
@@ -950,7 +1012,7 @@ async function onAuth(u){
   else{toast(O.newAcct?'Akun <b>'+esc(ACC.name)+'</b> dibuat. Progres di perangkat ini dipindah ke akunmu.':'Halo <b>'+esc(ACC.name)+'</b>!')}
   O.newAcct=false;try{net.cleanup()}catch(e){}
   try{await net.update('users/'+u.uid,{name:ACC.name,seen:net.now(),...(doc&&doc.created?{}:{created:net.now()})})}catch(e){}
-  save();render();renderAcc();if(openP==='rank')renderRank();watchGifts(net,u.uid);
+  save();render();renderAcc();if(openP==='rank')renderRank();watchGifts(net,u.uid);socStart(net,u.uid);
   if(mode==='on'&&!O.code){O.auto=false;onEnter()}}
 renderAcc();
 getNet().then(net=>net.auth.onChange(onAuth));
