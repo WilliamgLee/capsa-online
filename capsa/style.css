@@ -175,3 +175,11 @@ aside{display:flex;flex-direction:column;gap:14px}
 @media(min-width:601px){.sheet{top:calc(50% + 34px);max-height:calc(84vh - 68px)}}
 @media(max-width:430px){.menu{gap:2px}.menu button{padding:0 8px;font-size:14px}}
 @media(max-width:370px){.menu button{padding:0 6px;font-size:13px}}
+.rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rank li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;background:#0d2219;border:1px solid #1f4434;border-radius:12px;padding:9px 12px;font-size:15px}
+.rank li.me{border-color:var(--gold);background:#e8b9311a}
+.rank .no{font-weight:800;color:var(--mute);text-align:center}.rank li:nth-child(1) .no{color:#ffd54a}.rank li:nth-child(2) .no{color:#d6dde3}.rank li:nth-child(3) .no{color:#e0995a}
+.rank .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.rank .vl{font-weight:800;color:var(--gold)}
+#rankTab button{min-height:40px}
+.menu .sm{display:none}
+@media(max-width:520px){.menu .lg{display:none}.menu .sm{display:inline}}

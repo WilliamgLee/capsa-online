@@ -26,8 +26,9 @@
   <button data-p="akun">Akun</button>
   <button data-p="quest">Quest<i class="dot" id="dotQuest" hidden></i></button>
   <button data-p="bonus">Bonus<i class="dot" id="dotBonus" hidden></i></button>
-  <button data-p="stat">Statistik</button>
-  <button data-p="ach">Pencapaian</button>
+  <button data-p="stat"><span class="lg">Statistik</span><span class="sm">Stat</span></button>
+  <button data-p="ach"><span class="lg">Pencapaian</span><span class="sm">Capaian</span></button>
+  <button data-p="rank"><span class="lg">Peringkat</span><span class="sm">Top</span></button>
 </nav>
 <div class="grid">
 <main class="table" id="bjView">
@@ -176,6 +177,11 @@
     </div>
   </section>
   <section data-p="stat"><div class="panel"><div class="rows" id="stats"></div></div></section>
+  <section data-p="rank">
+    <div class="seg" id="rankTab"><button type="button" data-r="wins" class="on">Menang</button><button type="button" data-r="best">Streak</button><button type="button" data-r="chips">Chip</button></div>
+    <p class="note" id="rankNote" style="text-align:left;margin:0"></p>
+    <ol class="rank" id="rankList"></ol>
+  </section>
   <section data-p="ach"><div class="panel"><p class="note" style="text-align:left;margin:0 0 10px">Terbuka <b id="achCount"></b>. Tiap pencapaian +250 chip.</p><div class="ach" id="ach"></div></div></section>
   </div>
 </aside>

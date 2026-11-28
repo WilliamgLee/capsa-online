@@ -28,7 +28,10 @@ const save=()=>{
   if(!ACC){try{localStorage.setItem('bj-malam',JSON.stringify(S))}catch(e){}return}
   try{localStorage.setItem('bj-malam:'+ACC.uid,JSON.stringify(S))}catch(e){}
   clearTimeout(cloudT);const acc=ACC,snap=JSON.parse(JSON.stringify(S));
-  cloudT=setTimeout(()=>{if(ACC===acc&&ACC.net)ACC.net.set('users/'+acc.uid+'/save',snap).catch(e=>console.warn('simpan akun gagal',e))},700)};
+  cloudT=setTimeout(()=>{if(ACC!==acc||!ACC.net)return;
+    ACC.net.set('users/'+acc.uid+'/save',snap).catch(e=>console.warn('simpan akun gagal',e));
+    // ringkasan publik untuk papan peringkat (siapa pun yang login bisa baca)
+    ACC.net.set('leaderboard/'+acc.uid,{name:acc.name,wins:(snap.wins||0)+(snap.cpWins||0),best:snap.best||0,chips:Math.floor(snap.bank||0),ts:ACC.net.now()}).catch(e=>console.warn('peringkat gagal',e))},700)};
 
 // ===== QUEST HARIAN =====
 // Tiap hari 3 misi diambil dari QPOOL (urutan acak tapi sama untuk tanggal yang sama).
@@ -809,15 +812,31 @@ function floatAt(id,t){const f=document.createElement('div');f.className='float'
 
 
 // ===== NAVBAR MENU =====
-const PTITLE={akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian'};
+const PTITLE={akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat'};
+// ===== PAPAN PERINGKAT (live) =====
+// Berlangganan leaderboard/ hanya saat panel Peringkat terbuka. Firebase mengirim ulang
+// data setiap ada perubahan, lalu kita urutkan di browser per kategori.
+let rankKey='wins',rankData=null,rankOff=null;
+const RLABEL={wins:'menang',best:'streak',chips:'chip'};
+function renderRank(){
+  [...$('rankTab').children].forEach(b=>b.classList.toggle('on',b.dataset.r===rankKey));
+  if(!rankData){$('rankNote').textContent='Memuat…';$('rankList').innerHTML='';return}
+  const rows=Object.entries(rankData).filter(([u,r])=>r&&r.name).map(([u,r])=>({u,...r})).sort((x,y)=>(y[rankKey]||0)-(x[rankKey]||0)||(x.ts||0)-(y.ts||0));
+  const myIdx=ACC?rows.findIndex(r=>r.u===ACC.uid):-1;
+  $('rankNote').textContent=(rows.length?rows.length+' pemain berakun. ':'Belum ada pemain berakun. ')+(ACC?(myIdx>=0?`Kamu peringkat #${myIdx+1}.`:'Main dulu biar namamu muncul.'):'Login supaya namamu masuk papan.')+' Update langsung.';
+  $('rankList').innerHTML=rows.slice(0,20).map((r,i)=>`<li class="${ACC&&r.u===ACC.uid?'me':''}"><span class="no">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span class="nm">${esc(r.name)}</span><span class="vl">${fmt(r[rankKey]||0)} <small style="color:var(--mute);font-weight:600">${RLABEL[rankKey]}</small></span></li>`).join('')
+    +(myIdx>=20?`<li class="me"><span class="no">${myIdx+1}</span><span class="nm">${esc(rows[myIdx].name)}</span><span class="vl">${fmt(rows[myIdx][rankKey]||0)}</span></li>`:'')}
+async function rankOpen(){const net=await getNet();if(rankOff)return;rankOff=net.on('leaderboard',v=>{rankData=v||{};if(openP==='rank')renderRank()});renderRank()}
+function rankClose(){if(rankOff){try{rankOff()}catch(e){}rankOff=null}}
+$('rankTab').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;rankKey=b.dataset.r;renderRank()});
 let openP=null,lastFocus=null;
 function openPanel(p){
   if(openP===p)return closePanel();
   openP=p;lastFocus=document.activeElement;$('sheetTitle').textContent=PTITLE[p];
   document.querySelectorAll('#sheet section').forEach(x=>x.hidden=x.dataset.p!==p);
   document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();setTimeout(()=>$('sheetClose').focus(),30)}
-function closePanel(){openP=null;$('sheet').hidden=$('sheetBg').hidden=true;document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('on'));if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();if(p==='rank')rankOpen();else rankClose();setTimeout(()=>$('sheetClose').focus(),30)}
+function closePanel(){openP=null;rankClose();$('sheet').hidden=$('sheetBg').hidden=true;document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('on'));if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openPanel(b.dataset.p)});
 $('sheetClose').onclick=closePanel;$('sheetBg').onclick=closePanel;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&openP)closePanel()},true);
@@ -858,7 +877,7 @@ async function onAuth(u){
   else{toast(O.newAcct?'Akun <b>'+esc(ACC.name)+'</b> dibuat. Progres di perangkat ini dipindah ke akunmu.':'Halo <b>'+esc(ACC.name)+'</b>!')}
   O.newAcct=false;try{net.cleanup()}catch(e){}
   try{await net.update('users/'+u.uid,{name:ACC.name,seen:net.now(),...(doc&&doc.created?{}:{created:net.now()})})}catch(e){}
-  save();render();renderAcc();
+  save();render();renderAcc();if(openP==='rank')renderRank();
   if(mode==='on'&&!O.code){O.auto=false;onEnter()}}
 renderAcc();
 getNet().then(net=>net.auth.onChange(onAuth));

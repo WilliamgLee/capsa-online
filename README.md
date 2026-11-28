@@ -32,6 +32,12 @@ capsa/
 - Sesi login disimpan browser, jadi tetap masuk walau web ditutup. Satu browser = satu akun yang sedang login.
 - Rules: `users/<uid>` hanya bisa dibaca/ditulis pemiliknya; semua `rooms` butuh login.
 
+## Papan peringkat (live)
+
+- Tab **Peringkat**: Menang terbanyak (blackjack + capsa), Streak terbaik, Chip terbanyak. Top 20, namamu disorot.
+- Tiap akun menulis ringkasan ke `leaderboard/<uid>` setiap progres tersimpan. Panel berlangganan node itu (`onValue`) selama terbuka, jadi angka berubah langsung.
+- Hanya pemain berakun yang masuk papan. Papan bisa dilihat siapa pun; tiap orang hanya bisa menulis datanya sendiri.
+
 ## Cara kerja mode online (singkat)
 
 Data satu meja ada di `rooms/<KODE>` di database:
