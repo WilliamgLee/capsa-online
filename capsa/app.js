@@ -21,7 +21,14 @@ const ACH=[
 const def={bank:1000,lastBet:0,xp:0,level:1,streak:0,best:0,hands:0,wins:0,losses:0,pushes:0,bjs:0,peak:1000,ach:{},day:'',dayStreak:0,cpStake:10,cpPlayed:0,cpWins:0};
 let S=Object.assign({},def);
 try{const raw=localStorage.getItem('bj-malam');if(raw)S=Object.assign({},def,JSON.parse(raw))}catch(e){}
-const save=()=>{try{localStorage.setItem('bj-malam',JSON.stringify(S))}catch(e){}};
+// Simpan progres. Belum login: localStorage perangkat ini ('bj-malam').
+// Sudah login: database users/<uid>/save (ikut ke perangkat mana pun) + salinan lokal.
+let ACC=null,cloudT=0;
+const save=()=>{
+  if(!ACC){try{localStorage.setItem('bj-malam',JSON.stringify(S))}catch(e){}return}
+  try{localStorage.setItem('bj-malam:'+ACC.uid,JSON.stringify(S))}catch(e){}
+  clearTimeout(cloudT);const acc=ACC,snap=JSON.parse(JSON.stringify(S));
+  cloudT=setTimeout(()=>{if(ACC===acc&&ACC.net)ACC.net.set('users/'+acc.uid+'/save',snap).catch(e=>console.warn('simpan akun gagal',e))},700)};
 
 // Suara: lihat audio.js (Web Audio + buka kunci di sentuhan pertama)
 const tone=(f,d=.08,t='triangle',v=.08)=>Snd.tone(f,d,t,v);
@@ -356,9 +363,8 @@ const myKey=()=>seatOf(O.st,myId);
 // ---------- lobby ----------
 let pickG='cp';
 $('gamePick').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;pickG=b.dataset.g;[...$('gamePick').children].forEach(x=>x.classList.toggle('on',x===b))});
-try{$('nick').value=localStorage.getItem('bj-nick')||''}catch(e){}
 const lobbyErr=t=>{$('lobbyErr').textContent=t||''};
-function nickOK(){const v=$('nick').value.trim().replace(/\s+/g,' ').slice(0,16);if(!v){lobbyErr('Isi nama panggilan dulu ya.');$('nick').focus();return null}try{localStorage.setItem('bj-nick',v)}catch(e){}return v}
+function nickOK(){if(!ACC){lobbyErr('Masuk ke akunmu dulu ya.');renderAcc();return null}return ACC.name}
 async function getNet(){
   if(O.net)return O.net;
   O.net=await Net.init();
@@ -369,7 +375,7 @@ async function onEnter(){
   await getNet();
   if(O.code||O.auto)return;O.auto=true;
   const q=new URLSearchParams(location.search).get('room');
-  if(q){$('joinCode').value=q.toUpperCase();if($('nick').value.trim())joinRoom(q);else{lobbyErr('Isi nama panggilan, lalu tekan Gabung untuk masuk ke '+q.toUpperCase()+'.');$('nick').focus()}}
+  if(q){$('joinCode').value=q.toUpperCase();if(ACC)joinRoom(q);else{O.auto=false;$('authHint').textContent='Masuk atau daftar akun dulu, nanti langsung masuk ke meja '+q.toUpperCase()+'.'}}
 }
 $('mkRoom').onclick=async()=>{
   const nick=nickOK();if(!nick)return;lobbyErr('');const net=await getNet();
@@ -399,7 +405,7 @@ async function enterRoom(code,nick){
   const me=O.rp+'/players/'+myId;
   const prev=await net.get(me).catch(()=>null);
   O.joined=prev&&prev.joined||net.now();
-  const hello=()=>{if(O.code!==code)return;net.update(me,{name:nick,online:true,seen:net.now(),joined:O.joined});net.onDisconnect(me+'/online',false)};
+  const hello=()=>{if(O.code!==code)return;net.update(me,{name:nick,uid:ACC?ACC.uid:'',online:true,seen:net.now(),joined:O.joined});net.onDisconnect(me+'/online',false)};
   hello();
   O.unsub.push(net.on(O.rp+'/meta',v=>{if(O.meta&&v&&v.host!==O.meta.host){const p=O.players[v.host];addSys('Host meja sekarang: '+(v.host===myId?'kamu':(p&&p.name||'pemain lain'))+'.')}O.meta=v;if(!v){addSys('Meja sudah dihapus.');}changed()}));
   O.unsub.push(net.on(O.rp+'/players',v=>{O.players=v||{};O.plLoaded=true;presence();changed()}));
@@ -771,6 +777,46 @@ function applyResult(){
     if(net>0){sfx.win();floatAt('obMsg','+'+fmt(net))}else if(net<0)loseParty()}}
 function floatAt(id,t){const f=document.createElement('div');f.className='float';f.textContent=t;const r=$(id).getBoundingClientRect();f.style.left=(r.left+r.width/2-40)+'px';f.style.top=(r.top-10)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1300)}
 
+
+// ===== AKUN (username + password lewat Firebase Authentication) =====
+let authMode='in';
+const UNAME=/^[A-Za-z0-9_]{3,16}$/;
+function renderAcc(){
+  $('authBox').hidden=!!ACC;$('lobbyMain').hidden=!ACC;if(ACC)$('accName').textContent=ACC.name;
+  $('accNote').textContent=ACC?'Masuk sebagai '+ACC.name+'. Chip, level, dan pencapaian tersimpan di akun.':'Belum masuk. Chip hanya tersimpan di perangkat ini. Login wajib untuk main online.';
+  $('accBtn').textContent=ACC?'Keluar akun':'Masuk / daftar akun';
+  [...$('authTab').children].forEach(b=>b.classList.toggle('on',b.dataset.a===authMode));
+  $('aPass2Row').hidden=authMode!=='up';$('aSubmit').textContent=authMode==='up'?'Buat akun':'Masuk';
+  $('aPass').autocomplete=authMode==='up'?'new-password':'current-password'}
+$('authTab').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;authMode=b.dataset.a;$('authErr').textContent='';renderAcc()});
+const AUTHERR={'auth/email-already-in-use':'Username sudah dipakai orang lain.','auth/invalid-credential':'Username atau password salah.','auth/wrong-password':'Username atau password salah.','auth/user-not-found':'Username atau password salah.','auth/invalid-email':'Username tidak valid.','auth/weak-password':'Password minimal 6 karakter.','auth/too-many-requests':'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.','auth/network-request-failed':'Koneksi internet bermasalah.','auth/operation-not-allowed':'Login belum diaktifkan di Firebase.'};
+$('authF').addEventListener('submit',async e=>{e.preventDefault();const u=$('aUser').value.trim(),p=$('aPass').value,er=$('authErr');er.textContent='';
+  if(!UNAME.test(u))return er.textContent='Username 3–16 karakter: huruf, angka, atau _ (tanpa spasi).';
+  if(p.length<6)return er.textContent='Password minimal 6 karakter.';
+  if(authMode==='up'&&p!==$('aPass2').value)return er.textContent='Ulangi password tidak sama.';
+  const net=await getNet();$('aSubmit').disabled=true;
+  try{if(authMode==='up'){O.newAcct=true;await net.auth.signUp(u,p)}else await net.auth.signIn(u,p);$('aPass').value=$('aPass2').value=''}
+  catch(x){O.newAcct=false;er.textContent=AUTHERR[x.code]||('Gagal: '+(x.code||x.message))}
+  finally{$('aSubmit').disabled=false}});
+$('logoutBtn').onclick=$('accBtn').onclick=async()=>{
+  if(!ACC){setMode('on');try{history.replaceState(null,'',location.pathname+location.search+'#online')}catch(x){}setTimeout(()=>$('aUser').focus(),50);return}
+  if(O.code)await leaveRoom();(await getNet()).auth.signOut()};
+// Saat status login berubah: muat progres akun dari database (atau pindahkan progres perangkat ke akun baru).
+async function onAuth(u){
+  const prev=ACC&&ACC.uid;
+  if(!u){if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
+  if(prev===u.uid){if(u.name&&ACC.name!==u.name&&!ACC.fixed){ACC.name=u.name;renderAcc()}return}
+  const net=await getNet();ACC={uid:u.uid,name:u.name,net};renderAcc();
+  let doc=null;try{doc=await net.get('users/'+u.uid)}catch(e){console.warn(e)}
+  if(doc&&doc.name){ACC.name=doc.name;ACC.fixed=1}
+  if(doc&&doc.save){S=Object.assign({},def,doc.save,{ach:doc.save.ach||{}});if(!O.newAcct)toast('Halo <b>'+esc(ACC.name)+'</b>! Progres akunmu dimuat.')}
+  else{toast(O.newAcct?'Akun <b>'+esc(ACC.name)+'</b> dibuat. Progres di perangkat ini dipindah ke akunmu.':'Halo <b>'+esc(ACC.name)+'</b>!')}
+  O.newAcct=false;try{net.cleanup()}catch(e){}
+  try{await net.update('users/'+u.uid,{name:ACC.name,seen:net.now(),...(doc&&doc.created?{}:{created:net.now()})})}catch(e){}
+  save();render();renderAcc();
+  if(mode==='on'&&!O.code){O.auto=false;onEnter()}}
+renderAcc();
+getNet().then(net=>net.auth.onChange(onAuth));
 setMode(modeFromURL());
 render();
 }

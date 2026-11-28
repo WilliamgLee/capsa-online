@@ -72,13 +72,26 @@
   <section class="lobby" id="lobby">
     <h2>Main online bareng teman</h2>
     <p class="netnote" id="netNote" hidden></p>
-    <label class="fld">Nama panggilan<input id="nick" maxlength="16" autocomplete="nickname" placeholder="mis. Willy"></label>
+    <div id="authBox" hidden>
+      <div class="seg" id="authTab"><button type="button" data-a="in" class="on">Masuk</button><button type="button" data-a="up">Daftar akun</button></div>
+      <form class="lobby" id="authF" style="margin-top:12px" novalidate>
+        <label class="fld">Username<input id="aUser" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="huruf, angka, _ (3–16)"></label>
+        <label class="fld">Password<input id="aPass" type="password" autocomplete="current-password" placeholder="minimal 6 karakter"></label>
+        <label class="fld" id="aPass2Row" hidden>Ulangi password<input id="aPass2" type="password" autocomplete="new-password"></label>
+        <button class="btn gold" type="submit" id="aSubmit">Masuk</button>
+        <p class="note warn" id="authErr" style="margin:0"></p>
+        <p class="note" id="authHint" style="margin:0">Belum punya akun? Pilih <b>Daftar akun</b>. Main online wajib login supaya chip tersimpan di akunmu.</p>
+      </form>
+    </div>
+    <div class="lobby" id="lobbyMain" hidden>
+    <p class="note" style="margin:0;font-size:15px">Masuk sebagai <b id="accName" style="color:var(--gold)"></b> · <button type="button" class="linkbtn" id="logoutBtn">Keluar akun</button></p>
     <div class="seg" id="gamePick"><button data-g="cp" class="on">Capsa susun</button><button data-g="bj">Blackjack</button></div>
     <button class="btn gold" id="mkRoom">Buat meja</button>
     <div class="or">atau gabung pakai kode</div>
     <form class="joinrow" id="joinF"><input id="joinCode" maxlength="10" placeholder="CAPSA-7K2Q" aria-label="Kode ruangan" autocomplete="off"><button class="btn" type="submit">Gabung</button></form>
     <p class="note warn" id="lobbyErr" style="margin:0"></p>
-    <p class="note" style="margin:0">2–4 orang per meja. Kursi kosong diisi bot. Chip tetap tersimpan di perangkat masing-masing.</p>
+    <p class="note" style="margin:0">2–4 orang per meja. Kursi kosong diisi bot. Chip tersimpan di akun masing-masing.</p>
+    </div>
   </section>
   <section id="room" hidden>
     <div class="roombar"><span class="code" id="roomCode"></span><button class="btn ghost" id="copyLink">Salin link</button><button class="btn ghost" id="shareLink">Bagikan</button><button class="btn ghost" id="leave">Keluar</button></div>
@@ -126,6 +139,11 @@
   </section>
 </main>
 <aside>
+  <div class="panel">
+    <h2>Akun</h2>
+    <p class="note" id="accNote" style="text-align:left;margin:0 0 10px"></p>
+    <button class="btn ghost" id="accBtn" style="width:100%"></button>
+  </div>
   <div class="panel">
     <h2>Bonus harian</h2>
     <button class="btn gold" id="daily">Klaim</button>

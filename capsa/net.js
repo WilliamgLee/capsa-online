@@ -34,6 +34,8 @@
   }
   const norm = v => fromFb(toFb(v));
   const parts = p => p.split('/').filter(Boolean);
+  // Firebase Auth butuh format email; username diubah jadi email palsu (tidak pernah dikirimi email).
+  const emailOf = n => n.toLowerCase() + '@pemain.capsa-online.app';
   const pushId = () => Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 8);
 
   // ---------- mesin lokal ----------
@@ -82,8 +84,33 @@
       ch.postMessage({ t: 'hello' });
     }
     addEventListener('pagehide', () => { if (dis.length) write(dis.splice(0)); });
+    // Akun versi lokal (hanya untuk uji): username + hash password di localStorage.
+    const AK = 'capsa-localauth', authSubs = [];
+    let me = null;
+    try { me = JSON.parse(localStorage.getItem(AK + ':me')); } catch (e) {}
+    const accts = () => { try { return JSON.parse(localStorage.getItem(AK)) || {}; } catch (e) { return {}; } };
+    const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const setMe = u => { me = u; try { localStorage.setItem(AK + ':me', JSON.stringify(u)); } catch (e) {} authSubs.forEach(f => f(me)); };
+    const err = code => { const e = new Error(code); e.code = code; return e; };
+    const auth = {
+      user: () => me,
+      onChange: cb => { authSubs.push(cb); setTimeout(() => cb(me), 0); },
+      async signUp(name, pw) {
+        const a = accts(), k = name.toLowerCase();
+        if (a[k]) throw err('auth/email-already-in-use');
+        if (pw.length < 6) throw err('auth/weak-password');
+        a[k] = { uid: 'L' + pushId(), name, h: await hash(k + ':' + pw) };
+        localStorage.setItem(AK, JSON.stringify(a)); setMe({ uid: a[k].uid, name });
+      },
+      async signIn(name, pw) {
+        const a = accts()[name.toLowerCase()];
+        if (!a || a.h !== await hash(name.toLowerCase() + ':' + pw)) throw err('auth/invalid-credential');
+        setMe({ uid: a.uid, name: a.name });
+      },
+      async signOut() { setMe(null); }
+    };
     return {
-      kind: 'local',
+      kind: 'local', auth,
       now: () => Date.now(),
       get: p => ready.then(() => fromFb(getAt(p))),
       set: (p, v) => { write([[p, v]]); return Promise.resolve(); },
@@ -105,16 +132,36 @@
   // ---------- mesin Firebase ----------
   async function Fire(cfg) {
     const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
-    const [A, D] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js')]);
+    const [A, D, U] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js'), import(base + 'firebase-auth.js')]);
     const app = A.initializeApp(cfg);
     const db = D.getDatabase(app);
+    const fa = U.getAuth(app); // sesi login disimpan browser (IndexedDB), tetap masuk walau web ditutup
+    const toUser = u => u && { uid: u.uid, name: u.displayName || (u.email || '').split('@')[0] };
+    const authSubs = []; let ready = false, cur = null, signingUp = false;
+    // saat daftar, tahan kabar login sampai username (displayName) tersimpan
+    U.onAuthStateChanged(fa, u => { ready = true; cur = toUser(u); if (!signingUp) authSubs.forEach(f => f(cur)); });
+    const auth = {
+      user: () => cur,
+      onChange: cb => { authSubs.push(cb); if (ready) setTimeout(() => cb(cur), 0); },
+      async signUp(name, pw) {
+        signingUp = true;
+        try {
+          const c = await U.createUserWithEmailAndPassword(fa, emailOf(name), pw);
+          await U.updateProfile(c.user, { displayName: name });
+          cur = toUser(c.user);
+        } finally { signingUp = false; }
+        authSubs.forEach(f => f(cur));
+      },
+      async signIn(name, pw) { await U.signInWithEmailAndPassword(fa, emailOf(name), pw); },
+      signOut: () => U.signOut(fa)
+    };
     const R = p => D.ref(db, p);
     let off = 0;
     D.onValue(R('.info/serverTimeOffset'), s => { off = s.val() || 0; });
     const clean = v => { const c = toFb(v); return c === undefined ? null : c; };
     const dis = [];
     return {
-      kind: 'firebase',
+      kind: 'firebase', auth,
       now: () => Date.now() + off, // jam server, supaya batas waktu sama di semua HP
       get: p => D.get(R(p)).then(s => s.val()),
       set: (p, v) => D.set(R(p), clean(v)),

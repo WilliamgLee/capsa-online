@@ -3,43 +3,107 @@
     ".read": false,
     ".write": false,
     "rooms": {
-      ".read": "query.orderByChild === 'meta/expires' && query.limitToFirst <= 20",
-      ".indexOn": ["meta/expires"],
+      ".read": "auth != null && query.orderByChild === 'meta/expires' && query.limitToFirst <= 20",
+      ".indexOn": [
+        "meta/expires"
+      ],
       "$code": {
-        ".read": "($code.matches(/^CAPSA-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^BJACK-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/))",
-        ".write": "($code.matches(/^CAPSA-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^BJACK-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/)) && ((!data.exists() && newData.child('meta/expires').isNumber()) || (data.exists() && newData.exists() && data.child('meta/expires').val() > now) || (data.exists() && !newData.exists() && data.child('meta/expires').val() < now))",
+        ".read": "auth != null && ($code.matches(/^CAPSA-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^BJACK-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/))",
+        ".write": "auth != null && ($code.matches(/^CAPSA-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^BJACK-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/)) && ((!data.exists() && newData.child('meta/expires').isNumber()) || (data.exists() && newData.exists() && data.child('meta/expires').val() > now) || (data.exists() && !newData.exists() && data.child('meta/expires').val() < now))",
         "meta": {
-          "game": { ".validate": "newData.val() === 'cp' || newData.val() === 'bj'" },
-          "host": { ".validate": "newData.isString() && newData.val().length <= 40" },
-          "created": { ".validate": "newData.isNumber()" },
-          "expires": { ".validate": "newData.isNumber() && newData.val() <= now + 46800000" },
-          "$other": { ".validate": false }
+          "game": {
+            ".validate": "newData.val() === 'cp' || newData.val() === 'bj'"
+          },
+          "host": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "created": {
+            ".validate": "newData.isNumber()"
+          },
+          "expires": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 46800000"
+          },
+          "$other": {
+            ".validate": false
+          }
         },
         "players": {
           "$uid": {
-            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
-            "online": { ".validate": "newData.isBoolean()" },
-            "seen": { ".validate": "newData.isNumber()" },
-            "joined": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": false }
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+            },
+            "online": {
+              ".validate": "newData.isBoolean()"
+            },
+            "seen": {
+              ".validate": "newData.isNumber()"
+            },
+            "joined": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            },
+            "uid": {
+              ".validate": "newData.isString() && newData.val() === auth.uid"
+            }
           }
         },
         "act": {
-          "$uid": { ".validate": "newData.hasChildren(['n', 't'])" }
+          "$uid": {
+            ".validate": "newData.hasChildren(['n', 't'])"
+          }
         },
         "chat": {
           "$msg": {
             ".validate": "newData.hasChildren(['u', 'n', 't', 'ts'])",
-            "u": { ".validate": "newData.isString() && newData.val().length <= 40" },
-            "n": { ".validate": "newData.isString() && newData.val().length <= 24" },
-            "t": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 140" },
-            "ts": { ".validate": "newData.isNumber()" },
-            "c": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": false }
+            "u": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 24"
+            },
+            "t": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 140"
+            },
+            "ts": {
+              ".validate": "newData.isNumber()"
+            },
+            "c": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
-        "state": { ".validate": "newData.hasChildren(['game', 'phase'])" },
-        "$other": { ".validate": false }
+        "state": {
+          ".validate": "newData.hasChildren(['game', 'phase'])"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "name": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_]+$/) && newData.val().length >= 3 && newData.val().length <= 16"
+        },
+        "created": {
+          ".validate": "newData.isNumber()"
+        },
+        "seen": {
+          ".validate": "newData.isNumber()"
+        },
+        "save": {
+          ".validate": "newData.child('bank').isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }

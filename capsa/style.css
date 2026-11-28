@@ -147,3 +147,5 @@ aside{display:flex;flex-direction:column;gap:14px}
 .omsg{font:400 clamp(20px,3vw,28px)/1.15 "DM Serif Display",serif;text-align:center;text-shadow:0 2px 10px #000a;color:#fff}
 .omsg.big{color:var(--gold);animation:pop .5s}
 @media(max-width:400px){.card.sm,.slot{width:40px;height:58px}.card.sm .mid{font-size:18px}.card.sm .c1,.card.sm .c2{font-size:11px}.card.sm .c1{top:3px;left:4px}.card.sm .c2{bottom:3px;right:4px}.slots{gap:3px}.rl{width:52px;font-size:12px}.prow-r{gap:5px;padding:5px}.table{padding:14px 6px}.chip{width:46px;height:46px}}
+.linkbtn{background:none;color:var(--gold);text-decoration:underline;padding:0;font-weight:600;min-height:32px}
+#authBox{width:100%}

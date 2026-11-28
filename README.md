@@ -24,6 +24,14 @@ capsa/
   app.js                logika game: solo blackjack, solo capsa, dan mode online
 ```
 
+## Akun (username + password)
+
+- Mode **Online wajib login**. Mode solo boleh tanpa akun (chip hanya di perangkat itu).
+- Pakai **Firebase Authentication** (Email/Password, gratis). Username diubah jadi email palsu `username@pemain.capsa-online.app` karena Firebase butuh format email. Tidak ada email yang dikirim, jadi **lupa password = akun tidak bisa dipulihkan**.
+- Progres (chip, level, XP, statistik, pencapaian) disimpan di `users/<uid>/save`. Login di HP mana pun, progres ikut. Akun baru membawa progres yang sudah ada di perangkat itu.
+- Sesi login disimpan browser, jadi tetap masuk walau web ditutup. Satu browser = satu akun yang sedang login.
+- Rules: `users/<uid>` hanya bisa dibaca/ditulis pemiliknya; semua `rooms` butuh login.
+
 ## Cara kerja mode online (singkat)
 
 Data satu meja ada di `rooms/<KODE>` di database:
@@ -31,7 +39,7 @@ Data satu meja ada di `rooms/<KODE>` di database:
 | Path | Siapa yang menulis | Isi |
 |---|---|---|
 | `meta` | pembuat meja / host baru | jenis game, siapa host, kapan kedaluwarsa |
-| `players/<id>` | tiap pemain (dirinya sendiri) | nama, online, detak "masih hidup" tiap 8 detik |
+| `players/<id>` | tiap pemain (dirinya sendiri) | nama akun, uid akun, online, detak "masih hidup" tiap 8 detik |
 | `act/<id>` | tiap pemain | aksi terakhir: susunan capsa, taruhan, ambil/berhenti/… |
 | `state` | **hanya host** | kursi, kartu, giliran, batas waktu, hasil |
 | `chat` | semua | pesan (maks 140 huruf, ditampilkan sebagai teks biasa) |
@@ -40,7 +48,7 @@ Data satu meja ada di `rooms/<KODE>` di database:
 2. **Bot** dijalankan host: mengisi kursi kosong, menyusun capsa, main blackjack, dan ikut ngobrol.
 3. **Putus koneksi**: Firebase `onDisconnect` menandai pemain offline. Host langsung menyuruh bot memainkan kursinya; setelah ±20 detik di antara ronde kursinya diserahkan ke bot. Kalau kembali (buka link yang sama di tab yang sama), dia duduk lagi.
 4. **Host keluar**: pemain yang paling lama di meja otomatis jadi host dan melanjutkan `state` yang sama.
-5. **Chip** tiap pemain tetap di `localStorage` perangkat masing-masing. Hasil ronde dari host diterapkan sekali per ronde.
+5. **Chip** tiap pemain tersimpan di akunnya (`users/<uid>/save`). Hasil ronde dari host diterapkan sekali per ronde.
 6. **Batas waktu**: capsa 90 detik menyusun (habis → Susun otomatis), blackjack 20 detik taruhan dan 30 detik per giliran (habis → Berhenti).
 
 > Catatan curang: ini untuk main santai. Semua kartu tersimpan di database tanpa enkripsi, jadi orang yang paham teknis bisa mengintip lewat DevTools. Tidak ada anti-curang.
