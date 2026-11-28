@@ -30,6 +30,33 @@ const save=()=>{
   clearTimeout(cloudT);const acc=ACC,snap=JSON.parse(JSON.stringify(S));
   cloudT=setTimeout(()=>{if(ACC===acc&&ACC.net)ACC.net.set('users/'+acc.uid+'/save',snap).catch(e=>console.warn('simpan akun gagal',e))},700)};
 
+// ===== QUEST HARIAN =====
+// Tiap hari 3 misi diambil dari QPOOL (urutan acak tapi sama untuk tanggal yang sama).
+// Event dikirim dari game lewat qEv('jenis', jumlah). Progres disimpan di S.q (ikut akun).
+const QPOOL={
+  win3:{t:'Menang 3 tangan blackjack',ev:'bjwin',n:3,r:300},
+  play10:{t:'Mainkan 10 tangan blackjack',ev:'bjhand',n:10,r:250},
+  bj1:{t:'Dapat 1 blackjack',ev:'bjbj',n:1,r:400},
+  dbl1:{t:'Menang setelah Gandakan',ev:'dblwin',n:1,r:300},
+  streak3:{t:'Capai streak menang 3 (solo)',ev:'streak3',n:1,r:400},
+  cp2:{t:'Mainkan 2 ronde capsa',ev:'cpplay',n:2,r:250},
+  cpwin1:{t:'Menang 1 ronde capsa',ev:'cpwin',n:1,r:350},
+  online1:{t:'Main 1 ronde online bareng teman',ev:'online',n:1,r:400}};
+const today=()=>new Date().toDateString();
+function ensureQ(){
+  const d=today();if(S.q&&S.q.day===d&&Array.isArray(S.q.list))return S.q;
+  let h=0;for(const c of d)h=(h*31+c.charCodeAt(0))>>>0;
+  const ids=Object.keys(QPOOL).map(k=>[k,(h=(h*1103515245+12345)>>>0)]).sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>x[0]);
+  S.q={day:d,list:ids.map(id=>({id,p:0,done:0,got:0}))};return S.q}
+function qEv(ev,n=1){if(!n)return;const Q=ensureQ();
+  for(const q of Q.list){const P=QPOOL[q.id];if(!P||P.ev!==ev||q.done)continue;q.p=Math.min(P.n,q.p+n);
+    if(q.p>=P.n){q.done=1;setTimeout(()=>toast(`Quest selesai: <b>${P.t}</b>. Klaim hadiahnya di menu Quest`),900)}}}
+function claimQ(id){const q=ensureQ().list.find(x=>x.id===id);if(!q||!q.done||q.got)return;q.got=1;const r=QPOOL[id].r;S.bank+=r;S.peak=Math.max(S.peak,S.bank);sfx.win();toast(`Hadiah quest <b>+${fmt(r)}</b> chip`);save();render()}
+function renderQuests(){const Q=ensureQ();
+  $('quests').innerHTML=Q.list.map(q=>{const P=QPOOL[q.id];return `<div class="quest${q.got?' claimed':''}"><div><b>${P.t}</b><br><small>${q.p}/${P.n} · hadiah ${fmt(P.r)} chip</small></div>${q.got?'<small>✓︎ diklaim</small>':`<button class="btn ${q.done?'gold':'ghost'}" data-q="${q.id}" ${q.done?'':'disabled'}>Klaim</button>`}<div class="bar"><i style="width:${q.p/P.n*100}%"></i></div></div>`}).join('');
+  const left=Q.list.filter(q=>!q.got).length;$('questNote').textContent=left?`${left} quest tersisa hari ini. Misi baru tiap tengah malam.`:'Semua quest hari ini beres. Datang lagi besok!';
+  $('dotQuest').hidden=!Q.list.some(q=>q.done&&!q.got)}
+
 // Suara: lihat audio.js (Web Audio + buka kunci di sentuhan pertama)
 const tone=(f,d=.08,t='triangle',v=.08)=>Snd.tone(f,d,t,v);
 const sfx={click:()=>tone(660,.06,'triangle',.12),card:()=>tone(900,.05,'square',.03),chip:()=>tone(1500,.06,'sine',.06),win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.18),i*90)),lose:()=>[300,220].forEach((f,i)=>setTimeout(()=>tone(f,.2,'sawtooth',.04),i*140)),lvl:()=>[523,784,1047,1319,1568].forEach((f,i)=>setTimeout(()=>tone(f,.2,'sine',.09),i*80))};
@@ -82,6 +109,7 @@ function render(){
     $('split').disabled=!(h.cards.length===2&&hands.length<4&&cv(h.cards[0])===cv(h.cards[1])&&S.bank>=h.bet)}
   const today=new Date().toDateString(),can=S.day!==today;
   $('daily').disabled=!can;$('daily').textContent=can?`Klaim ${fmt(dailyAmt())} chip`:'Sudah diklaim hari ini';
+  $('dotBonus').hidden=!can;renderQuests();
   $('dailyNote').textContent=`Beruntun ${S.dayStreak} hari. Datang tiap hari, bonusnya naik.`;
   const wr=S.hands?Math.round(S.wins/S.hands*100):0;
   $('stats').innerHTML=[['Tangan dimainkan',S.hands],['Menang',S.wins],['Kalah',S.losses],['Seri',S.pushes],['Blackjack',S.bjs],['Rasio menang',wr+'%'],['Streak terbaik',S.best],['Chip tertinggi',fmt(S.peak)],['Capsa dimainkan',S.cpPlayed],['Capsa menang',S.cpWins]].map(r=>`<span>${r[0]}</span><b>${typeof r[1]==='number'?fmt(r[1]):r[1]}</b>`).join('');
@@ -150,9 +178,11 @@ function settle(){
     h.res=res;S.bank+=pay;net+=pay-h.bet;S.hands++;
     if(res[0]==='win'){won++;S.wins++;if(h.dbl)unlock('dbl');if(h.split)unlock('spl');if(h.cards.length>=5)unlock('five')}else if(res[0]==='lose'){lost++;S.losses++}else S.pushes++}
   if(bj){S.bjs++;unlock('bj')}
+  qEv('bjhand',hands.length);qEv('bjwin',won);if(bj)qEv('bjbj');if(hands.some(h=>h.dbl&&h.res&&h.res[0]==='win'))qEv('dblwin');
   let bonus=0;
   if(won&&!lost){S.streak++;if(S.streak>=3){bonus=Math.round(net*Math.min(.1*(S.streak-2),.5));if(bonus>0){S.bank+=bonus;net+=bonus}}}
   else if(lost&&!won)S.streak=0;
+  if(S.streak>=3)qEv('streak3');
   S.best=Math.max(S.best,S.streak);S.peak=Math.max(S.peak,S.bank);
   if(won)unlock('first');if(S.streak>=5)unlock('s5');if(S.streak>=10)unlock('s10');if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');if(S.hands>=100)unlock('h100');
   addXP(10+won*15+bj*25+Math.round(Math.sqrt(hands.reduce((a,h)=>a+h.bet,0))));
@@ -169,7 +199,7 @@ $('clear').onclick=()=>{bet=0;render()};
 $('deal').onclick=deal;$('hit').onclick=hit;$('stand').onclick=stand;$('dbl').onclick=dbl;$('split').onclick=split;
 $('rebet').onclick=()=>{if(phase==='done')reset();bet=S.lastBet;deal()};
 $('daily').onclick=()=>{const today=new Date().toDateString();if(S.day===today)return;const y=new Date(Date.now()-864e5).toDateString();S.dayStreak=S.day===y?S.dayStreak+1:1;S.day=today;const a=dailyAmt();S.bank+=a;sfx.win();toast(`Bonus harian <b>+${fmt(a)}</b> chip`);save();render()};
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||mode!=='bj')return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||mode!=='bj'||openP)return;const k=e.key.toLowerCase();
   if(k===' '){e.preventDefault();if(phase!=='play')deal()}
   else if(phase==='play'){if(k==='h')hit();else if(k==='s')stand();else if(k==='d')dbl();else if(k==='p')split()}
   else if(k==='r'&&!$('rebet').disabled)$('rebet').click();else if(k==='a'&&!$('allin').disabled)$('allin').click()});
@@ -264,7 +294,7 @@ function cpOpen(){
   if(cp.phase!=='arrange'||cp.hand.length||foul(cp.rows)||cp.bots.some(b=>!b.arr))return;
   cp.res=cp.bots.map(b=>vs(cp.rows,b.arr));const pts=cp.res.reduce((a,r)=>a+r.p,0);
   let chips=pts*cp.stake;if(chips<0)chips=-Math.min(-chips,S.bank);S.bank+=chips;
-  S.cpPlayed++;if(pts>0){S.cpWins++;unlock('cwin')}
+  S.cpPlayed++;if(pts>0){S.cpWins++;unlock('cwin')}qEv('cpplay');if(pts>0)qEv('cpwin');
   const sw=cp.res.filter(r=>r.sweep===1).length;if(sw)unlock('sweep');if(sw===3)unlock('grand');
   S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');
   addXP(15+Math.max(0,pts)*4);cp.phase='show';
@@ -755,7 +785,7 @@ $('obPlace').onclick=()=>{if(L.bet<=0||L.bet>S.bank)return;L.lastBet=L.bet;L.pen
 const bjMv=m=>()=>{if($('obPlay').hidden)return;const b={hit:'obHit',stand:'obStand',dbl:'obDbl',split:'obSplit'}[m];if($(b).disabled)return;L.pend=send(m);renderOBJ()};
 $('obHit').onclick=bjMv('hit');$('obStand').onclick=bjMv('stand');$('obDbl').onclick=bjMv('dbl');$('obSplit').onclick=bjMv('split');
 $('obStart').onclick=bjStart;
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||mode!=='on'||!O.st||O.st.game!=='bj')return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||mode!=='on'||openP||!O.st||O.st.game!=='bj')return;const k=e.key.toLowerCase();
   if(k==='h')bjMv('hit')();else if(k==='s')bjMv('stand')();else if(k==='d')bjMv('dbl')();else if(k==='p')bjMv('split')()});
 
 // -- hasil ronde → chip di perangkat sendiri (localStorage) --
@@ -764,19 +794,34 @@ function applyResult(){
   const key=O.code+':'+st.round;
   if(st.game==='cp'&&st.phase==='show'){if(S.onKey===key)return;S.onKey=key;const r=st.res[me],pts=r.p;
     let chips=pts*(st.stake||10);if(chips<0)chips=-Math.min(-chips,S.bank);S.bank+=chips;O.lastChips=chips;
-    S.cpPlayed++;if(pts>0){S.cpWins++;unlock('cwin')}if(r.sw)unlock('sweep');if(r.sw===3)unlock('grand');
+    S.cpPlayed++;if(pts>0){S.cpWins++;unlock('cwin')}qEv('cpplay');qEv('online');if(pts>0)qEv('cpwin');if(r.sw)unlock('sweep');if(r.sw===3)unlock('grand');
     S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');
     addXP(15+Math.max(0,pts)*4);save();render();
     if(pts>0){sfx.win();floatAt('oMsg','+'+fmt(chips))}else if(pts<0)loseParty();renderOCP()}
   if(st.game==='bj'&&st.phase==='done'){if(S.onKey===key)return;S.onKey=key;const r=st.res[me];
     let net=r.net;if(net<0)net=-Math.min(-net,S.bank);S.bank+=net;
-    S.hands+=r.w+r.l+r.p;S.wins+=r.w;S.losses+=r.l;S.pushes+=r.p;if(r.bj){S.bjs++;unlock('bj')}
+    S.hands+=r.w+r.l+r.p;qEv('bjhand',r.w+r.l+r.p);qEv('bjwin',r.w);qEv('online');if(r.bj)qEv('bjbj');if(r.dw)qEv('dblwin');S.wins+=r.w;S.losses+=r.l;S.pushes+=r.p;if(r.bj){S.bjs++;unlock('bj')}
     if(r.w){unlock('first');if(r.dw)unlock('dbl');if(r.sw)unlock('spl');if(r.five)unlock('five')}
     S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');if(S.hands>=100)unlock('h100');
     addXP(10+r.w*15+r.bj*25+Math.round(Math.sqrt(r.tb||0)));save();render();
     if(net>0){sfx.win();floatAt('obMsg','+'+fmt(net))}else if(net<0)loseParty()}}
 function floatAt(id,t){const f=document.createElement('div');f.className='float';f.textContent=t;const r=$(id).getBoundingClientRect();f.style.left=(r.left+r.width/2-40)+'px';f.style.top=(r.top-10)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1300)}
 
+
+// ===== NAVBAR MENU =====
+const PTITLE={akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian'};
+let openP=null,lastFocus=null;
+function openPanel(p){
+  if(openP===p)return closePanel();
+  openP=p;lastFocus=document.activeElement;$('sheetTitle').textContent=PTITLE[p];
+  document.querySelectorAll('#sheet section').forEach(x=>x.hidden=x.dataset.p!==p);
+  document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();setTimeout(()=>$('sheetClose').focus(),30)}
+function closePanel(){openP=null;$('sheet').hidden=$('sheetBg').hidden=true;document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('on'));if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openPanel(b.dataset.p)});
+$('sheetClose').onclick=closePanel;$('sheetBg').onclick=closePanel;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&openP)closePanel()},true);
+$('quests').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b&&!b.disabled)claimQ(b.dataset.q)});
 
 // ===== AKUN (username + password lewat Firebase Authentication) =====
 let authMode='in';
@@ -799,7 +844,7 @@ $('authF').addEventListener('submit',async e=>{e.preventDefault();const u=$('aUs
   catch(x){O.newAcct=false;er.textContent=AUTHERR[x.code]||('Gagal: '+(x.code||x.message))}
   finally{$('aSubmit').disabled=false}});
 $('logoutBtn').onclick=$('accBtn').onclick=async()=>{
-  if(!ACC){setMode('on');try{history.replaceState(null,'',location.pathname+location.search+'#online')}catch(x){}setTimeout(()=>$('aUser').focus(),50);return}
+  if(!ACC){closePanel();setMode('on');try{history.replaceState(null,'',location.pathname+location.search+'#online')}catch(x){}setTimeout(()=>$('aUser').focus(),50);return}
   if(O.code)await leaveRoom();(await getNet()).auth.signOut()};
 // Saat status login berubah: muat progres akun dari database (atau pindahkan progres perangkat ke akun baru).
 async function onAuth(u){

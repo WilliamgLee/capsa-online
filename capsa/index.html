@@ -22,6 +22,13 @@
   <div class="stat" id="streakBox"><span>Streak menang</span><b id="streak">0</b></div>
   <div class="stat lvl"><span id="lvlTxt">Level 1</span><div class="bar"><i id="xpBar"></i></div></div>
 </header>
+<nav class="menu" id="menu" aria-label="Menu">
+  <button data-p="akun">Akun</button>
+  <button data-p="quest">Quest<i class="dot" id="dotQuest" hidden></i></button>
+  <button data-p="bonus">Bonus<i class="dot" id="dotBonus" hidden></i></button>
+  <button data-p="stat">Statistik</button>
+  <button data-p="ach">Pencapaian</button>
+</nav>
 <div class="grid">
 <main class="table" id="bjView">
   <div class="zone">
@@ -138,29 +145,40 @@
     <p class="note">Main santai: kartu disimpan di database tanpa enkripsi, jadi orang yang paham teknis bisa mengintip. Jangan dipakai taruhan sungguhan.</p>
   </section>
 </main>
-<aside>
-  <div class="panel">
-    <h2>Akun</h2>
-    <p class="note" id="accNote" style="text-align:left;margin:0 0 10px"></p>
-    <button class="btn ghost" id="accBtn" style="width:100%"></button>
-  </div>
-  <div class="panel">
-    <h2>Bonus harian</h2>
-    <button class="btn gold" id="daily">Klaim</button>
-    <p class="note" id="dailyNote" style="text-align:left;margin:8px 0 0"></p>
-  </div>
-  <div class="panel"><h2>Statistik</h2><div class="rows" id="stats"></div></div>
-  <div class="panel"><h2>Pencapaian <span id="achCount" style="font:600 14px Outfit;color:var(--mute)"></span></h2><div class="ach" id="ach"></div></div>
-  <div class="panel" id="resetBox">
-    <h2>Mulai dari awal</h2>
-    <button class="btn ghost" id="resetBtn" style="width:100%">Reset semua progres</button>
-    <div id="resetAsk" hidden>
-      <p class="note warn" style="text-align:left;margin:0 0 10px">Chip kembali ke 1.000, level, statistik, dan pencapaian dihapus. Tidak bisa dibatalkan.</p>
-      <div style="display:flex;gap:8px"><button class="btn" id="resetYes" style="flex:1;background:var(--red);color:#fff;box-shadow:0 4px 0 #7a1c1c">Ya, reset</button><button class="btn ghost" id="resetNo" style="flex:1">Batal</button></div>
+</div>
+<!-- Panel menu: muncul saat tombol navbar diklik (lembar bawah di HP, kotak tengah di laptop) -->
+<div class="sheetbg" id="sheetBg" hidden></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheethead"><h2 id="sheetTitle">Menu</h2><button class="btn ghost" id="sheetClose" aria-label="Tutup">✕</button></div>
+  <div class="sheetbody">
+  <section data-p="akun">
+    <div class="panel">
+      <p class="note" id="accNote" style="text-align:left;margin:0 0 10px"></p>
+      <button class="btn ghost" id="accBtn" style="width:100%"></button>
     </div>
+    <div class="panel" id="resetBox">
+      <h2>Mulai dari awal</h2>
+      <button class="btn ghost" id="resetBtn" style="width:100%">Reset semua progres</button>
+      <div id="resetAsk" hidden>
+        <p class="note warn" style="text-align:left;margin:0 0 10px">Chip kembali ke 1.000, level, statistik, dan pencapaian dihapus. Tidak bisa dibatalkan.</p>
+        <div style="display:flex;gap:8px"><button class="btn" id="resetYes" style="flex:1;background:var(--red);color:#fff;box-shadow:0 4px 0 #7a1c1c">Ya, reset</button><button class="btn ghost" id="resetNo" style="flex:1">Batal</button></div>
+      </div>
+    </div>
+  </section>
+  <section data-p="quest">
+    <p class="note" style="text-align:left;margin:0 0 10px" id="questNote"></p>
+    <div class="quests" id="quests"></div>
+  </section>
+  <section data-p="bonus">
+    <div class="panel">
+      <button class="btn gold" id="daily" style="width:100%">Klaim</button>
+      <p class="note" id="dailyNote" style="text-align:left;margin:8px 0 0"></p>
+    </div>
+  </section>
+  <section data-p="stat"><div class="panel"><div class="rows" id="stats"></div></div></section>
+  <section data-p="ach"><div class="panel"><p class="note" style="text-align:left;margin:0 0 10px">Terbuka <b id="achCount"></b>. Tiap pencapaian +250 chip.</p><div class="ach" id="ach"></div></div></section>
   </div>
 </aside>
-</div>
 </div>
 <script src="/capsa/firebase-config.js"></script>
 <script src="/capsa/audio.js"></script>
