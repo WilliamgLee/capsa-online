@@ -95,7 +95,7 @@
     </div>
     <div class="lobby" id="lobbyMain" hidden>
     <p class="note" style="margin:0;font-size:15px">Masuk sebagai <b id="accName" style="color:var(--gold)"></b> · <button type="button" class="linkbtn" id="logoutBtn">Keluar akun</button></p>
-    <div class="seg" id="gamePick"><button data-g="cp" class="on">Capsa susun</button><button data-g="bj">Blackjack</button></div>
+    <div class="seg" id="gamePick"><button data-g="cp" class="on">Capsa susun</button><button data-g="bj">Blackjack</button><button data-g="re">Reme</button></div>
     <button class="btn gold" id="mkRoom">Buat meja</button>
     <div class="or">atau gabung pakai kode</div>
     <form class="joinrow" id="joinF"><input id="joinCode" maxlength="10" placeholder="CAPSA-7K2Q" aria-label="Kode ruangan" autocomplete="off"><button class="btn" type="submit">Gabung</button></form>
@@ -146,6 +146,23 @@
       </div>
       <div class="hostrow"><button class="btn gold" id="obStart">Mulai ronde</button></div>
       <p class="note" id="obInfo" style="margin:6px 0 0"></p>
+    </div>
+    <div id="ore" hidden>
+      <div class="wheelwrap"><div class="wheelptr" aria-hidden="true">▼</div><svg class="wheel" id="reWheel" viewBox="-100 -100 200 200" role="img" aria-label="Roda reme 0 sampai 36"></svg><div class="wheelnum" id="reNum">?</div></div>
+      <div style="text-align:center;margin:8px 0"><div id="reMsg" class="omsg"></div><span class="timer" id="reTimer" hidden></span></div>
+      <div class="controls"><button class="btn gold" id="reSpin" hidden style="min-width:200px;font-size:18px">Putar roda 🎡</button></div>
+      <div class="obseats" id="reSeats"></div>
+      <div class="hostrow" id="reCfg" hidden>
+        <div class="stepper" id="reN" aria-label="Jumlah kursi"><span>Kursi</span><button class="btn ghost" data-d="-1" aria-label="Kurangi kursi">−</button><b id="reNv">4</b><button class="btn ghost" data-d="1" aria-label="Tambah kursi">+</button></div>
+        <button class="btn ghost" id="reBots" aria-pressed="true">Isi bot: nyala</button>
+      </div>
+      <div class="hostrow" id="reHost" hidden>
+        <div id="reStakes" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div>
+        <div class="betbox">Taruhan <b id="reStake">10</b></div>
+        <button class="btn gold" id="reStart">Mulai ronde</button>
+      </div>
+      <p class="note" id="reInfo" style="margin:6px 0 0"></p>
+      <p class="note">Reme = jumlah digit angka roda, ambil angka belakang (28 → 2+8=10 → 0). 0, 19, 28 = <b>REME!</b> paling kuat, lalu 9, 8, … 1. Reme tertinggi ambil semua taruhan; seri = pot dibagi.</p>
     </div>
     <div class="chat">
       <h3>Obrolan meja</h3>

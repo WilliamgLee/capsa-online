@@ -32,6 +32,13 @@ capsa/
 - Sesi login disimpan browser, jadi tetap masuk walau web ditutup. Satu browser = satu akun yang sedang login.
 - Rules: `users/<uid>` hanya bisa dibaca/ditulis pemiliknya; semua `rooms` butuh login.
 
+## Reme (ala Growtopia, antar pemain)
+
+- Buat meja **Reme** di tab Online (kode `REME-XXXX`). Tanpa bandar: semua pemain adu reme.
+- Host atur kursi 2–6, bot nyala/mati, dan taruhan per orang. Sendirian + bot nyala = lawan bot.
+- Tiap pemain menekan **Putar roda**. Angka 0–36 diacak oleh host (`crypto.getRandomValues`), bukan oleh pemain, lalu disimpan di `state.spins` beserta jamnya, jadi animasi roda sinkron di semua layar.
+- Reme = jumlah digit % 10 (28 → 2+8=10 → 0). **0, 19, 28 = REME!** (terkuat), lalu 9 … 1. Pot = taruhan semua kursi; reme tertinggi ambil pot, seri dibagi rata. Tidak menekan Putar dalam 20 detik = diputar otomatis.
+
 ## Teman & undangan
 
 - Menu **Teman**: tambah teman pakai username → teman menekan **Terima**. Daftar teman menampilkan online / offline / sedang di meja mana.

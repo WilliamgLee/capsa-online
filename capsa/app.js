@@ -31,7 +31,7 @@ const save=()=>{
   cloudT=setTimeout(()=>{if(ACC!==acc||!ACC.net)return;
     ACC.net.set('users/'+acc.uid+'/save',snap).catch(e=>console.warn('simpan akun gagal',e));
     // ringkasan publik untuk papan peringkat (siapa pun yang login bisa baca)
-    ACC.net.set('leaderboard/'+acc.uid,{name:acc.name,wins:(snap.wins||0)+(snap.cpWins||0),best:snap.best||0,chips:Math.floor(snap.bank||0),ts:ACC.net.now()}).catch(e=>console.warn('peringkat gagal',e))},700)};
+    ACC.net.set('leaderboard/'+acc.uid,{name:acc.name,wins:(snap.wins||0)+(snap.cpWins||0)+(snap.reWins||0),best:snap.best||0,chips:Math.floor(snap.bank||0),ts:ACC.net.now()}).catch(e=>console.warn('peringkat gagal',e))},700)};
 
 // ===== QUEST HARIAN =====
 // Tiap hari 3 misi diambil dari QPOOL (urutan acak tapi sama untuk tanggal yang sama).
@@ -115,7 +115,7 @@ function render(){
   $('dotBonus').hidden=!can;renderQuests();
   $('dailyNote').textContent=`Beruntun ${S.dayStreak} hari. Datang tiap hari, bonusnya naik.`;
   const wr=S.hands?Math.round(S.wins/S.hands*100):0;
-  $('stats').innerHTML=[['Tangan dimainkan',S.hands],['Menang',S.wins],['Kalah',S.losses],['Seri',S.pushes],['Blackjack',S.bjs],['Rasio menang',wr+'%'],['Streak terbaik',S.best],['Chip tertinggi',fmt(S.peak)],['Capsa dimainkan',S.cpPlayed],['Capsa menang',S.cpWins]].map(r=>`<span>${r[0]}</span><b>${typeof r[1]==='number'?fmt(r[1]):r[1]}</b>`).join('');
+  $('stats').innerHTML=[['Tangan dimainkan',S.hands],['Menang',S.wins],['Kalah',S.losses],['Seri',S.pushes],['Blackjack',S.bjs],['Rasio menang',wr+'%'],['Streak terbaik',S.best],['Chip tertinggi',fmt(S.peak)],['Capsa dimainkan',S.cpPlayed],['Capsa menang',S.cpWins],['Reme dimainkan',S.rePlayed||0],['Reme menang',S.reWins||0]].map(r=>`<span>${r[0]}</span><b>${typeof r[1]==='number'?fmt(r[1]):r[1]}</b>`).join('');
   $('ach').innerHTML=ACH.map(a=>`<div class="a${S.ach[a[0]]?' got':''}"><i>${S.ach[a[0]]?'✓':'?'}</i><div>${a[1]}<small>${a[2]}</small></div></div>`).join('');
   $('achCount').textContent=Object.keys(S.ach).length+'/'+ACH.length;
   if(phase==='bet'&&S.bank<5&&bet===0)msg('Chip habis. Tekan Bagikan untuk isi ulang 1.000');
@@ -380,7 +380,7 @@ const encL=a=>a.map(enc).join(',');
 const SEATS=['s0','s1','s2','s3'];// capsa selalu 4 kursi
 // Blackjack: jumlah kursi diatur host (st.cfg.n, 2–6). KEYS(st) = daftar kursi meja ini.
 const ALLK=['s0','s1','s2','s3','s4','s5'];
-const KEYS=st=>st&&st.game==='bj'?ALLK.slice(0,(st.cfg&&st.cfg.n)||4):SEATS;
+const KEYS=st=>st&&(st.game==='bj'||st.game==='re')?ALLK.slice(0,(st.cfg&&st.cfg.n)||4):SEATS;
 const botsOn=st=>!(st&&st.cfg&&st.cfg.bots===false);
 const BOTX=['Mbak Sari','Pak Joko','Om Rudi'];
 const DEAL_MS=3600,ARR_MS=90000,BET_MS=20000,TURN_MS=30000,AWAY_MS=25000;
@@ -417,7 +417,7 @@ async function onEnter(){
 }
 $('mkRoom').onclick=async()=>{
   const nick=nickOK();if(!nick)return;lobbyErr('');const net=await getNet();
-  const pre=pickG==='cp'?'CAPSA-':'BJACK-';let code=null;
+  const pre={cp:'CAPSA-',bj:'BJACK-',re:'REME-'}[pickG];let code=null;
   try{for(let i=0;i<6&&!code;i++){const c=pre+rid(4);if(!await net.get('rooms/'+c+'/meta'))code=c}}catch(e){return lobbyErr('Gagal terhubung ke server: '+e.message)}
   if(!code)return lobbyErr('Gagal membuat kode, coba lagi.');
   const t=net.now(),seats={s0:{k:'h',u:myId,name:nick}};
@@ -430,8 +430,8 @@ async function joinRoom(raw){
   const nick=nickOK();if(!nick)return;lobbyErr('');
   let code=String(raw||'').trim().toUpperCase().replace(/\s/g,'');
   const net=await getNet();
-  const tries=/^[A-Z2-9]{4}$/.test(code)?['CAPSA-'+code,'BJACK-'+code]:[code];
-  if(!tries.every(c=>/^(CAPSA|BJACK)-[A-Z2-9]{4}$/.test(c)))return lobbyErr('Kode tidak valid. Contoh: CAPSA-7K2Q');
+  const tries=/^[A-Z2-9]{4}$/.test(code)?['CAPSA-'+code,'BJACK-'+code,'REME-'+code]:[code];
+  if(!tries.every(c=>/^(CAPSA|BJACK|REME)-[A-Z2-9]{4}$/.test(c)))return lobbyErr('Kode tidak valid. Contoh: CAPSA-7K2Q');
   for(const c of tries){let meta;try{meta=await net.get('rooms/'+c+'/meta')}catch(e){return lobbyErr('Gagal terhubung: '+e.message)}
     if(meta){if(meta.expires<net.now())return lobbyErr('Meja '+c+' sudah kedaluwarsa. Buat meja baru ya.');return enterRoom(c,nick)}}
   lobbyErr('Meja '+tries[0]+' tidak ditemukan. Cek lagi kodenya.')}
@@ -496,10 +496,10 @@ function hostStep(){
   const t=now(),st=clone(O.st);st.ack=st.ack||{};st.seats=st.seats||{};
   let d=syncSeats(st,t);
   for(const[u,a]of Object.entries(O.acts||{})){if(!a||!(a.n>(st.ack[u]||0)))continue;st.ack[u]=a.n;d=true;
-    try{(st.game==='cp'?cpAct:bjAct)(st,u,a,t)}catch(e){console.error(e)}}
-  d=(st.game==='cp'?cpTick(st,t):bjTick(st,t))||d;
+    try{({cp:cpAct,bj:bjAct,re:reAct})[st.game](st,u,a,t)}catch(e){console.error(e)}}
+  d=({cp:cpTick,bj:bjTick,re:reTick})[st.game](st,t)||d;
   if(d){commit(st);if(O.react){O.react=false;botReact2(O.st)}}}
-const between=st=>st.game==='cp'?(st.phase==='idle'||st.phase==='show'):(st.phase==='idle'||st.phase==='done'||st.phase==='bet');
+const between=st=>st.game==='re'?(st.phase==='idle'||st.phase==='done'):st.game==='cp'?(st.phase==='idle'||st.phase==='show'):(st.phase==='idle'||st.phase==='done'||st.phase==='bet');
 function mkBot(st){const used=new Set(KEYS(st).map(k=>st.seats[k]&&st.seats[k].k==='b'?st.seats[k].name:''));
   const names=[...BOTN,...BOTX],i=names.findIndex(n=>!used.has(n));
   return i<0?{k:'b',bi:Math.random()*3|0,name:'Bot '+rid(2)}:{k:'b',bi:i%3,name:names[i]}}
@@ -693,7 +693,7 @@ function watchGifts(net,uid){if(giftOff){try{giftOff()}catch(e){}giftOff=null}if
 const sName=s=>s?(s.k==='b'?s.name:s.name):'—';
 function renderRoom(){
   if(!O.code||!O.st)return;const st=O.st,game=st.game,me=myKey();
-  $('ocp').hidden=game!=='cp';$('obj').hidden=game!=='bj';
+  $('ocp').hidden=game!=='cp';$('obj').hidden=game!=='bj';$('ore').hidden=game!=='re';
   const host=O.meta&&O.meta.host;
   const seatHTML=KEYS(st).map(k=>{const s=st.seats&&st.seats[k];if(!s)return'';if(s.k==='e')return'';const isMe=s.k==='h'&&s.u===myId;
     const cls=s.k==='b'?'bot':s.away?'away':'';const tag=s.k==='b'?' (bot)':s.away?' (bot sementara)':'';
@@ -703,12 +703,13 @@ function renderRoom(){
   const spec=Object.entries(O.players).filter(([u,p])=>alive(p)&&!seated.has(u)).map(([u,p])=>u===myId?`<span class="pl spec me" data-pid="${esc(u)}"><i></i>Kamu (menonton)${u===host?' 👑︎':''}</span>`:`<button type="button" class="pl spec" data-pid="${esc(u)}"><i></i>${esc(p.name)} (menonton)${u===host?' 👑︎':''}</button>`).join('');
   const nE=KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k==='e').length;
   $('seatList').innerHTML=seatHTML+spec+(nE?`<span class="pl empty"><i></i>${nE} kursi kosong</span>`:'');
-  if(game==='cp')renderOCP();else renderOBJ();
+  if(game==='cp')renderOCP();else if(game==='re')renderORE();else renderOBJ();
   applyResult();onlineTimers()}
 function oMsg(id,t,big){const m=$(id);if(m.textContent!==t||m.classList.contains('big')!==!!big){m.textContent=t;m.className='omsg'+(big?' big':'')}}
 function onlineTimers(){
   const st=O.st;if(!st||!O.code)return;let el,dl=0,show=false;
-  if(st.game==='cp'){el=$('oTimer');show=st.phase==='arrange';dl=st.deadline}
+  if(st.game==='re'){el=$('reTimer');show=st.phase==='spin'&&!(st.spins&&st.spins[myKey()]);dl=st.deadline}
+  else if(st.game==='cp'){el=$('oTimer');show=st.phase==='arrange';dl=st.deadline}
   else{el=$('obTimer');show=st.phase==='bet'||(st.phase==='play'&&!!st.turn);dl=st.deadline}
   const s=Math.max(0,Math.ceil((dl-now())/1000));el.hidden=!show;if(show){el.textContent='⏱︎ '+s+' detik';el.classList.toggle('low',s<=10)}}
 
@@ -864,10 +865,85 @@ $('obBots').onclick=()=>{if(O.st)bjSetCfg((O.st.cfg&&O.st.cfg.n)||4,!botsOn(O.st
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||mode!=='on'||openP||!O.st||O.st.game!=='bj')return;const k=e.key.toLowerCase();
   if(k==='h')bjMv('hit')();else if(k==='s')bjMv('stand')();else if(k==='d')bjMv('dbl')();else if(k==='p')bjMv('split')()});
 
+// ===== REME (ala Growtopia, antar pemain) =====
+// Host mengacak angka roda 0–36 untuk tiap pemain yang menekan Putar (atau bot / waktu habis).
+// reme = jumlah digit % 10; 0 (dari 0, 19, 28) = REME, terkuat. Pot = taruhan semua kursi,
+// reme tertinggi ambil pot, seri dibagi rata.
+const RE_SPIN_MS=20000,RE_ANIM=3200;
+const WORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const remeOf=n=>(Math.floor(n/10)+n%10)%10;
+const rankOf=n=>remeOf(n)===0?10:remeOf(n);
+const remeTxt=n=>remeOf(n)===0?'REME!':'Reme '+remeOf(n);
+const rnd37=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%37};
+(function drawWheel(){const R=96,seg=2*Math.PI/37;let h='<g id="reRot">';
+  WORDER.forEach((n,i)=>{const a0=i*seg-Math.PI/2-seg/2,a1=a0+seg,x0=Math.cos(a0)*R,y0=Math.sin(a0)*R,x1=Math.cos(a1)*R,y1=Math.sin(a1)*R,am=(a0+a1)/2;
+    h+=`<path d="M0 0L${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${n===0?'#1f8a4c':RED.has(n)?'#b8222b':'#151515'}" stroke="#e8b93155" stroke-width=".6"/>`;
+    h+=`<text x="${(Math.cos(am)*82).toFixed(2)}" y="${(Math.sin(am)*82).toFixed(2)}" fill="#fff" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate(${(am*180/Math.PI+90).toFixed(1)} ${(Math.cos(am)*82).toFixed(2)} ${(Math.sin(am)*82).toFixed(2)})">${n}</text>`});
+  h+='</g><circle r="56" fill="#0f5a3a" stroke="#3b2414" stroke-width="6"/><circle r="98" fill="none" stroke="#3b2414" stroke-width="5"/>';$('reWheel').innerHTML=h})();
+let reWheelAt=-1,reWheelDeg=0;
+function spinWheelTo(n,at){ // putar roda besar ke angka n; jam mulai = waktu putar di state, jadi sinkron
+  if(reWheelAt===at)return;reWheelAt=at;const g=document.getElementById('reRot'),i=WORDER.indexOf(n),seg=360/37;
+  const target=-(i*seg),el=now()-at;let reduce=false;try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+  const base=Math.ceil(reWheelDeg/360)*360+360*5;reWheelDeg=base+target;
+  if(reduce||el>=RE_ANIM){g.style.transition='none';g.style.transform=`rotate(${reWheelDeg}deg)`;return}
+  g.style.transition=`transform ${(RE_ANIM-el)/1000}s cubic-bezier(.15,.85,.25,1)`;requestAnimationFrame(()=>{g.style.transform=`rotate(${reWheelDeg}deg)`});
+  const tk=setInterval(()=>tone(700+Math.random()*500,.02,'square',.02),110);setTimeout(()=>{clearInterval(tk);tone(1400,.12,'sine',.08)},RE_ANIM-el)}
+// -- host --
+function reStart(){if(!O.isHost||!O.st)return;const st=clone(O.st);if(!(st.phase==='idle'||st.phase==='done'))return;const t=now();syncSeats(st,t);
+  const act=KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k!=='e');if(act.length<2)return toast('Butuh minimal 2 pemain. Nyalakan bot atau ajak teman');
+  st.round=(st.round||0)+1;st.phase='spin';st.spins=null;st.res=null;st.order=act.join(',');st.deadline=t+RE_SPIN_MS;
+  st.botAt={};act.forEach(k=>st.botAt[k]=t+1500+Math.random()*7000);commit(st);botSay2('deal')}
+function reAct(st,u,a,t){if(a.t!=='spin'||st.phase!=='spin'||a.r!==st.round)return;const k=seatOf(st,u);if(!k||!order(st).includes(k)||(st.spins&&st.spins[k]))return;st.spins=st.spins||{};st.spins[k]={n:rnd37(),at:t}}
+function reTick(st,t){if(st.phase!=='spin')return false;let d=false;const act=order(st);st.spins=st.spins||{};
+  for(const k of act){const s=st.seats[k];if(st.spins[k])continue;
+    if(!s||s.k==='e'||(s.k==='b'?t>=((st.botAt||{})[k]||0):(s.away||t>=st.deadline))){st.spins[k]={n:rnd37(),at:t};d=true}}
+  if(act.every(k=>st.spins[k])&&t>=Math.max(...act.map(k=>st.spins[k].at))+RE_ANIM+300){reSettle(st,t);d=true}
+  return d}
+function reSettle(st,t){const act=order(st),best=Math.max(...act.map(k=>rankOf(st.spins[k].n))),win=act.filter(k=>rankOf(st.spins[k].n)===best);
+  const stake=st.stake||10,pot=stake*act.length,share=pot/win.length;st.res={};
+  act.forEach(k=>{const w=win.includes(k);st.res[k]={net:(w?share:0)-stake,win:w?1:0}});st.pot=pot;st.phase='done';st.doneAt=t;O.react=true}
+// -- tampilan --
+function renderORE(){
+  const st=O.st,me=myKey(),ph=st.phase,t=now(),act=order(st),sp=st.spins||{},res=st.res||{};
+  const mine=me&&sp[me],focus=mine?me:act.find(k=>sp[k]);
+  if(focus&&(ph==='spin'||ph==='done')){spinWheelTo(sp[focus].n,sp[focus].at);const left=RE_ANIM-(t-sp[focus].at);
+    $('reNum').textContent=left>0?'…':sp[focus].n;if(left>0)setTimeout(()=>{if(O.st===st)renderORE()},left+30)}else $('reNum').textContent='?';
+  $('reSeats').innerHTML=KEYS(st).map(k=>{const s=st.seats[k];if(!s)return'';if(s.k==='e')return'<div class="oseat empty"><small>Kursi kosong</small></div>';
+    const isMe=k===me,inR=act.includes(k)&&(ph==='spin'||ph==='done'),x=sp[k],anim=x&&t-x.at<RE_ANIM,r=res[k];
+    let body='<small>'+(inR?'menunggu putar…':ph==='idle'?'siap':'tidak ikut ronde ini')+'</small>';
+    if(x)body=anim?`<div class="rsp tick" data-tick="${x.at}">…</div><small>memutar…</small>`:`<div class="rsp">${x.n}</div><div class="rrm${rankOf(x.n)===10?' top':''}">${remeTxt(x.n)}</div>`;
+    if(r&&ph==='done')body+=`<span class="tag ${r.win?'win':'lose'}">${r.net>0?'+'+fmt(r.net):r.net<0?'−'+fmt(-r.net):'Seri'}</span>`;
+    return `<div class="oseat${isMe?' me':''}${r&&r.win&&ph==='done'?' turn':''}"><div class="bn">${esc(isMe?'Kamu':s.name)}${s.k==='b'?' <small>bot</small>':s.away?' <small>(bot sementara)</small>':''}</div>${body}</div>`}).join('');
+  if(document.querySelector('#reSeats [data-tick]')&&!O.reTick)O.reTick=setInterval(()=>{const els=document.querySelectorAll('#reSeats [data-tick]');if(!els.length){clearInterval(O.reTick);O.reTick=0;renderORE();return}
+    els.forEach(e=>{if(now()-(+e.dataset.tick)>=RE_ANIM){clearInterval(O.reTick);O.reTick=0;renderORE()}else e.textContent=Math.random()*37|0})},70);
+  const canSpin=ph==='spin'&&me&&act.includes(me)&&!sp[me];$('reSpin').hidden=!canSpin;$('reSpin').disabled=!acked(L.pend);
+  const canCfg=O.isHost&&(ph==='idle'||ph==='done'),nK=KEYS(st).length,hum=KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k==='h').length;
+  $('reCfg').hidden=$('reHost').hidden=!canCfg;$('reNv').textContent=nK;$('reBots').textContent='Isi bot: '+(botsOn(st)?'nyala':'mati');
+  $('reN').querySelector('[data-d="-1"]').disabled=nK<=Math.max(2,hum);$('reN').querySelector('[data-d="1"]').disabled=nK>=6;
+  $('reStakes').innerHTML=STAKES.map(c=>{const lock=S.level<c.l;return `<button class="chip${lock?' locked':''}${c.v===st.stake?' sel':''}" style="background:${CHIPS.find(x=>x.v>=c.v)?.c||'#c0263a'}" data-rs="${c.v}" ${lock?'disabled':''}>${c.v>=1000?c.v/1000+'K':c.v}</button>`}).join('');
+  $('reStake').textContent=fmt(st.stake||10);$('reStart').textContent=ph==='done'?'Ronde berikutnya':'Mulai ronde';
+  $('reInfo').textContent=`Meja ${nK} kursi · bot ${botsOn(st)?'nyala':'mati'} · taruhan ${fmt(st.stake||10)}/orang`;
+  const hn=hostName();
+  if(ph==='idle')oMsg('reMsg',O.isHost?'Kamu host. Atur meja, lalu Mulai ronde.':`Menunggu ${hn} memulai ronde…`);
+  else if(ph==='spin')oMsg('reMsg',!me||!act.includes(me)?'Kamu menonton ronde ini.':sp[me]?(t-sp[me].at<RE_ANIM?'Roda berputar…':'Menunggu pemain lain memutar…'):'Giliranmu: Putar roda!');
+  else if(ph==='done'){const r=me&&res[me];const best=act.filter(k=>res[k]&&res[k].win).map(k=>k===me?'Kamu':st.seats[k].name);
+    oMsg('reMsg',r?(r.net>0?`Menang! +${fmt(r.net)} (pot ${fmt(st.pot)})`:r.net<0?`Selamat, kamu kalah ${fmt(-r.net)}!`:'Seri, taruhan kembali'):`Pemenang: ${best.join(', ')}`,!!(r&&r.net))}}
+$('reSpin').onclick=()=>{if($('reSpin').hidden||$('reSpin').disabled)return;L.pend=send('spin');Snd.unlock();renderORE()};
+$('reStart').onclick=reStart;
+$('reN').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!O.st||b.disabled)return;bjSetCfg(((O.st.cfg&&O.st.cfg.n)||4)+(+b.dataset.d),botsOn(O.st))});
+$('reBots').onclick=()=>{if(O.st)bjSetCfg((O.st.cfg&&O.st.cfg.n)||4,!botsOn(O.st))};
+$('reStakes').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b||b.disabled||!O.isHost||!O.st)return;const st=clone(O.st);if(!(st.phase==='idle'||st.phase==='done'))return;st.stake=+b.dataset.rs;commit(st);sfx.chip()});
+
 // -- hasil ronde → chip di perangkat sendiri (localStorage) --
 function applyResult(){
   const st=O.st,me=myKey();if(!st||!me||!st.res||!st.res[me])return;
   const key=O.code+':'+st.round;
+  if(st.game==='re'&&st.phase==='done'){if(S.onKey===key)return;S.onKey=key;const r=st.res[me];
+    let net=r.net;if(net<0)net=-Math.min(-net,S.bank);S.bank+=net;S.rePlayed=(S.rePlayed||0)+1;if(r.win){S.reWins=(S.reWins||0)+1;unlock('first')}
+    qEv('online');S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');
+    addXP(10+(r.win?20:0));save();render();
+    if(net>0){sfx.win();floatAt('reMsg','+'+fmt(net))}else if(net<0)loseParty();return}
   if(st.game==='cp'&&st.phase==='show'){if(S.onKey===key)return;S.onKey=key;const r=st.res[me],pts=r.p;
     let chips=pts*(st.stake||10);if(chips<0)chips=-Math.min(-chips,S.bank);S.bank+=chips;O.lastChips=chips;
     S.cpPlayed++;if(pts>0){S.cpWins++;unlock('cwin')}qEv('cpplay');qEv('online');if(pts>0)qEv('cpwin');if(r.sw)unlock('sweep');if(r.sw===3)unlock('grand');
