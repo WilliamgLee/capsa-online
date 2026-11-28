@@ -4,6 +4,8 @@ Game kartu santai (Capsa susun + Blackjack) dengan mode **solo** dan **online ba
 Situs statis tanpa server (tanpa build). Sinkronisasi online lewat **Firebase Realtime Database (paket gratis Spark)**.
 Chip virtual, bukan uang sungguhan.
 
+**Live:** https://capsa-online.vercel.app/capsa · Firebase project: `capsa-online` (Realtime Database, Singapore, rules dari `database.rules.json` sudah di-publish).
+
 - `/capsa` → game (`capsa/index.html`)
 - `/` → langsung diarahkan ke `/capsa`
 
