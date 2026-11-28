@@ -117,6 +117,8 @@
       update: (p, o) => { write(Object.entries(o).map(([k, v]) => [p + '/' + k, v])); return Promise.resolve(); },
       remove: p => { write([[p, null]]); return Promise.resolve(); },
       push: (p, v) => { const k = pushId(); write([[p + '/' + k, v]]); return k; },
+      add: async (p, v) => { const k = pushId(); write([[p + '/' + k, v]]); return k; },
+      claim: async p => { const v = getAt(p); if (v === undefined) return null; write([[p, null]]); return fromFb(v); },
       on: (p, cb) => { const s = { path: p, cb, last: undefined }; subs.add(s); fire(); return () => subs.delete(s); },
       onConnected: cb => { setTimeout(() => cb(true), 0); },
       onDisconnect: (p, v) => { dis.push([p, v]); },
@@ -168,6 +170,9 @@
       update: (p, o) => { const c = {}; for (const k in o) c[k] = clean(o[k]); return D.update(R(p), c); },
       remove: p => D.remove(R(p)),
       push: (p, v) => { const r = D.push(R(p)); D.set(r, clean(v)); return r.key; },
+      add: async (p, v) => { const r = D.push(R(p)); await D.set(r, clean(v)); return r.key; },
+      // ambil nilai lalu hapus dalam satu transaksi: hanya satu perangkat yang "dapat"
+      claim: async p => { let got = null; const r = await D.runTransaction(R(p), cur => { got = cur; return null; }); return r.committed ? got : null; },
       on: (p, cb) => D.onValue(R(p), s => cb(s.val()), err => console.warn('Firebase', p, err.message)),
       onConnected: cb => D.onValue(R('.info/connected'), s => cb(!!s.val())),
       onDisconnect: (p, v) => { const od = D.onDisconnect(R(p)); dis.push(od); return v === null ? od.remove() : od.set(clean(v)); },

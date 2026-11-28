@@ -32,6 +32,13 @@ capsa/
 - Sesi login disimpan browser, jadi tetap masuk walau web ditutup. Satu browser = satu akun yang sedang login.
 - Rules: `users/<uid>` hanya bisa dibaca/ditulis pemiliknya; semua `rooms` butuh login.
 
+## Kirim chip & emoji
+
+- Di meja online, **ketuk nama teman** → isi jumlah → Kirim. Chip pengirim berkurang dan ditulis ke `gifts/<uid penerima>/<id>`.
+- Penerima mendengarkan `gifts/<uid>` miliknya (di mana pun ia login). Tiap hadiah di-"claim" pakai transaksi Firebase (ambil + hapus sekaligus), jadi tidak bisa masuk dobel walau akun terbuka di 2 perangkat. Hadiah tetap menunggu kalau penerima sedang offline.
+- Rules: hanya pengirim asli yang boleh membuat hadiah (`fromUid === auth.uid`), hanya penerima yang boleh membaca/menghapus, jumlah 1–10 juta.
+- **Emoji reaksi** (😂🔥😭👏😡🤑🙏): ditulis ke `rooms/<kode>/fx`, semua pemain memunculkan emoji melayang di atas nama pengirim.
+
 ## Papan peringkat (live)
 
 - Tab **Peringkat**: Menang terbanyak (blackjack + capsa), Streak terbaik, Chip terbanyak. Top 20, namamu disorot.

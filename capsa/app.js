@@ -450,6 +450,7 @@ async function enterRoom(code,nick){
   O.unsub.push(net.on(O.rp+'/state',v=>{O.st=v;changed()}));
   O.unsub.push(net.on(O.rp+'/act',v=>{O.acts=v||{};if(O.isHost)hostStep()}));
   O.unsub.push(net.on(O.rp+'/chat',v=>{O.chat=v||{};renderChat();if(O.isHost)hostChat()}));
+  O.unsub.push(net.on(O.rp+'/fx',v=>showFx(v||{})));
   O.unsub.push(net.onConnected(c=>{if(c)hello()}));
   O.hb=setInterval(()=>{net.update(me,{seen:net.now(),online:true})},8000);
   O.timer=setInterval(tick,500);
@@ -619,7 +620,7 @@ function botReact2(st){const b=shuffle(botSeats()).slice(0,2);
 function hostChat(){
   if(!O.isHost)return;const ent=Object.entries(O.chat);
   if(ent.length>80){const old=ent.sort((a,b)=>a[1].ts-b[1].ts).slice(0,ent.length-60),u={};old.forEach(([k])=>u[k]=null);O.net.update(O.rp+'/chat',u)}
-  for(const[k,m]of ent){if(O.botSeen.has(k))continue;O.botSeen.add(k);if(!m||m.u==='bot'||m.ts<(O.hostSince||0))continue;
+  for(const[k,m]of ent){if(O.botSeen.has(k))continue;O.botSeen.add(k);if(!m||m.u==='bot'||m.u==='sys'||m.ts<(O.hostSince||0))continue;
     const b=botSeats();if(!b.length)continue;const t=String(m.t).toLowerCase();
     const kind=/curang|cheat|licik/.test(t)?'cheat':/\bgg\b|good game/.test(t)?'gg':/halo|hai|\bhi\b|hello|pagi|malam|siang|sore/.test(t)?'hi':'any';
     if(kind==='any'&&Math.random()<.5)continue;
@@ -633,6 +634,7 @@ function trimLog(l){while(l.children.length>80)l.firstChild.remove();l.scrollTop
 function renderChat(){
   const msgs=Object.entries(O.chat).filter(([k,m])=>m&&m.t).sort((a,b)=>(a[1].ts-b[1].ts)||(a[0]<b[0]?-1:1)).slice(-60);
   for(const[k,m]of msgs){if(O.seen.has(k))continue;O.seen.add(k);
+    if(m.u==='sys'){addSys(String(m.t).slice(0,140));continue}
     const l=$('oLog'),p=document.createElement('p'),b=document.createElement('b');
     b.textContent=(m.u===myId?'Kamu':String(m.n||'?').slice(0,24))+': ';
     b.style.color=m.u==='bot'?BCOL[m.c%3]:m.u===myId?'var(--gold)':colOf(m.u);
@@ -642,6 +644,51 @@ $('oChatF').addEventListener('submit',e=>{e.preventDefault();if(!O.code)return;c
   if(now()-(O.lastChat||0)<700){toast('Pelan-pelan, satu pesan per detik ya');return}O.lastChat=now();
   $('oChatIn').value='';O.net.push(O.rp+'/chat',{u:myId,n:O.nick,t:v,ts:now()})});
 
+// ---------- EMOJI REAKSI ----------
+// Klik emoji → tulis rooms/<kode>/fx/<id>. Semua pemain mendengarkan fx dan memunculkan
+// emoji melayang di atas nama pengirim. Host membuang fx lama supaya node tidak membengkak.
+const EMOS=['😂','🔥','😭','👏','😡','🤑','🙏'];
+$('emoBar').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b||!O.code)return;
+  if(now()-(O.lastFx||0)<600)return;O.lastFx=now();O.net.push(O.rp+'/fx',{u:myId,e:b.dataset.e,ts:now()})});
+function showFx(v){
+  const ent=Object.entries(v);
+  for(const[k,f]of ent){if(O.seen.has('fx'+k))continue;O.seen.add('fx'+k);
+    if(!f||!EMOS.includes(f.e)||f.ts<O.enteredAt-2000)continue;
+    const el=document.querySelector(`#seatList [data-pid="${CSS.escape(String(f.u))}"]`)||$('roomCode'),r=el.getBoundingClientRect();
+    const d=document.createElement('div');d.className='emo';d.textContent=f.e;d.style.left=(r.left+r.width/2+(Math.random()*30-15))+'px';d.style.top=(r.top-6)+'px';
+    document.body.appendChild(d);setTimeout(()=>d.remove(),1900);tone(1200,.05,'sine',.04)}
+  if(O.isHost&&ent.length>20){const u={};ent.sort((a,b)=>(a[1].ts||0)-(b[1].ts||0)).slice(0,ent.length-10).forEach(([k])=>u[k]=null);O.net.update(O.rp+'/fx',u)}}
+
+// ---------- KIRIM CHIP ----------
+// Pengirim: kurangi chip sendiri, tulis gifts/<uid penerima>/<id>. Penerima (di mana pun ia
+// login) mendengarkan gifts/<uid>-nya, "claim" tiap hadiah (ambil+hapus dalam satu transaksi)
+// lalu menambah chip. Jadi hadiah tidak hilang walau penerima sedang offline.
+let giftPid=null;
+$('seatList').addEventListener('click',e=>{const b=e.target.closest('button[data-pid]');if(!b)return;
+  const p=O.players[b.dataset.pid];if(!p)return;
+  if(!ACC)return toast('Login dulu untuk kirim chip');
+  if(!p.uid)return toast(esc(p.name)+' belum memakai versi terbaru, minta dia muat ulang halaman');
+  giftPid=b.dataset.pid;$('giftTo').textContent=p.name;$('giftAmt').value='';$('giftErr').textContent='';openPanel('gift')});
+$('giftQ').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)$('giftAmt').value=b.dataset.g});
+$('giftSend').onclick=async()=>{
+  const p=giftPid&&O.players[giftPid],amt=Math.floor(+$('giftAmt').value),er=$('giftErr');er.textContent='';
+  if(!p||!p.uid)return er.textContent='Pemain sudah tidak ada di meja.';
+  if(!(amt>=1))return er.textContent='Isi jumlah chip dulu.';
+  if(amt>Math.floor(S.bank))return er.textContent='Chipmu tidak cukup.';
+  if(amt>10000000)return er.textContent='Maksimal 10 juta sekali kirim.';
+  if(p.uid===ACC.uid)return er.textContent='Itu akunmu sendiri.';
+  $('giftSend').disabled=true;
+  try{await O.net.add('gifts/'+p.uid,{from:ACC.name,fromUid:ACC.uid,amt,ts:now()})}
+  catch(x){$('giftSend').disabled=false;return er.textContent='Gagal mengirim: '+(x.message||x)}
+  $('giftSend').disabled=false;S.bank-=amt;save();render();sfx.chip();closePanel();
+  toast(`🎁 <b>${fmt(amt)}</b> chip terkirim ke <b>${esc(p.name)}</b>`);
+  if(O.code)O.net.push(O.rp+'/chat',{u:'sys',n:'',t:`🎁 ${ACC.name} mengirim ${fmt(amt)} chip ke ${p.name}`,ts:now()})};
+let giftOff=null;const giftBusy=new Set();
+function watchGifts(net,uid){if(giftOff){try{giftOff()}catch(e){}giftOff=null}if(!uid)return;
+  giftOff=net.on('gifts/'+uid,async v=>{for(const id of Object.keys(v||{})){if(giftBusy.has(id))continue;giftBusy.add(id);
+    const g=await net.claim('gifts/'+uid+'/'+id).catch(()=>null);
+    if(g&&g.amt>0&&ACC&&ACC.uid===uid){S.bank+=g.amt;S.peak=Math.max(S.peak,S.bank);save();render();sfx.win();toast(`🎁 <b>${esc(g.from||'Teman')}</b> mengirim <b>${fmt(g.amt)}</b> chip!`)}}})}
+
 // ---------- tampilan ----------
 const sName=s=>s?(s.k==='b'?s.name:s.name):'—';
 function renderRoom(){
@@ -650,9 +697,10 @@ function renderRoom(){
   const host=O.meta&&O.meta.host;
   const seatHTML=KEYS(st).map(k=>{const s=st.seats&&st.seats[k];if(!s)return'';if(s.k==='e')return'';const isMe=s.k==='h'&&s.u===myId;
     const cls=s.k==='b'?'bot':s.away?'away':'';const tag=s.k==='b'?' (bot)':s.away?' (bot sementara)':'';
-    return `<span class="pl ${cls}${isMe?' me':''}"><i></i>${esc(isMe?'Kamu':s.name)}${tag}${s.k==='h'&&s.u===host?' 👑︎':''}</span>`}).join('');
+    const inner=`<i></i>${esc(isMe?'Kamu':s.name)}${tag}${s.k==='h'&&s.u===host?' 👑︎':''}`;
+    return s.k==='h'&&!isMe?`<button type="button" class="pl ${cls}" data-pid="${esc(s.u)}" title="Kirim chip ke ${esc(s.name)}">${inner}</button>`:`<span class="pl ${cls}${isMe?' me':''}" ${s.k==='h'?`data-pid="${esc(s.u)}"`:''}>${inner}</span>`}).join('');
   const seated=new Set(KEYS(st).map(k=>st.seats[k]&&st.seats[k].u));
-  const spec=Object.entries(O.players).filter(([u,p])=>alive(p)&&!seated.has(u)).map(([u,p])=>`<span class="pl spec${u===myId?' me':''}"><i></i>${esc(u===myId?'Kamu':p.name)} (menonton)${u===host?' 👑︎':''}</span>`).join('');
+  const spec=Object.entries(O.players).filter(([u,p])=>alive(p)&&!seated.has(u)).map(([u,p])=>u===myId?`<span class="pl spec me" data-pid="${esc(u)}"><i></i>Kamu (menonton)${u===host?' 👑︎':''}</span>`:`<button type="button" class="pl spec" data-pid="${esc(u)}"><i></i>${esc(p.name)} (menonton)${u===host?' 👑︎':''}</button>`).join('');
   const nE=KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k==='e').length;
   $('seatList').innerHTML=seatHTML+spec+(nE?`<span class="pl empty"><i></i>${nE} kursi kosong</span>`:'');
   if(game==='cp')renderOCP();else renderOBJ();
@@ -837,7 +885,7 @@ function floatAt(id,t){const f=document.createElement('div');f.className='float'
 
 
 // ===== NAVBAR MENU =====
-const PTITLE={akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat'};
+const PTITLE={akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip'};
 // ===== PAPAN PERINGKAT (live) =====
 // Berlangganan leaderboard/ hanya saat panel Peringkat terbuka. Firebase mengirim ulang
 // data setiap ada perubahan, lalu kita urutkan di browser per kategori.
@@ -860,7 +908,7 @@ function openPanel(p){
   openP=p;lastFocus=document.activeElement;$('sheetTitle').textContent=PTITLE[p];
   document.querySelectorAll('#sheet section').forEach(x=>x.hidden=x.dataset.p!==p);
   document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();if(p==='rank')rankOpen();else rankClose();setTimeout(()=>$('sheetClose').focus(),30)}
+  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();$('giftBank').textContent=fmt(S.bank);if(p==='rank')rankOpen();else rankClose();setTimeout(()=>$('sheetClose').focus(),30)}
 function closePanel(){openP=null;rankClose();$('sheet').hidden=$('sheetBg').hidden=true;document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('on'));if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openPanel(b.dataset.p)});
 $('sheetClose').onclick=closePanel;$('sheetBg').onclick=closePanel;
@@ -893,7 +941,7 @@ $('logoutBtn').onclick=$('accBtn').onclick=async()=>{
 // Saat status login berubah: muat progres akun dari database (atau pindahkan progres perangkat ke akun baru).
 async function onAuth(u){
   const prev=ACC&&ACC.uid;
-  if(!u){if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
+  if(!u){watchGifts(null,null);if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
   if(prev===u.uid){if(u.name&&ACC.name!==u.name&&!ACC.fixed){ACC.name=u.name;renderAcc()}return}
   const net=await getNet();ACC={uid:u.uid,name:u.name,net};renderAcc();
   let doc=null;try{doc=await net.get('users/'+u.uid)}catch(e){console.warn(e)}
@@ -902,7 +950,7 @@ async function onAuth(u){
   else{toast(O.newAcct?'Akun <b>'+esc(ACC.name)+'</b> dibuat. Progres di perangkat ini dipindah ke akunmu.':'Halo <b>'+esc(ACC.name)+'</b>!')}
   O.newAcct=false;try{net.cleanup()}catch(e){}
   try{await net.update('users/'+u.uid,{name:ACC.name,seen:net.now(),...(doc&&doc.created?{}:{created:net.now()})})}catch(e){}
-  save();render();renderAcc();if(openP==='rank')renderRank();
+  save();render();renderAcc();if(openP==='rank')renderRank();watchGifts(net,u.uid);
   if(mode==='on'&&!O.code){O.auto=false;onEnter()}}
 renderAcc();
 getNet().then(net=>net.auth.onChange(onAuth));

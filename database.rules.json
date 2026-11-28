@@ -82,6 +82,23 @@
         },
         "$other": {
           ".validate": false
+        },
+        "fx": {
+          "$id": {
+            ".validate": "newData.hasChildren(['u','e','ts'])",
+            "u": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "e": {
+              ".validate": "newData.isString() && newData.val().length <= 8"
+            },
+            "ts": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     },
@@ -133,6 +150,30 @@
         },
         "$other": {
           ".validate": false
+        }
+      }
+    },
+    "gifts": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$id": {
+          ".write": "auth != null && ((!data.exists() && newData.child('fromUid').val() === auth.uid && auth.uid !== $to) || (data.exists() && !newData.exists() && auth.uid === $to))",
+          ".validate": "newData.hasChildren(['from','fromUid','amt','ts'])",
+          "from": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "fromUid": {
+            ".validate": "newData.isString()"
+          },
+          "amt": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000000"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     }

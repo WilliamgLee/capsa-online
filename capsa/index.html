@@ -104,6 +104,8 @@
   <section id="room" hidden>
     <div class="roombar"><span class="code" id="roomCode"></span><button class="btn ghost" id="copyLink">Salin link</button><button class="btn ghost" id="shareLink">Bagikan</button><button class="btn ghost" id="leave">Keluar</button></div>
     <div class="seatlist" id="seatList"></div>
+    <div class="emobar" id="emoBar" aria-label="Kirim reaksi"><button data-e="😂">😂</button><button data-e="🔥">🔥</button><button data-e="😭">😭</button><button data-e="👏">👏</button><button data-e="😡">😡</button><button data-e="🤑">🤑</button><button data-e="🙏">🙏</button></div>
+    <p class="note" style="margin:0 0 8px">Ketuk nama teman untuk kirim chip.</p>
     <div id="ocp" hidden>
       <div class="bots" id="oBots"></div>
       <div class="mid-row"><div class="deckwrap"><div class="deck" id="oDeck" hidden><div class="card sm back" style="transform:translate(-3px,3px)"></div><div class="card sm back" style="transform:translate(-1.5px,1.5px)"></div><div class="card sm back"></div><small>Dealer</small></div><div id="oMsg" class="omsg"></div><span class="timer" id="oTimer" hidden></span></div></div>
@@ -186,6 +188,15 @@
     <div class="seg" id="rankTab"><button type="button" data-r="wins" class="on">Menang</button><button type="button" data-r="best">Streak</button><button type="button" data-r="chips">Chip</button></div>
     <p class="note" id="rankNote" style="text-align:left;margin:0"></p>
     <ol class="rank" id="rankList"></ol>
+  </section>
+  <section data-p="gift">
+    <div class="panel">
+      <p class="note" style="text-align:left;margin:0 0 10px;font-size:15px">Kirim chip ke <b id="giftTo" style="color:var(--gold)"></b>. Chipmu sekarang <b id="giftBank"></b>.</p>
+      <div class="giftq" id="giftQ"><button class="btn ghost" data-g="100">100</button><button class="btn ghost" data-g="500">500</button><button class="btn ghost" data-g="1000">1K</button><button class="btn ghost" data-g="5000">5K</button></div>
+      <label class="fld" style="margin-top:10px">Jumlah<input id="giftAmt" type="number" inputmode="numeric" min="1" step="1" placeholder="mis. 250"></label>
+      <button class="btn gold" id="giftSend" style="width:100%;margin-top:10px">Kirim chip 🎁</button>
+      <p class="note warn" id="giftErr" style="text-align:left;margin:8px 0 0"></p>
+    </div>
   </section>
   <section data-p="ach"><div class="panel"><p class="note" style="text-align:left;margin:0 0 10px">Terbuka <b id="achCount"></b>. Tiap pencapaian +250 chip.</p><div class="ach" id="ach"></div></div></section>
   </div>
