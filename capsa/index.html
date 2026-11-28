@@ -95,7 +95,7 @@
     </div>
     <div class="lobby" id="lobbyMain" hidden>
     <p class="note" style="margin:0;font-size:15px">Masuk sebagai <b id="accName" style="color:var(--gold)"></b> · <button type="button" class="linkbtn" id="logoutBtn">Keluar akun</button></p>
-    <div class="seg" id="gamePick"><button data-g="cp" class="on">Capsa susun</button><button data-g="bj">Blackjack</button><button data-g="re">Reme</button></div>
+    <div class="seg" id="gamePick"><button data-g="cp" class="on">Capsa susun</button><button data-g="bj">Blackjack</button><button data-g="re">Reme</button><button data-g="rm">Remi</button></div>
     <button class="btn gold" id="mkRoom">Buat meja</button>
     <div class="or">atau gabung pakai kode</div>
     <form class="joinrow" id="joinF"><input id="joinCode" maxlength="10" placeholder="CAPSA-7K2Q" aria-label="Kode ruangan" autocomplete="off"><button class="btn" type="submit">Gabung</button></form>
@@ -163,6 +163,32 @@
       </div>
       <p class="note" id="reInfo" style="margin:6px 0 0"></p>
       <p class="note">Reme = jumlah digit angka roda, ambil angka belakang (28 → 2+8=10 → 0). 0, 19, 28 = <b>REME!</b> paling kuat, lalu 9, 8, … 1. Reme tertinggi ambil semua taruhan; seri = pot dibagi.</p>
+    </div>
+    <div id="orm" hidden>
+      <div class="bots" id="rmOpp"></div>
+      <div class="rmmid">
+        <button class="rmdeck" id="rmDeck" aria-label="Ambil dari dek"><div class="card sm back"></div><small id="rmDeckN">52</small></button>
+        <button class="rmpile" id="rmPile" aria-label="Ambil kartu buangan"></button>
+      </div>
+      <div style="text-align:center;margin:6px 0"><div id="rmMsg" class="omsg"></div><span class="timer" id="rmTimer" hidden></span></div>
+      <div class="rmhand" id="rmHand"></div>
+      <div class="controls" id="rmCtl">
+        <button class="btn" id="rmSort">Urut: angka</button>
+        <button class="btn" id="rmDiscard" disabled>Buang</button>
+        <button class="btn gold" id="rmTutup" hidden>Tutup! 🎉</button>
+      </div>
+      <div id="rmShow"></div>
+      <div class="hostrow" id="rmCfg" hidden>
+        <div class="stepper" id="rmN" aria-label="Jumlah kursi"><span>Kursi</span><button class="btn ghost" data-d="-1" aria-label="Kurangi kursi">−</button><b id="rmNv">4</b><button class="btn ghost" data-d="1" aria-label="Tambah kursi">+</button></div>
+        <button class="btn ghost" id="rmBots" aria-pressed="true">Isi bot: nyala</button>
+      </div>
+      <div class="hostrow" id="rmHost" hidden>
+        <div id="rmStakes" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div>
+        <div class="betbox">Taruhan <b id="rmStake">10</b></div>
+        <button class="btn gold" id="rmStart">Mulai ronde</button>
+      </div>
+      <p class="note" id="rmInfo" style="margin:6px 0 0"></p>
+      <p class="note">Ambil 1 kartu (dek atau buangan), lalu buang 1 (kartu dari buangan tidak boleh langsung dibuang lagi). Susun <b>seri</b> (3+ berurutan, jenis sama) atau <b>kembar</b> (3–4 angka sama). Kartu bergaris emas sudah masuk susunan. Kalau 7 kartu tersusun semua: <b>Tutup!</b> Pemenang dapat taruhan tiap lawan.</p>
     </div>
     <div class="chat">
       <h3>Obrolan meja</h3>

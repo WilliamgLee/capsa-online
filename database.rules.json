@@ -8,11 +8,11 @@
         "meta/expires"
       ],
       "$code": {
-        ".read": "auth != null && ($code.matches(/^CAPSA-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^BJACK-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^REME-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/))",
-        ".write": "auth != null && ($code.matches(/^CAPSA-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^BJACK-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^REME-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/)) && ((!data.exists() && newData.child('meta/expires').isNumber()) || (data.exists() && newData.exists() && data.child('meta/expires').val() > now) || (data.exists() && !newData.exists() && data.child('meta/expires').val() < now))",
+        ".read": "auth != null && ($code.matches(/^CAPSA-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^BJACK-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^REME-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^REMI-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/))",
+        ".write": "auth != null && ($code.matches(/^CAPSA-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^BJACK-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^REME-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^REMI-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/)) && ((!data.exists() && newData.child('meta/expires').isNumber()) || (data.exists() && newData.exists() && data.child('meta/expires').val() > now) || (data.exists() && !newData.exists() && data.child('meta/expires').val() < now))",
         "meta": {
           "game": {
-            ".validate": "newData.val() === 'cp' || newData.val() === 'bj' || newData.val() === 're'"
+            ".validate": "newData.val() === 'cp' || newData.val() === 'bj' || newData.val() === 're' || newData.val() === 'rm'"
           },
           "host": {
             ".validate": "newData.isString() && newData.val().length <= 40"

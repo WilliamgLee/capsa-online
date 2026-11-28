@@ -32,6 +32,13 @@ capsa/
 - Sesi login disimpan browser, jadi tetap masuk walau web ditutup. Satu browser = satu akun yang sedang login.
 - Rules: `users/<uid>` hanya bisa dibaca/ditulis pemiliknya; semua `rooms` butuh login.
 
+## Remi (kartu, 7 kartu)
+
+- Buat meja **Remi** (kode `REMI-XXXX`), 2–4 kursi, bot nyala/mati, taruhan per lawan.
+- Tiap pemain dapat 7 kartu. Giliran: ambil 1 (dek / buangan teratas) lalu buang 1. Kartu yang baru diambil dari buangan tidak boleh langsung dibuang lagi.
+- Susunan: **seri** 3+ kartu berurutan jenis sama (A-2-3 atau Q-K-A, tidak memutar K-A-2) dan **kembar** 3–4 angka sama. Game mencari susunan terbaik otomatis (cari semua kombinasi susunan, pilih yang menutup kartu terbanyak / sisa nilai terkecil) dan memberi garis emas.
+- **Tutup**: 7 kartu tersusun semua + 1 dibuang → menang, tiap lawan bayar taruhan. Dek habis → buangan dikocok jadi dek baru. Batas 160 giliran → seri (dari simulasi 300 ronde bot: median selesai 55 giliran).
+
 ## Reme (ala Growtopia, antar pemain)
 
 - Buat meja **Reme** di tab Online (kode `REME-XXXX`). Tanpa bandar: semua pemain adu reme.
