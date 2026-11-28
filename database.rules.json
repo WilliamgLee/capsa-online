@@ -6,8 +6,8 @@
       ".read": "query.orderByChild === 'meta/expires' && query.limitToFirst <= 20",
       ".indexOn": ["meta/expires"],
       "$code": {
-        ".read": "$code.matches(/^(CAPSA|BJACK)-[A-Z2-9]{4}$/)",
-        ".write": "$code.matches(/^(CAPSA|BJACK)-[A-Z2-9]{4}$/) && ((!data.exists() && newData.child('meta/expires').isNumber()) || (data.exists() && newData.exists() && data.child('meta/expires').val() > now) || (data.exists() && !newData.exists() && data.child('meta/expires').val() < now))",
+        ".read": "($code.matches(/^CAPSA-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^BJACK-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/))",
+        ".write": "($code.matches(/^CAPSA-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) || $code.matches(/^BJACK-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/)) && ((!data.exists() && newData.child('meta/expires').isNumber()) || (data.exists() && newData.exists() && data.child('meta/expires').val() > now) || (data.exists() && !newData.exists() && data.child('meta/expires').val() < now))",
         "meta": {
           "game": { ".validate": "newData.val() === 'cp' || newData.val() === 'bj'" },
           "host": { ".validate": "newData.isString() && newData.val().length <= 40" },
