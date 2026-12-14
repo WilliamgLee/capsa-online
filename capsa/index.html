@@ -95,7 +95,7 @@
     </div>
     <div class="lobby" id="lobbyMain" hidden>
     <p class="note" style="margin:0;font-size:15px">Masuk sebagai <b id="accName" style="color:var(--gold)"></b> · <button type="button" class="linkbtn" id="logoutBtn">Keluar akun</button></p>
-    <div class="seg" id="gamePick"><button data-g="cp" class="on">Capsa susun</button><button data-g="bj">Blackjack</button><button data-g="re">Reme</button><button data-g="rm">Remi</button></div>
+    <div class="seg" id="gamePick"><button data-g="cp" class="on">Capsa susun</button><button data-g="bj">Blackjack</button><button data-g="re">Reme</button><button data-g="rm">Remi</button><button data-g="cb">Capsa banting</button><button data-g="pk">Poker</button></div>
     <button class="btn gold" id="mkRoom">Buat meja</button>
     <div class="or">atau gabung pakai kode</div>
     <form class="joinrow" id="joinF"><input id="joinCode" maxlength="10" placeholder="CAPSA-7K2Q" aria-label="Kode ruangan" autocomplete="off"><button class="btn" type="submit">Gabung</button></form>
@@ -189,6 +189,52 @@
       </div>
       <p class="note" id="rmInfo" style="margin:6px 0 0"></p>
       <p class="note">Ambil 1 kartu (dek atau buangan), lalu buang 1 (kartu dari buangan tidak boleh langsung dibuang lagi). Susun <b>seri</b> (3+ berurutan, jenis sama) atau <b>kembar</b> (3–4 angka sama). Kartu bergaris emas sudah masuk susunan. Kalau 7 kartu tersusun semua: <b>Tutup!</b> Pemenang dapat taruhan tiap lawan.</p>
+    </div>
+    <div id="ocb" hidden>
+      <div class="bots" id="cbOpp"></div>
+      <div class="cbtable" id="cbTable"></div>
+      <div style="text-align:center;margin:6px 0"><div id="cbMsg" class="omsg"></div><span class="timer" id="cbTimer" hidden></span></div>
+      <div class="rmhand" id="cbHand"></div>
+      <div class="controls" id="cbCtl">
+        <button class="btn" id="cbSort">Urut: angka</button>
+        <button class="btn ghost" id="cbHint">Saran</button>
+        <button class="btn" id="cbPass">Pass</button>
+        <button class="btn gold" id="cbPlay">Lempar</button>
+      </div>
+      <div class="hostrow" id="cbCfg" hidden>
+        <div class="stepper" id="cbN" aria-label="Jumlah kursi"><span>Kursi</span><button class="btn ghost" data-d="-1" aria-label="Kurangi kursi">−</button><b id="cbNv">4</b><button class="btn ghost" data-d="1" aria-label="Tambah kursi">+</button></div>
+        <button class="btn ghost" id="cbBots" aria-pressed="true">Isi bot: nyala</button>
+      </div>
+      <div class="hostrow" id="cbHost" hidden>
+        <div id="cbStakes" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div>
+        <div class="betbox">Per kartu <b id="cbStake">10</b></div>
+        <button class="btn gold" id="cbStart">Mulai ronde</button>
+      </div>
+      <p class="note" id="cbInfo" style="margin:6px 0 0"></p>
+      <p class="note">Urutan: 3 terkecil … A, 2 terbesar · ♦ &lt; ♣ &lt; ♥ &lt; ♠. Lempar satu / pair / triple / 5 kartu (straight &lt; flush &lt; full house &lt; four &lt; straight flush; straight tanpa angka 2). Lawan harus lempar jumlah sama yang lebih kuat atau Pass. Pemegang kartu terkecil jalan duluan. Habis duluan menang; lawan bayar taruhan × sisa kartu (×2 kalau masih 13).</p>
+    </div>
+    <div id="opk" hidden>
+      <div class="pkboard"><div class="phand" id="pkBoard" style="margin:0"></div><div class="pkpot" id="pkPot"></div></div>
+      <div style="text-align:center;margin:6px 0"><div id="pkMsg" class="omsg"></div><span class="timer" id="pkTimer" hidden></span></div>
+      <div class="pkctl" id="pkCtl" hidden>
+        <div class="controls" style="margin-top:0"><button class="btn" id="pkFold">Fold</button><button class="btn gold" id="pkCall">Check</button></div>
+        <div id="pkRaiseBox">
+          <div class="pkq"><button class="btn ghost" id="pkHalf">½ pot</button><button class="btn ghost" id="pkFull">Pot</button><button class="btn ghost" id="pkAll">All-in</button></div>
+          <div class="pkr"><input type="range" id="pkRange" aria-label="Jumlah raise"><input type="number" id="pkAmt" inputmode="numeric" aria-label="Raise ke"><button class="btn" id="pkRaise">Raise</button></div>
+        </div>
+      </div>
+      <div class="obseats" id="pkSeats"></div>
+      <div class="hostrow" id="pkCfg" hidden>
+        <div class="stepper" id="pkN" aria-label="Jumlah kursi"><span>Kursi</span><button class="btn ghost" data-d="-1" aria-label="Kurangi kursi">−</button><b id="pkNv">4</b><button class="btn ghost" data-d="1" aria-label="Tambah kursi">+</button></div>
+        <button class="btn ghost" id="pkBots" aria-pressed="true">Isi bot: nyala</button>
+      </div>
+      <div class="hostrow" id="pkHost" hidden>
+        <div id="pkStakes" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div>
+        <div class="betbox">Big blind <b id="pkStake">10</b></div>
+        <button class="btn gold" id="pkStart">Mulai ronde</button>
+      </div>
+      <p class="note" id="pkInfo" style="margin:6px 0 0"></p>
+      <p class="note">No-Limit Hold'em: 2 kartu tangan + 5 kartu meja, 5 kartu terbaik menang. Small blind = ½ big blind, tombol dealer (D) berputar. Stok tiap ronde = chip-mu, maksimal 100× big blind. Raise minimal sebesar raise sebelumnya; all-in boleh kapan saja (ada side pot).</p>
     </div>
     <div class="chat">
       <h3>Obrolan meja</h3>

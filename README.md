@@ -32,6 +32,20 @@ capsa/
 - Sesi login disimpan browser, jadi tetap masuk walau web ditutup. Satu browser = satu akun yang sedang login.
 - Rules: `users/<uid>` hanya bisa dibaca/ditulis pemiliknya; semua `rooms` butuh login.
 
+## Capsa Banting (Big Two)
+
+- Kode `BANT-XXXX`, 2–4 kursi, 13 kartu per pemain. Urutan 3 < … < A < 2, jenis ♦ < ♣ < ♥ < ♠ (nilai kartu = angka×4 + jenis).
+- Lempar satu / pair / triple / 5 kartu (straight < flush < full house < four+1 < straight flush; straight tanpa angka 2). Harus jumlah sama dan lebih kuat, atau Pass. Semua pass → pelempar terakhir bebas buka.
+- Pemegang kartu terkecil (3♦ kalau dibagikan) jalan duluan dan kartu itu wajib ikut. Tombol **Saran** memilihkan lemparan terkecil yang sah.
+- Habis duluan menang; tiap lawan bayar taruhan × sisa kartu (×2 kalau masih 13).
+
+## Poker No-Limit Texas Hold'em
+
+- Kode `POKR-XXXX`, 2–6 kursi. Taruhan meja = big blind, small blind = ½. Tombol dealer berputar; heads-up: dealer = small blind.
+- Stok per ronde = chip pemain (dikirim ke `players/<id>/bank`), maksimal 100× big blind; bot 100× big blind.
+- Fold / check / call / raise (minimal sebesar raise terakhir) / all-in. Kalau tinggal ≤1 pemain yang bisa bertaruh, kartu meja dibuka semua.
+- Showdown: 5 kartu terbaik dari 7 (21 kombinasi). Pot dibagi per level kontribusi (side pot); seri dibagi rata.
+
 ## Remi (kartu, 7 kartu)
 
 - Buat meja **Remi** (kode `REMI-XXXX`), 2–4 kursi, bot nyala/mati, taruhan per lawan.
