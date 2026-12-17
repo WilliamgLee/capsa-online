@@ -147,7 +147,7 @@ function renderCards(){
   });
 }
 function render(){
-  $('bank').textContent=fmt(S.bank);$('bankLbl').textContent=wal()==='on'?'Chip online':'Chip solo';
+  $('bank').textContent=fmt(S.bank);$('bankLbl').textContent=wal()==='on'?'Chip online':'Chip solo';$('hOn').textContent=fmt(S.on);$('hOff').textContent=fmt(S.off);
   $('streak').innerHTML=S.streak>=3?`<span class="fire">${S.streak}×</span>`:S.streak;
   $('bet').textContent=fmt(bet);
   const need=xpNeed(S.level);$('lvlTxt').textContent=`Level ${S.level} · ${fmt(S.xp)}/${fmt(need)} XP`;$('xpBar').style.width=Math.min(100,S.xp/need*100)+'%';
