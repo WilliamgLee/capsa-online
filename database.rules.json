@@ -65,7 +65,7 @@
         },
         "chat": {
           "$msg": {
-            ".validate": "newData.hasChildren(['u', 'n', 't', 'ts'])",
+            ".validate": "!data.exists() && newData.hasChildren(['u', 'n', 't', 'ts'])",
             "u": {
               ".validate": "newData.isString() && newData.val().length <= 40"
             },
@@ -94,7 +94,7 @@
         },
         "fx": {
           "$id": {
-            ".validate": "newData.hasChildren(['u','e','ts'])",
+            ".validate": "!data.exists() && newData.hasChildren(['u','e','ts'])",
             "u": {
               ".validate": "newData.isString() && newData.val().length <= 40"
             },
@@ -143,7 +143,7 @@
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren(['name','wins','best','chips'])",
         "name": {
-          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_]+$/) && newData.val().length >= 3 && newData.val().length <= 16"
+          ".validate": "newData.isString() && newData.val() === root.child('users').child(auth.uid).child('name').val()"
         },
         "wins": {
           ".validate": "newData.isNumber() && newData.val() >= 0"
@@ -178,7 +178,7 @@
           ".write": "auth != null && ((!data.exists() && newData.child('fromUid').val() === auth.uid && auth.uid !== $to) || (data.exists() && !newData.exists() && auth.uid === $to))",
           ".validate": "newData.hasChildren(['from','fromUid','amt','ts'])",
           "from": {
-            ".validate": "newData.isString() && newData.val().length <= 16"
+            ".validate": "newData.isString() && newData.val() === root.child('users').child(auth.uid).child('name').val()"
           },
           "fromUid": {
             ".validate": "newData.isString()"
@@ -207,7 +207,7 @@
         ".read": "auth != null",
         ".write": "auth != null && auth.uid === $uid",
         "name": {
-          ".validate": "newData.isString() && newData.val().length <= 16"
+          ".validate": "newData.isString() && newData.val() === root.child('users').child(auth.uid).child('name').val()"
         },
         "online": {
           ".validate": "newData.isBoolean()"
@@ -230,7 +230,7 @@
           ".write": "auth != null && ((auth.uid === $from && $from !== $to) || (auth.uid === $to && !newData.exists()))",
           ".validate": "newData.hasChildren(['name','ts'])",
           "name": {
-            ".validate": "newData.isString() && newData.val().length <= 16"
+            ".validate": "newData.isString() && newData.val() === root.child('users').child(auth.uid).child('name').val()"
           },
           "ts": {
             ".validate": "newData.isNumber()"
@@ -263,7 +263,7 @@
           ".write": "auth != null && ((auth.uid === $from && $from !== $to) || (auth.uid === $to && !newData.exists()))",
           ".validate": "newData.hasChildren(['from','room','ts'])",
           "from": {
-            ".validate": "newData.isString() && newData.val().length <= 16"
+            ".validate": "newData.isString() && newData.val() === root.child('users').child(auth.uid).child('name').val()"
           },
           "room": {
             ".validate": "newData.isString() && newData.val().length <= 12"
