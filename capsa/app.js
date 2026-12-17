@@ -587,6 +587,7 @@ async function enterRoom(code,nick){
   const net=O.net;Object.assign(O,{code,nick,rp:'rooms/'+code,meta:null,players:{},plLoaded:false,st:null,acts:{},chat:{},seen:new Set(),botSeen:new Set(),pres:{},enteredAt:net.now()});
   Object.assign(L,{round:-1,hand:[],rows:{top:[],mid:[],back:[]},sent:0,anim:-1,bjSeen:{},bjRound:-1,bet:0});
   try{history.replaceState(null,'',location.pathname+'?room='+code+'#online')}catch(e){}
+  L.pend=0;L.pendAt=0;L.bet=0;// aksi tertunda dari meja sebelumnya tidak boleh mengunci tombol di meja ini
   const me=O.rp+'/players/'+myId;
   const prev=await net.get(me).catch(()=>null);
   O.joined=prev&&prev.joined||net.now();
@@ -635,8 +636,9 @@ function elect(){
   if(O.isHost||!O.plLoaded||now()-O.enteredAt<4000||alive(O.players[m.host]))return;
   const c=Object.entries(O.players).filter(([u,p])=>alive(p)).sort((a,b)=>(a[1].joined||0)-(b[1].joined||0)||(a[0]<b[0]?-1:1));
   if(c.length&&c[0][0]===myId&&!O.claiming){O.claiming=1;O.net.set(O.rp+'/meta/host',myId).finally(()=>O.claiming=0);toast('<b>Kamu sekarang host meja.</b> Kamu yang membagikan kartu.')}}
-function send(t,v){if(!O.code||!O.st)return 0;O.seq=Math.max(O.seq+1,Math.floor(now()));O.net.set(O.rp+'/act/'+myId,{n:O.seq,t,v:v??null,r:O.st.round||0});return O.seq}
-const acked=n=>!n||(O.st&&O.st.ack&&O.st.ack[myId]>=n);
+function send(t,v){if(!O.code||!O.st)return 0;L.pendAt=now();clearTimeout(O.pendTm);O.pendTm=setTimeout(()=>renderRoom(),4100);O.seq=Math.max(O.seq+1,Math.floor(now()));O.net.set(O.rp+'/act/'+myId,{n:O.seq,t,v:v??null,r:O.st.round||0});return O.seq}
+// aksi dianggap selesai kalau host sudah mengonfirmasi, atau sudah 4 detik tanpa jawaban (supaya tombol tidak terkunci selamanya)
+const acked=n=>!n||(O.st&&O.st.ack&&O.st.ack[myId]>=n)||(L.pendAt&&now()-L.pendAt>4000);
 
 // ---------- HOST ----------
 function commit(st){st=Net.norm(st);O.st=st;O.net.set(O.rp+'/state',st);renderRoom()}
