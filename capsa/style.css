@@ -453,3 +453,8 @@ header{gap:10px 18px}
 @media(max-width:600px){.hpick{grid-template-columns:1fr}.tgrid{grid-template-columns:1fr 1fr}.tdemo .tcards .card{width:42px;height:60px}.tdemo .trow small{width:52px}}
 .tdemo .tcards .card{margin-left:0;flex:none}
 .tdemo .tcards .card .c1,.tdemo .tcards .card .c2{font-size:13px;top:4px;left:5px}.tdemo .tcards .card .c2{top:auto;left:auto;bottom:4px;right:5px}
+
+/* game tidak bisa di-zoom: ketuk dua kali / pinch */
+html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
