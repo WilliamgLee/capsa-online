@@ -649,8 +649,8 @@ async function createRoom(pub){
   const t=net.now(),seats={s0:{k:'h',u:myId,name:nick}};
   [1,2,3].forEach(i=>seats['s'+i]={k:'b',bi:i-1,name:BOTN[i-1]});
   const room={meta:{game:pickG,host:myId,created:t,expires:t+12*3600e3},state:{game:pickG,phase:'idle',round:0,stake:10,seats,...(pub?{pub:true}:{})}};
-  try{if(ACC)await net.update('',{['rooms/'+code]:room,['roomrl/'+ACC.uid]:t});else await net.set('rooms/'+code,room)}
-  catch(e){return lobbyErr(/permission|denied|PERMISSION/i.test(e.message||'')?'Pelan-pelan, tunggu beberapa detik sebelum membuat meja lagi.':'Gagal membuat meja: '+e.message)}
+  try{await net.set('rooms/'+code,room)}
+  catch(e){return lobbyErr('Gagal membuat meja: '+e.message)}
   await enterRoom(code,nick);if(pub){O.lobbyAt=0;lobbySync(true)}}
 
 // ---------- MAIN CEPAT (matchmaking) ----------
