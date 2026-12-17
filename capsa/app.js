@@ -269,7 +269,7 @@ function addXP(n){S.xp+=n;while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.l
 
 function addBet(v){if(phase!=='bet'&&phase!=='done')return;if(phase==='done')reset();if(v>S.bank-bet)return;bet+=v;sfx.chip();render()}
 function reset(){phase='bet';dealer=[];hands=[];shownD=0;shownH=[];$('dealer').innerHTML='';$('hands').innerHTML=''}
-function deal(){
+function deal(){if($('sBetIn').value!==''&&(phase==='bet'))setBetSolo($('sBetIn').value);
   if(phase==='play'||phase==='reveal')return;
   if(phase==='done'){reset();if(S.lastBet&&S.lastBet<=S.bank)bet=S.lastBet}
   if(S.bank<5&&bet===0){S.bank+=1000;S.streak=0;toast('Isi ulang <b>1.000 chip</b>. Coba lagi!');save();render();return}
@@ -1108,12 +1108,13 @@ $('obClear').onclick=()=>{L.bet=0;renderOBJ()};
 // ketik jumlah taruhan langsung (dibatasi saldo & batas bandar), plus tombol ½ dan ×2
 function setBetSolo(v){if(phase==='done')reset();if(phase!=='bet')return;bet=Math.max(0,Math.min(Math.floor(+v||0),Math.floor(S.bank)));render()}
 function setBetOn(v){const st=O.st;if(!st)return;L.bet=Math.max(0,Math.min(Math.floor(+v||0),Math.floor(S.on),bkCap(st)));renderOBJ()}
-$('sBetIn').addEventListener('change',e=>setBetSolo(e.target.value));$('obBetIn').addEventListener('change',e=>setBetOn(e.target.value));
+// dibaca setiap kali diketik (bukan cuma saat kotak ditinggal), supaya tombol Pasang/Bagikan langsung aktif
+['input','change'].forEach(ev=>{$('sBetIn').addEventListener(ev,e=>setBetSolo(e.target.value));$('obBetIn').addEventListener(ev,e=>setBetOn(e.target.value))});
 $('sBetIn').addEventListener('keydown',e=>{if(e.key==='Enter'){setBetSolo(e.target.value);e.target.blur()}e.stopPropagation()});
 $('obBetIn').addEventListener('keydown',e=>{if(e.key==='Enter'){setBetOn(e.target.value);e.target.blur()}e.stopPropagation()});
 document.querySelectorAll('.betq').forEach(b=>b.onclick=()=>{const on=b.dataset.w==='ob',cur=on?L.bet:bet,last=on?L.lastBet||0:S.lastBet||0,base=cur||last||25;
   const v=b.dataset.q==='dbl'?base*2:Math.floor(base/2);sfx.chip();on?setBetOn(v):setBetSolo(v)});
-$('obPlace').onclick=()=>{if(L.bet<=0||L.bet>S.on)return;L.lastBet=L.bet;L.pend=send('bet',L.bet);L.bet=0;renderOBJ()};
+$('obPlace').onclick=()=>{if($('obBetIn').value!=='')setBetOn($('obBetIn').value);if(L.bet<=0||L.bet>S.on)return;L.lastBet=L.bet;L.pend=send('bet',L.bet);L.bet=0;renderOBJ()};
 const bjMv=m=>()=>{if($('obPlay').hidden)return;const b={hit:'obHit',stand:'obStand',dbl:'obDbl',split:'obSplit'}[m];if($(b).disabled)return;L.pend=send(m);renderOBJ()};
 $('obHit').onclick=bjMv('hit');$('obStand').onclick=bjMv('stand');$('obDbl').onclick=bjMv('dbl');$('obSplit').onclick=bjMv('split');
 $('obStart').onclick=bjStart;
