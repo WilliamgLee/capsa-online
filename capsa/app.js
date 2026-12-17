@@ -122,14 +122,15 @@ const CBK=[['red','Merah',1],['blue','Biru',2],['gold','Emas',5],['black','Hitam
 const SHOP=[['fr','fire','Api',5,5000],['fr','neon','Neon',8,15000],['fr','bolt','Petir',12,40000],['fr','shine','Emas Berkilau',15,100000],['fr','crown','Mahkota',20,250000],
   ['tbl','royal','Royal',6,8000],['tbl','velvet','Beludru',10,20000],['tbl','midnight','Tengah Malam',14,50000],['tbl','jade','Giok',18,120000],
   ['cb','dragon','Naga',7,10000],['cb','neon','Neon',11,25000],['cb','galaxy','Galaksi',16,75000],['cb','royal','Kerajaan',22,200000],
-  ['fx','spark','Kilau',4,5000],['fx','fire','Api',9,20000],['fx','ice','Es',13,40000],['fx','bolt','Petir',17,80000],['fx','confetti','Konfeti',20,150000]];
+  ['fx','spark','Kilau',4,5000],['fx','fire','Api',9,20000],['fx','ice','Es',13,40000],['fx','confetti','Konfeti',15,60000],['fx','bolt','Petir',17,80000],
+  ['fx','goldrain','Hujan Emas',18,120000],['fx','tsunami','Tsunami',20,180000],['fx','dragon','Naga',22,250000],['fx','blackhole','Lubang Hitam',24,350000],['fx','meteor','Meteor',26,500000]];
 // bingkai pencapaian chip online (tidak dijual) + bingkai Supporter (dipasang manual oleh developer lewat supporters/<uid>)
 // 30 bingkai bentuk (frames.js). Level & harga naik bertahap: Lv 2 · 3.000 chip sampai Lv 25 · ±290.000 chip.
 const SVGFR=window.SVGFR||{};
 Object.keys(SVGFR).forEach((k,i)=>SHOP.push(['fr',k,SVGFR[k].n,2+Math.floor(i*0.8),Math.round(3000*Math.pow(1.17,i)/500)*500,'bt']));
 const MS=[['jutawan','Jutawan',1e6],['sultan','Sultan',1e8],['miliarder','Miliarder',1e9]];
 const DON_URL='';// isi link donasi di sini nanti (mis. Saweria/Trakteer)
-const FXE={spark:'✨',fire:'🔥',ice:'❄️',bolt:'⚡',confetti:'🎉'};
+const FXE=(window.FX3D&&FX3D.ICON)||{spark:'✨',fire:'🔥',ice:'❄️',bolt:'⚡',confetti:'🎉'};
 const isShop=(t,k)=>SHOP.some(x=>x[0]===t&&x[1]===k),own=(t,k)=>!!(S.own&&S.own[t+':'+k]);
 const tblOK=x=>isShop('tbl',x[0])?own('tbl',x[0]):S.level>=x[2],cbOK=x=>isShop('cb',x[0])?own('cb',x[0]):S.level>=x[2];
 const SUP={};// cache supporters/<uid>
@@ -155,7 +156,8 @@ function renderShop(){if(!$('shopGrid'))return;$('shopBank').textContent=fmt(S.o
     let btn;if(has)btn=`<button type="button" class="btn ${cur?'gold':'ghost'}" data-use="${id}">${cur?(t==='fx'?'Lepas':'Dipakai'):'Pakai'}</button>`;
     else if(S.level<lv)btn=`<button type="button" class="btn ghost" disabled>Level ${lv}</button>`;
     else btn=`<button type="button" class="btn ${shopAsk===id?'gold':'ghost'}" data-buy="${id}" ${!ACC||S.on<p?'disabled':''}>${shopAsk===id?'Yakin? '+fmt(p):fmt(p)+' chip'}</button>`;
-    return `<div class="sitem${has?' owned':''}"><span class="sprev"${t==='fx'?` data-try="${k}"`:''}>${prev}</span><b>${n}</b><small>${has?'Milikmu':'Lv '+lv+' · '+fmt(p)}${t==='fx'?' · ketuk untuk coba':''}</small>${btn}</div>`}).join('')}
+    const tl=t==='fx'&&window.FX3D?`<span class="tierlbl t${FX3D.TIER[k]}">${FX3D.TIERNAME[FX3D.TIER[k]]}</span>`:'';
+    return `<div class="sitem${has?' owned':''}"><span class="sprev"${t==='fx'?` data-try="${k}"`:''}>${prev}</span>${tl}<b>${n}</b><small>${has?'Milikmu':'Lv '+lv+' · '+fmt(p)}${t==='fx'?' · ketuk untuk coba':''}</small>${btn}</div>`}).join('')}
 function shopUse(id){const [t,k]=id.split(':');
   if(t==='fr'){if(!frOK(k))return;S.fr=k}else if(t==='tbl')S.tbl=k;else if(t==='cb')S.cbk=k;else if(t==='fx')S.fx=S.fx===k?'':k;
   sfx.chip();save();render();if(O.code)renderRoom()}
@@ -166,12 +168,14 @@ function shopBuy(id){const it=SHOP.find(x=>x[0]+':'+x[1]===id);if(!it||!ACC)retu
 function fxBurst(k,x,y){const e=FXE[k];if(!e)return;const d=document.createElement('div');d.className='fxb fx-'+k;d.style.left=x+'px';d.style.top=y+'px';
   let h='<i class="ring"></i>';for(let i=0;i<10;i++){const a=i*36+Math.random()*20,r=40+Math.random()*30;h+=`<span style="--dx:${(Math.cos(a*Math.PI/180)*r).toFixed(0)}px;--dy:${(Math.sin(a*Math.PI/180)*r).toFixed(0)}px;animation-delay:${(Math.random()*.08).toFixed(2)}s">${k==='confetti'?'':e}</span>`}
   d.innerHTML=h;document.body.appendChild(d);setTimeout(()=>d.remove(),1100)}
-function fxTry(k,el){Snd.sample('fx_'+k,.8);const r=el.getBoundingClientRect();fxBurst(k,r.left+r.width/2,r.top+r.height/2)}
+function fxTry(k,el){setTimeout(()=>Snd.sample('fx_'+k,.85),260);if(window.FX3D)FX3D.play(k,{big:true,from:el,name:'Kamu',cb:myCb()});else{const r=el.getBoundingClientRect();fxBurst(k,r.left+r.width/2,r.top+r.height/2)}}
 // kursi lawan memakai belakang kartu miliknya sendiri (terlihat semua orang)
 function seatDeco(){if(!O.code||!O.st)return;const st=O.st;
   document.querySelectorAll('#room [data-k],#room [data-sk]').forEach(el=>{const k=el.dataset.k||el.dataset.sk,s=st.seats&&st.seats[k];let cb='red';
     if(s&&s.k==='h'){const p=O.players[s.u]||{};if(CBK.some(x=>x[0]===p.cb))cb=p.cb;supCheck(p.uid)}
-    CBK.forEach(x=>el.classList.toggle('cb-'+x[0],x[0]===cb))})}
+    CBK.forEach(x=>el.classList.toggle('cb-'+x[0],x[0]===cb));
+    const fx=s&&s.k==='h'?(O.players[s.u]||{}).fx:'',leg=!!(window.FX3D&&FX3D.isLegend(fx));el.classList.toggle('aura',leg);
+    Object.keys(FXE).forEach(f=>el.classList.toggle('aura-'+f,leg&&f===fx))})}
 function supCheck(uid){if(!uid||uid in SUP||!O.net)return;SUP[uid]=false;O.net.get('supporters/'+uid).then(v=>{if(v===true){SUP[uid]=true;renderRoom()}}).catch(()=>{})}
 function applyTheme(){const t=TBL.find(x=>x[0]===S.tbl&&tblOK(x))||TBL[0],r=document.documentElement.style;
   r.setProperty('--felt',t[3]);r.setProperty('--felt2',t[4]);r.setProperty('--felt3',t[5]);
@@ -242,6 +246,7 @@ function render(){
   applyTheme();
   $('tblGrid').innerHTML=TBL.filter(x=>!isShop('tbl',x[0])||own('tbl',x[0])).map(([k,n,l,a,b,c])=>`<button type="button" data-tbl="${k}" class="${(S.tbl||'green')===k?'on':''}" ${S.level<l?'disabled':''}><span class="sw" style="background:radial-gradient(ellipse at 50% 30%,${c},${a} 50%,${b})"></span>${S.level<l?'Lv'+l:n}</button>`).join('');
   $('cbGrid').innerHTML=CBK.filter(x=>!isShop('cb',x[0])||own('cb',x[0])).map(([k,n,l])=>`<button type="button" data-cbk="${k}" class="${(S.cbk||'red')===k?'on':''}" ${S.level<l?'disabled':''}><span class="cbprev cb-${k}"><span class="card back"></span></span>${S.level<l?'Lv'+l:n}</button>`).join('');
+  $('fxSmallBtn').textContent='Efek besar: '+(S.fxSmall?'mati':'nyala');
   renderBlk();const myPic=ACC?picOf(ACC.uid):null;$('picDel').hidden=!okPic(myPic);
   $('avGrid').innerHTML=`<button data-av="pic" class="${S.av==='pic'?'on':''}" aria-label="${okPic(myPic)?'Pakai foto':'Upload foto'}">${okPic(myPic)?`<span class="av big"><img src="${myPic}" alt=""></span>`:'<b class="plus">+</b><small>Foto</small>'}</button>`+AVS.map(([a,l])=>`<button data-av="${a}" class="${(S.av||'🙂')===a?'on':''}" ${S.level<l?'disabled':''} aria-label="Avatar ${a}${S.level<l?', terbuka level '+l:''}">${S.level<l?`<svg class="lock"><use href="#i-lock"/></svg><small>Lv${l}</small>`:a}</button>`).join('');
   $('frGrid').innerHTML=[...FRS.map(f=>[f[0],f[1],f[2]]),...SHOP.filter(x=>x[0]==='fr'&&own('fr',x[1])).map(x=>[x[1],x[2],0]),...MS.filter(m=>msOK(m[0])).map(m=>[m[0],m[1],0]),...(frOK('sup')?[['sup','Supporter',0]]:[])].map(([f,nm,n])=>`<button data-fr="${f}" class="${(S.fr||'')===f?'on':''}" ${nAch<n?'disabled':''}>${avSpan(f,avInner(S.av||'🙂',ACC&&ACC.uid))}${nAch<n?n+' capaian':nm}</button>`).join('');renderShop();
@@ -519,6 +524,7 @@ function bugCtx(){const st=O.st,L2=[];const add=(k,v)=>L2.push(k+': '+v);
 async function bugOpen(){$('bugNote').textContent=ACC?'':'Login dulu untuk mengirim laporan.';$('bugSend').disabled=!ACC;$('bugAdmin').hidden=true;
   if(!ACC)return;try{const n=await getNet();const adm=await n.get('admins/'+ACC.uid);if(adm===true){$('bugAdmin').hidden=false;const all=await n.get('bugs')||{};
     $('bugCount').textContent=Object.values(all).reduce((a,u)=>a+Object.keys(u||{}).length,0)+' laporan tersimpan.'}}catch(e){}}
+$('fxSmallBtn').onclick=()=>{S.fxSmall=!S.fxSmall;save();render()};
 $('bugBtn').onclick=()=>openPanel('bug');$('bugBtn2').onclick=()=>openPanel('bug');
 $('bugSend').onclick=async()=>{const t=$('bugTxt').value.trim();if(!ACC)return;if(t.length<5){$('bugNote').textContent='Tulis sedikit apa yang terjadi ya.';return}
   $('bugSend').disabled=true;$('bugNote').textContent='Mengirim…';
@@ -939,12 +945,16 @@ addEventListener('resize',()=>document.querySelectorAll('.ring').forEach(ringLay
 // Suara + label singkat di atas kursi setiap ada aksi baru (dari kamu, pemain lain, maupun bot).
 const ACTS={fold:['Fold','a_fold'],check:['Check','a_check'],call:['Call','a_call'],raise:['Raise','a_raise'],allin:['All in!','a_allin'],
   hit:['Ambil','a_hit'],stand:['Berhenti','a_stand'],dbl:['Gandakan','a_double'],split:['Pisah','a_split'],pass:['Pass','a_pass'],tutup:['Tutup!','a_tutup']};
+// Efek besar (ambil alih meja) hanya di momen besar (all-in, tutup) atau maks sekali tiap 8 dtk per pemain,
+// supaya tidak mengganggu. Bisa dimatikan di Akun (S.fxSmall) → selalu versi kecil.
+function fxBig(x){if(S.fxSmall)return false;const t=Date.now(),big=x.t==='allin'||x.t==='tutup'||t-((O.fxLast||{})[x.k]||0)>8000;if(big){O.fxLast=O.fxLast||{};O.fxLast[x.k]=t}return big}
 function actFx(st){const x=st.lx;if(!x||!(ACTS[x.t]||x.t==='play'||x.t==='buang'))return;if(O.lxN===null){O.lxN=x.n;return}if(!(x.n>O.lxN))return;O.lxN=x.n;
   const s=st.seats&&st.seats[x.k];if(s&&s.k==='h'&&isBlk((O.players[s.u]||{}).uid))return;
   const pl=s&&s.k==='h'?O.players[s.u]||{}:{},fx=FXE[pl.fx]?pl.fx:'';
-  if(ACTS[x.t])Snd.sample(ACTS[x.t][1],.9);if(fx)Snd.sample('fx_'+fx,ACTS[x.t]?.55:.8);
+  if(ACTS[x.t])Snd.sample(ACTS[x.t][1],.9);if(fx)setTimeout(()=>Snd.sample('fx_'+fx,ACTS[x.t]?.6:.85),260);// suara pas kartu menghantam meja
   requestAnimationFrame(()=>{const q=CSS.escape(x.k),el=document.querySelector(`#room [data-k="${q}"],#room [data-sk="${q}"]`)||(x.k===myKey()&&(document.querySelector('#room .rmhand:not(:empty)')||$('roomCode')));if(!el)return;const r=el.getBoundingClientRect();
-    if(fx)fxBurst(fx,r.left+r.width/2,r.top+r.height/2);
+    if(fx&&window.FX3D){const tbl=document.querySelector('#room section:not([hidden]) .ptable');FX3D.play(fx,{big:fxBig(x),from:el,table:tbl,name:x.k===myKey()?'Kamu':(pl.name||s.name||''),cb:CBK.some(c=>c[0]===pl.cb)?pl.cb:'red'})}
+    else if(fx)fxBurst(fx,r.left+r.width/2,r.top+r.height/2);
     if(!ACTS[x.t])return;const d=document.createElement('div');d.className='actb a-'+x.t;d.textContent=ACTS[x.t][0];d.style.left=(r.left+r.width/2)+'px';d.style.top=(r.top+4)+'px';
     document.body.appendChild(d);setTimeout(()=>d.remove(),1600)})}
 

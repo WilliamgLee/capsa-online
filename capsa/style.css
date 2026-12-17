@@ -657,3 +657,73 @@ a.btn{text-decoration:none;display:inline-flex;justify-content:center;align-item
 .svgav{position:absolute;display:grid;place-items:center;line-height:1;background:#1f3a2c;overflow:hidden}
 .svgav img{width:100%;height:100%;object-fit:cover;border-radius:0!important}
 .shoptabs{grid-template-columns:repeat(6,1fr)}
+/* bingkai tidak boleh terpotong kotak nama: lingkaran/hiasan bingkai boleh keluar dari baris nama */
+.ring .bn{overflow:visible!important;text-overflow:clip;padding:3px 2px}
+.ring .bn .av{margin:2px 2px 2px 0}
+.frgrid .av.svgfr{margin:10px auto 12px}
+.sitem .av.svgfr.big{margin:6px}
+
+/* ===================== EFEK NARUH KARTU 3D ===================== */
+.fx3d-cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:70}
+.fx3d-cardwrap{position:fixed;width:0;height:0;z-index:69;pointer-events:none;perspective:700px}
+.fx3d-card{position:absolute!important;left:-30px;top:-43px;width:60px;height:86px;margin:0!important;border-radius:8px;animation:fx3dDrop 1.05s cubic-bezier(.2,.75,.3,1) forwards;transform-style:preserve-3d;box-shadow:0 0 0 1px #0004}
+.fx3d-card.spin{animation-name:fx3dDropSpin}
+.fx3d-card.meteor{animation-name:fx3dMeteor;box-shadow:0 0 30px 10px #ff7a1a,0 0 80px 30px #ff3d0088}
+.fx3d-shadow{position:absolute;left:-34px;top:30px;width:68px;height:18px;border-radius:50%;background:radial-gradient(#000a,transparent 70%);animation:fx3dShadow 1.05s ease-out forwards}
+@keyframes fx3dDrop{0%{transform:translateZ(520px) rotateX(58deg) rotateZ(-28deg);opacity:0}12%{opacity:1}30%{transform:translateZ(0) rotateX(0) rotateZ(6deg)}38%{transform:translateZ(46px) rotateX(-8deg) rotateZ(4deg)}48%{transform:translateZ(0) rotateX(0) rotateZ(3deg)}85%{opacity:1;transform:translateZ(0) rotateZ(3deg)}100%{opacity:0;transform:translateZ(0) rotateZ(3deg) scale(.96)}}
+@keyframes fx3dDropSpin{0%{transform:translateZ(520px) rotateY(0) rotateX(40deg);opacity:0}12%{opacity:1}30%{transform:translateZ(0) rotateY(720deg) rotateX(0)}38%{transform:translateZ(40px) rotateY(720deg)}48%{transform:translateZ(0) rotateY(720deg)}85%{opacity:1}100%{opacity:0;transform:rotateY(720deg)}}
+@keyframes fx3dMeteor{0%{transform:translate(260px,-520px) translateZ(300px) rotate(40deg);opacity:0}10%{opacity:1}30%{transform:translate(0,0) translateZ(0) rotate(8deg)}36%{transform:translateZ(30px) rotate(6deg)}46%{transform:translateZ(0) rotate(4deg)}85%{opacity:1}100%{opacity:0}}
+@keyframes fx3dShadow{0%{transform:scale(2.4);opacity:0}30%{transform:scale(1);opacity:1}85%{opacity:1}100%{opacity:0}}
+.fx3d-flash{position:fixed;inset:0;z-index:68;pointer-events:none;opacity:0;animation:fx3dFlash .3s ease-out forwards}
+@keyframes fx3dFlash{0%{opacity:0}20%{opacity:var(--op)}100%{opacity:0}}
+#room.fx-shake{animation:fx3dShake .08s linear infinite}
+@keyframes fx3dShake{0%{transform:translate(0,0)}25%{transform:translate(var(--shk),calc(var(--shk)*-.6))}50%{transform:translate(calc(var(--shk)*-.8),calc(var(--shk)*.5))}75%{transform:translate(calc(var(--shk)*.5),var(--shk))}100%{transform:translate(0,0)}}
+.fx3d-bolt{position:fixed;inset:0;width:100vw;height:100vh;z-index:71;pointer-events:none;animation:fx3dBolt .65s steps(1) forwards}
+.fx3d-bolt path{fill:none;stroke:#fff;stroke-linejoin:round;filter:drop-shadow(0 0 6px #9fd2ff) drop-shadow(0 0 18px #4aa8ff)}
+@keyframes fx3dBolt{0%,40%{opacity:1}20%,55%{opacity:.25}60%,100%{opacity:0}}
+.fx3d-frost{position:fixed;inset:0;z-index:67;pointer-events:none;box-shadow:inset 0 0 120px 50px #d8f4ffdd,inset 0 0 30px 10px #ffffffaa;animation:fx3dFrost 1.5s ease-out forwards}
+@keyframes fx3dFrost{0%{opacity:0}15%{opacity:1}70%{opacity:.9}100%{opacity:0}}
+/* banner nama di atas meja */
+.fx3d-banner{position:absolute;left:50%;top:-6px;z-index:8;display:flex;align-items:center;gap:8px;white-space:nowrap;padding:6px 14px 6px 10px;border-radius:999px;background:linear-gradient(90deg,#2a1d00f0,#4a3200f0);border:1px solid #e8b931;box-shadow:0 0 24px #e8b93188;color:#fff;font-size:14px;pointer-events:none;animation:fx3dBanner 2s cubic-bezier(.2,.8,.3,1) forwards}
+.fx3d-banner.fixed{position:fixed;top:18%}
+.fx3d-banner span{font-size:20px}.fx3d-banner b{background:linear-gradient(90deg,#fff3b0,#e8b931,#fff3b0);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:15px}
+.fx3d-banner small{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#2a1d00;background:#e8b931;border-radius:999px;padding:2px 7px}
+@keyframes fx3dBanner{0%{transform:translate(-50%,-30px) scale(.6);opacity:0}15%{transform:translate(-50%,0) scale(1.08);opacity:1}25%{transform:translate(-50%,0) scale(1)}85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-14px)}}
+/* lapisan meja: ikut bentuk meja */
+.fxt{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;overflow:hidden;animation:fxtFade 1.3s ease-out forwards}
+@keyframes fxtFade{0%{opacity:0}10%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.fxt-svg{position:absolute;inset:0;width:100%;height:100%}
+.fxt-svg .crk{stroke-dasharray:1;stroke-dashoffset:1;animation:fxtCrack .45s .05s ease-out forwards;filter:drop-shadow(0 0 3px #bdf0ff)}
+@keyframes fxtCrack{to{stroke-dashoffset:0}}
+.fxt-ring{background:radial-gradient(circle at var(--ix) var(--iy),transparent 0,transparent 40px,#ffffff55 44px,transparent 60px);animation:fxtRing .6s ease-out forwards}
+@keyframes fxtRing{0%{opacity:1;background-size:30% 30%;background-position:center}100%{opacity:0}}
+.fxt-ice{background:radial-gradient(circle at var(--ix) var(--iy),#f4fdffee 0,#bfeaffcc 25%,#7cc9f0aa 55%,#3d8fc488 80%);clip-path:circle(0 at var(--ix) var(--iy));animation:fxtIce 1.5s ease-out forwards;mix-blend-mode:screen}
+@keyframes fxtIce{0%{clip-path:circle(0 at var(--ix) var(--iy));opacity:1}30%{clip-path:circle(140% at var(--ix) var(--iy));opacity:1}75%{opacity:.95}100%{clip-path:circle(140% at var(--ix) var(--iy));opacity:0;filter:blur(4px)}}
+.fxt-fire{background:radial-gradient(circle at var(--ix) var(--iy),#2a0a00cc 0,#5a1a00aa 18%,#ff6a0099 24%,#ff9a3c55 34%,transparent 50%);animation:fxtFire 1.3s ease-out forwards}
+@keyframes fxtFire{0%{opacity:0;transform:scale(.3)}15%{opacity:1;transform:scale(1.05)}25%{transform:scale(1)}75%{opacity:.9}100%{opacity:0}}
+.fxt-fire::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 60px 20px #ff5a00aa;animation:fxtFade 1.3s ease-out forwards}
+.fxt-bolt{box-shadow:inset 0 0 0 4px #bfe3ff,inset 0 0 50px 10px #4aa8ffaa;animation:fxtBolt 1.2s steps(1) forwards}
+@keyframes fxtBolt{0%,30%,60%{opacity:1}15%,45%{opacity:.3}75%{opacity:.8}100%{opacity:0}}
+.fxt-gold{background:radial-gradient(ellipse at var(--ix) var(--iy),#fff3b0aa,#e8b93199 40%,#a0700a77 75%);mix-blend-mode:overlay;animation:fxtFade 1.8s ease-out forwards}
+.fxt-gold::after{content:'';position:absolute;inset:-50%;background:linear-gradient(105deg,transparent 40%,#ffffffaa 50%,transparent 60%);animation:fxtSweep 1.2s .2s ease-in-out forwards;transform:translateX(-60%)}
+@keyframes fxtSweep{to{transform:translateX(60%)}}
+.fxt-spot{background:conic-gradient(from 160deg at 15% -10%,transparent 0 12deg,#fff6 14deg 22deg,transparent 24deg),conic-gradient(from 170deg at 85% -10%,transparent 0 14deg,#ffd23f55 16deg 24deg,transparent 26deg);animation:fxtFade 1.4s ease-out forwards}
+.fxt-wave{animation:fxtFade 1.7s ease-out forwards;background:linear-gradient(180deg,transparent,#1e78c822)}
+.fxt-wave::before{content:'';position:absolute;top:-10%;bottom:-10%;left:-120%;width:120%;background:linear-gradient(90deg,transparent 0,#1e78c8aa 40%,#5ac8ffcc 80%,#ffffffee 92%,transparent 100%);border-radius:0 50% 50% 0/0 50% 50% 0;animation:fxtWave 1.1s cubic-bezier(.3,.6,.4,1) forwards;filter:blur(1px)}
+@keyframes fxtWave{to{transform:translateX(200%)}}
+.fxt-dragon{animation:fxtFade 1.8s ease-out forwards;background:radial-gradient(circle at var(--ix) var(--iy),#ff3d1f22,transparent 60%)}
+.fxt-dragon .drg{position:absolute;top:8%;left:-70%;width:80%;fill:#000c;filter:blur(1.5px) drop-shadow(0 20px 18px #000c);animation:fxtDragon 1.6s cubic-bezier(.4,.1,.5,1) forwards}
+@keyframes fxtDragon{0%{transform:translateX(0) translateY(10%) scale(.9) rotate(-6deg)}50%{transform:translateX(90%) translateY(-4%) scale(1.15) rotate(2deg)}100%{transform:translateX(200%) translateY(6%) scale(.95) rotate(-4deg)}}
+.fxt-hole{background:conic-gradient(from 0deg at var(--ix) var(--iy),#0b0418,#2a0f4a,#7a5cff,#0b0418,#b06bff,#0b0418);-webkit-mask:radial-gradient(circle at var(--ix) var(--iy),#000 0,#000 18%,transparent 45%);mask:radial-gradient(circle at var(--ix) var(--iy),#000 0,#000 18%,transparent 45%);animation:fxtHole 1.8s ease-in-out forwards}
+@keyframes fxtHole{0%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:1;transform:scale(1) rotate(200deg)}75%{opacity:1;transform:scale(1.1) rotate(500deg)}100%{opacity:0;transform:scale(.1) rotate(720deg)}}
+.ptable.fx-suck{animation:fxSuck 1.8s ease-in-out}
+@keyframes fxSuck{0%,100%{transform:none}35%{transform:scale(.95) rotate(-2.5deg)}60%{transform:scale(.97) rotate(2deg)}}
+.fxt-crater{background:radial-gradient(circle at var(--ix) var(--iy),#000 0,#1a0a04 16px,#3a1a0a 30px,#ff6a00cc 36px,#ff9a3c66 46px,transparent 70px);animation:fxtCrater 1.7s ease-out forwards}
+@keyframes fxtCrater{0%{opacity:0;transform:scale(.2)}12%{opacity:1;transform:scale(1.2)}20%{transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+/* aura kursi pemilik efek Legenda */
+.ring .oseat.aura,.ring .bot.aura{animation:fxAura 2.4s ease-in-out infinite}
+@keyframes fxAura{0%,100%{box-shadow:0 0 0 1px #e8b93155,0 0 14px 2px var(--aura,#e8b93166)}50%{box-shadow:0 0 0 2px #e8b931aa,0 0 26px 6px var(--aura,#e8b931aa)}}
+.aura-bolt{--aura:#4aa8ffaa}.aura-goldrain{--aura:#e8b931cc}.aura-tsunami{--aura:#3fb0ffaa}.aura-dragon{--aura:#ff3d1faa}.aura-blackhole{--aura:#b06bffaa}.aura-meteor{--aura:#ff7a1aaa}
+.tierlbl{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 7px;margin-bottom:2px}
+.tierlbl.t1{background:#ffffff1a;color:#cfe8da}.tierlbl.t2{background:#3fd2ff22;color:#7fdcff}.tierlbl.t3{background:#e8b931;color:#2a1d00}
+@media (prefers-reduced-motion:reduce){.fx3d-card,.fx3d-shadow,.fx3d-banner{animation-duration:.01s}#room.fx-shake{animation:none}}
