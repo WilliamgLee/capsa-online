@@ -297,7 +297,7 @@ function settle(){
   const d=val(dealer).t,dBJ=dealer.length===2&&d===21;let net=0,won=0,lost=0,bj=0;
   for(const h of hands){const p=val(h.cards).t;let pay=0,res;
     if(p>21)res=['lose','Bust'];
-    else if(isBJ(h)&&!dBJ){pay=h.bet*2.5;res=['win','Blackjack!'];bj=1}
+    else if(isBJ(h)&&!dBJ){pay=h.bet+Math.ceil(h.bet*1.5);res=['win','Blackjack!'];bj=1}
     else if(dBJ&&!isBJ(h))res=['lose','Kalah'];
     else if(d>21||p>d){pay=h.bet*2;res=['win','Menang']}
     else if(p===d){pay=h.bet;res=['push','Seri']}
@@ -774,7 +774,7 @@ function bjSettle(st,t){
   const dc=decL(st.dealer),dv=val(dc).t,dBJ=dc.length===2&&dv===21;st.res={};
   for(const k of order(st)){let net=0,w=0,l=0,p=0,bj=0,five=0,dw=0,sw=0,tb=0;
     for(const H of st.hands[k]){const cs=decL(H.c),pv=val(cs).t,nat=cs.length===2&&pv===21&&!H.sp;let pay=0,r;tb+=H.b;
-      if(pv>21)r='lose:Bust';else if(nat&&!dBJ){pay=H.b*2.5;r='win:Blackjack!';bj=1}else if(dBJ&&!nat)r='lose:Kalah';
+      if(pv>21)r='lose:Bust';else if(nat&&!dBJ){pay=H.b+Math.ceil(H.b*1.5);r='win:Blackjack!';bj=1}else if(dBJ&&!nat)r='lose:Kalah';
       else if(dv>21||pv>dv){pay=H.b*2;r='win:Menang'}else if(pv===dv){pay=H.b;r='push:Seri'}else r='lose:Kalah';
       H.r=r;H.dn=1;net+=pay-H.b;if(r[0]==='w'){w++;if(H.d)dw=1;if(H.sp)sw=1;if(cs.length>=5)five=1}else if(r[0]==='l')l++;else p++}
     st.res[k]={net,w,l,p,bj,dw,sw,five,tb}}
