@@ -1636,6 +1636,10 @@ async function enablePush(){if(!ACC)return toast('Login dulu ya');
 $('pushBtn').onclick=enablePush;$('pushBtn2').onclick=enablePush;
 async function sendPush(to,room){try{if(!ACC||!ACC.net.auth||!ACC.net.auth.token)return;const tk=await ACC.net.auth.token();if(!tk)return;
   await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({to,room})})}catch(e){}}
+// Matikan zoom: Safari iPhone mengabaikan user-scalable=no, jadi gestur pinch dicegah manual.
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 instUI();
 // ---------- TUTORIAL ----------
 // Tiap game: beberapa langkah singkat dengan contoh kartu. Di langkah terakhir ada tombol "Coba main".
