@@ -1,16 +1,16 @@
 /* VOICE: meja kasino larut malam, hangat dan menggoda, bukan norak
    IDEA: meja felt hijau sungguhan dengan rail kayu, kartu dan chip fisik
    PICTURE: meja itu sendiri — dealer di atas, tangan pemain di bawah, chip di rail
-   COLOUR and TYPE: felt hijau tua, emas, merah chip; DM Serif Display + Outfit
+   COLOUR and TYPE: felt hijau tua, emas, merah chip; Limelight (logo, BIG WIN) + Manrope
    LAYOUT: bar status di atas, meja penuh lebar, panel progres di samping (bertumpuk di HP) */
 :root{color-scheme:dark;--bg:#07140e;--felt:#0f5a3a;--felt2:#0a3d28;--gold:#e8b931;--ink:#f3efe2;--mute:#a9c2b4;--red:#d23b3b;--wood:#3b2414}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(ellipse at top,#0d2a1d,var(--bg) 70%);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;background:radial-gradient(ellipse at top,#0d2a1d,var(--bg) 70%);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 button{font:inherit;cursor:pointer;border:0;color:inherit}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:1180px;margin:0 auto;padding:16px max(3vw,12px) 40px}
 header{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-bottom:14px}
-h1{font:400 clamp(26px,4vw,38px)/1.05 "DM Serif Display",serif;margin:0;color:var(--gold);margin-right:auto}
+h1{font:400 clamp(26px,4vw,38px)/1.05 Manrope,system-ui,sans-serif;margin:0;color:var(--gold);margin-right:auto}
 .stat{display:flex;flex-direction:column;line-height:1.15}
 .stat b{font-size:20px;font-weight:800;white-space:nowrap}.stat span{font-size:13px;color:var(--mute)}
 .lvl{width:170px}.bar{height:8px;background:#ffffff1a;border-radius:9px;overflow:hidden;margin-top:5px}
@@ -35,7 +35,7 @@ h1{font:400 clamp(26px,4vw,38px)/1.05 "DM Serif Display",serif;margin:0;color:va
 .tag{font-size:13px;font-weight:800;padding:2px 10px;border-radius:20px;background:#0006}
 .tag.win{background:var(--gold);color:#2a1d00}.tag.lose{background:#5a1a1a}.tag.push{background:#334}
 .mid-row{flex:1;display:grid;place-items:center;min-height:64px}
-#msg{font:400 clamp(22px,3.4vw,32px)/1.1 "DM Serif Display",serif;text-align:center;text-shadow:0 2px 10px #000a;color:#fff}
+#msg{font:400 clamp(22px,3.4vw,32px)/1.1 Manrope,system-ui,sans-serif;text-align:center;text-shadow:0 2px 10px #000a;color:#fff}
 #msg.big{color:var(--gold);animation:pop .5s}
 @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 .controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
@@ -44,7 +44,7 @@ h1{font:400 clamp(26px,4vw,38px)/1.05 "DM Serif Display",serif;margin:0;color:va
 .btn.gold{background:var(--gold);box-shadow:0 4px 0 #8a6a0d}
 .btn.ghost{background:#ffffff1c;color:#fff;box-shadow:0 4px 0 #0005}
 .btn:disabled{opacity:.35;pointer-events:none}
-.btn kbd{font:600 12px Outfit;opacity:.6;margin-left:6px}
+.btn kbd{font:600 12px Manrope;opacity:.6;margin-left:6px}
 .rail{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:16px}
 .chip{width:58px;height:58px;border-radius:50%;font-weight:800;font-size:14px;color:#fff;border:5px dashed #ffffffcc;box-shadow:0 4px 0 #0007,inset 0 0 0 4px #0003;transition:transform .12s}
 .chip:hover{transform:translateY(-4px)}.chip:disabled{opacity:.25;transform:none}
@@ -53,7 +53,7 @@ h1{font:400 clamp(26px,4vw,38px)/1.05 "DM Serif Display",serif;margin:0;color:va
 .betbox b{color:var(--gold);font-size:24px;min-width:80px;text-align:center}
 aside{display:flex;flex-direction:column;gap:14px}
 .panel{background:#0d2219;border:1px solid #1f4434;border-radius:18px;padding:16px}
-.panel h2{font:400 21px/1.1 "DM Serif Display",serif;margin:0 0 10px;color:var(--gold)}
+.panel h2{font:400 21px/1.1 Manrope,system-ui,sans-serif;margin:0 0 10px;color:var(--gold)}
 .rows{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:15px}.rows span{color:var(--mute)}.rows b{text-align:right}
 .ach{display:grid;gap:7px}
 .a{display:flex;gap:10px;align-items:center;font-size:14px;opacity:.4}
@@ -73,7 +73,7 @@ aside{display:flex;flex-direction:column;gap:14px}
 .modes{display:flex;gap:4px;background:#ffffff12;padding:4px;border-radius:14px}
 .modes button{min-height:40px;padding:0 16px;border-radius:10px;font-weight:600;background:none;color:var(--mute)}
 .modes button.on{background:var(--gold);color:#2a1d00}
-#cpMsg{font:400 clamp(20px,3vw,28px)/1.15 "DM Serif Display",serif;text-align:center;text-shadow:0 2px 10px #000a;color:#fff}
+#cpMsg{font:400 clamp(20px,3vw,28px)/1.15 Manrope,system-ui,sans-serif;text-align:center;text-shadow:0 2px 10px #000a;color:#fff}
 #cpMsg.big{color:var(--gold);animation:pop .5s}
 .bots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .bot{background:#00000026;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:5px;align-items:center}
@@ -94,10 +94,10 @@ aside{display:flex;flex-direction:column;gap:14px}
 @media(max-width:700px){.bots{grid-template-columns:minmax(0,1fr)}.bot{flex-direction:row;flex-wrap:wrap;justify-content:center}}
 @media(max-width:600px){.card.sm,.slot{width:46px;height:66px}.card.sm .mid{font-size:20px}.card.sm .c1,.card.sm .c2{font-size:12px}.rl{width:62px;font-size:13px}.prow-r{gap:6px;padding:6px}}
 .chat{margin-top:14px;background:#00000033;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.chat h3{margin:0;font:400 19px/1.1 "DM Serif Display",serif;color:var(--gold)}
+.chat h3{margin:0;font:400 19px/1.1 Manrope,system-ui,sans-serif;color:var(--gold)}
 .log{height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:15px;padding-right:4px}
 .log p{margin:0;line-height:1.35}.log b{font-weight:600}.log .sys{color:var(--mute);font-size:13px}
-.chatf{display:flex;gap:8px}.chatf input{flex:1;min-height:44px;border-radius:12px;border:1px solid #ffffff30;background:#0b2a1d;color:#fff;font:16px Outfit,sans-serif;padding:0 12px}
+.chatf{display:flex;gap:8px}.chatf input{flex:1;min-height:44px;border-radius:12px;border:1px solid #ffffff30;background:#0b2a1d;color:#fff;font:16px Manrope,sans-serif;padding:0 12px}
 .chatf input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .conf{position:fixed;top:-20px;width:10px;height:14px;z-index:20;pointer-events:none;animation:fall var(--d) linear forwards}
 @keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
@@ -112,9 +112,9 @@ aside{display:flex;flex-direction:column;gap:14px}
 .ono .card{animation:none}
 .ono .card.nw{animation:deal .35s cubic-bezier(.2,.8,.3,1) both}
 .lobby{display:flex;flex-direction:column;gap:14px;max-width:460px;margin:0 auto;width:100%}
-.lobby h2{font:400 clamp(24px,3.4vw,32px)/1.1 "DM Serif Display",serif;color:var(--gold);margin:0;text-align:center}
+.lobby h2{font:400 clamp(24px,3.4vw,32px)/1.1 Manrope,system-ui,sans-serif;color:var(--gold);margin:0;text-align:center}
 .fld{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
-.fld input,.joinrow input{min-height:48px;border-radius:12px;border:1px solid #ffffff40;background:#0b2a1d;color:#fff;font:16px Outfit,sans-serif;padding:0 14px}
+.fld input,.joinrow input{min-height:48px;border-radius:12px;border:1px solid #ffffff40;background:#0b2a1d;color:#fff;font:16px Manrope,sans-serif;padding:0 14px}
 .fld input:focus-visible,.joinrow input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .joinrow{display:flex;gap:8px}.joinrow input{flex:1;text-transform:uppercase;letter-spacing:.08em}
 .seg{display:flex;gap:4px;background:#00000033;padding:4px;border-radius:14px}
@@ -123,7 +123,7 @@ aside{display:flex;flex-direction:column;gap:14px}
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px}.or:before,.or:after{content:"";flex:1;height:1px;background:#ffffff26}
 .netnote{font-size:14px;background:#00000040;border:1px solid #e8b93166;border-radius:12px;padding:10px 12px;color:#f3e6c0;margin:0}
 .roombar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:10px}
-.roombar .code{font:800 20px/1 Outfit;letter-spacing:.06em;color:var(--gold);padding:8px 12px;background:#00000040;border-radius:12px}
+.roombar .code{font:800 20px/1 Manrope;letter-spacing:.06em;color:var(--gold);padding:8px 12px;background:#00000040;border-radius:12px}
 .roombar .btn{min-height:40px;padding:0 14px}
 .seatlist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
 .pl{display:flex;align-items:center;gap:6px;font-size:14px;background:#00000033;border-radius:20px;padding:4px 10px}
@@ -144,7 +144,7 @@ aside{display:flex;flex-direction:column;gap:14px}
 .sndpill{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;background:#1b1205;border:2px solid var(--gold);color:#fff;border-radius:30px;padding:10px 16px;font-weight:600;font-size:14px;box-shadow:0 10px 30px #000a;max-width:92vw;text-align:center}
 .sndpill.bad{border-color:var(--red)}
 @media(max-width:600px){.oseat .card{width:44px;height:63px;margin-left:-20px}.oseat .cards{padding-left:20px;min-height:66px}.oseat .card .mid{font-size:20px}.oseat .card .c1,.oseat .card .c2{font-size:12px}.roombar .code{font-size:17px}.modes button{padding:0 10px}header{gap:10px 14px}}
-.omsg{font:400 clamp(20px,3vw,28px)/1.15 "DM Serif Display",serif;text-align:center;text-shadow:0 2px 10px #000a;color:#fff}
+.omsg{font:400 clamp(20px,3vw,28px)/1.15 Manrope,system-ui,sans-serif;text-align:center;text-shadow:0 2px 10px #000a;color:#fff}
 .omsg.big{color:var(--gold);animation:pop .5s}
 @media(max-width:400px){.card.sm,.slot{width:40px;height:58px}.card.sm .mid{font-size:18px}.card.sm .c1,.card.sm .c2{font-size:11px}.card.sm .c1{top:3px;left:4px}.card.sm .c2{bottom:3px;right:4px}.slots{gap:3px}.rl{width:52px;font-size:12px}.prow-r{gap:5px;padding:5px}.table{padding:14px 6px}.chip{width:46px;height:46px}}
 .linkbtn{background:none;color:var(--gold);text-decoration:underline;padding:0;font-weight:600;min-height:32px}
@@ -158,7 +158,7 @@ aside{display:flex;flex-direction:column;gap:14px}
 .sheetbg{position:fixed;inset:0;background:#000a;z-index:40;animation:fadein .2s}
 .sheet{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,94vw);max-height:84vh;display:flex;flex-direction:column;background:#0b1d15;border:1px solid #1f4434;border-radius:22px;box-shadow:0 30px 80px #000c;animation:pop .25s}
 .sheethead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
-.sheethead h2{font:400 24px/1.1 "DM Serif Display",serif;color:var(--gold);margin:0}
+.sheethead h2{font:400 24px/1.1 Manrope,system-ui,sans-serif;color:var(--gold);margin:0}
 .sheethead .btn{min-height:40px;padding:0 14px}
 .sheetbody{overflow-y:auto;padding:4px 16px 18px;display:flex;flex-direction:column;gap:12px}
 .sheetbody section{display:flex;flex-direction:column;gap:12px}
@@ -209,9 +209,9 @@ button.pl{border:0;font:inherit;color:inherit;cursor:pointer}button.pl:hover{bac
 .wheelwrap{position:relative;width:min(240px,62vw);aspect-ratio:1;margin:4px auto 0}
 .wheel{width:100%;height:100%;display:block;filter:drop-shadow(0 8px 18px #0009)}
 .wheelptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);color:var(--gold);font-size:26px;z-index:2;text-shadow:0 2px 6px #000}
-.wheelnum{position:absolute;inset:0;display:grid;place-items:center;font:800 34px/1 Outfit;color:#fff;text-shadow:0 2px 8px #000;pointer-events:none}
+.wheelnum{position:absolute;inset:0;display:grid;place-items:center;font:800 34px/1 Manrope;color:#fff;text-shadow:0 2px 8px #000;pointer-events:none}
 .wheel g{transform-origin:0 0}
-.rsp{font:800 26px/1 Outfit;color:#fff;min-height:30px}.rsp.tick{color:#ffffffaa}
+.rsp{font:800 26px/1 Manrope;color:#fff;min-height:30px}.rsp.tick{color:#ffffffaa}
 .rrm{font-weight:600;color:var(--gold)}.rrm.top{color:#ffd54a;text-shadow:0 0 10px #e8b93199}
 .rmmid{display:flex;gap:18px;justify-content:center;align-items:center;margin:12px 0 2px}
 .rmdeck,.rmpile{background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:10px}
@@ -245,7 +245,7 @@ button.pl{border:0;font:inherit;color:inherit;cursor:pointer}button.pl:hover{bac
 .pkctl{background:#00000033;border-radius:16px;padding:10px;max-width:440px;margin:0 auto 8px;display:flex;flex-direction:column;gap:8px}
 .pkq{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pkq .btn{min-height:40px;padding:0}
 .pkr{display:flex;gap:6px;align-items:center}.pkr input[type=range]{flex:1;accent-color:var(--gold)}
-.pkr input[type=number]{width:90px;min-height:44px;border-radius:10px;border:1px solid #ffffff40;background:#0b2a1d;color:#fff;font:16px Outfit,sans-serif;padding:0 8px}
+.pkr input[type=number]{width:90px;min-height:44px;border-radius:10px;border:1px solid #ffffff40;background:#0b2a1d;color:#fff;font:16px Manrope,sans-serif;padding:0 8px}
 @media(max-width:400px){.pkboard .slot{width:40px;height:58px}}
 /* ===== efek kasino ===== */
 .table{background:radial-gradient(ellipse 38% 30% at center,#ffffff14,transparent 70%),radial-gradient(ellipse at 50% 30%,#177a50,var(--felt) 45%,var(--felt2));background-size:150% 120%,100% 100%;background-repeat:no-repeat;animation:lamp 11s ease-in-out infinite alternate}
@@ -259,8 +259,8 @@ button.pl{border:0;font:inherit;color:inherit;cursor:pointer}button.pl:hover{bac
 @keyframes flipslow{0%{transform:perspective(700px) rotateY(180deg) translateY(-6px);filter:brightness(.3)}60%{transform:perspective(700px) rotateY(100deg) translateY(-10px);filter:brightness(.3)}70%{filter:none}100%{transform:perspective(700px) rotateY(0)}}
 .bigwin{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle,#00000055,#000000cc);animation:fadein .25s;cursor:pointer}
 .bwbox{text-align:center;animation:pop .6s}
-.bwt{font:400 clamp(52px,13vw,110px)/1 "DM Serif Display",serif;background:linear-gradient(180deg,#fff7c2,#e8b931 55%,#a8730c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 20px #e8b93188);letter-spacing:.02em}
-.bwn{font:800 clamp(32px,8vw,56px)/1.2 Outfit;color:#fff;text-shadow:0 0 18px #e8b931}
+.bwt{font:400 clamp(52px,13vw,110px)/1 Manrope,system-ui,sans-serif;background:linear-gradient(180deg,#fff7c2,#e8b931 55%,#a8730c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 20px #e8b93188);letter-spacing:.02em}
+.bwn{font:800 clamp(32px,8vw,56px)/1.2 Manrope;color:#fff;text-shadow:0 0 18px #e8b931}
 .bwbox small{color:#ffffffaa}
 .coin{position:fixed;top:-40px;z-index:61;pointer-events:none;animation:coinfall var(--d) cubic-bezier(.4,.1,.8,.9) forwards}
 @keyframes coinfall{to{transform:translateY(112vh) rotate(720deg)}}
@@ -283,3 +283,43 @@ body.shake .wrap{animation:shake .5s}
 #rankTab{display:grid;grid-template-columns:repeat(4,1fr)}#rankTab button{padding:0 4px}
 .bigwin{background:radial-gradient(circle at 50% 45%,#2a1d00e6,#000000f0 65%)}
 .bwbox{padding:26px 30px;border-radius:24px;background:radial-gradient(circle,#e8b93133,transparent 70%)}
+
+/* ===== rapikan (anti-slop): tipografi, ikon, hierarki ===== */
+body{font-family:Manrope,system-ui,sans-serif;letter-spacing:-.005em}
+h1{font:400 clamp(26px,4vw,36px)/1 Limelight,serif;color:var(--gold);letter-spacing:.02em}
+.panel h2,.sheethead h2,.lobby h2,.chat h3{font:800 17px/1.2 Manrope,sans-serif;color:#fff;letter-spacing:0}
+.sheethead h2{font-size:20px}.lobby h2{font-size:22px}
+#msg,#cpMsg,.omsg{font:800 clamp(18px,2.6vw,24px)/1.2 Manrope,sans-serif;letter-spacing:-.01em}
+#msg.big,#cpMsg.big,.omsg.big{color:var(--gold)}
+header{gap:10px 18px}
+.stat span{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.chipstat b{font-size:26px;color:var(--gold)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.menu .ic{margin-right:6px;vertical-align:-4px}
+@media(max-width:520px){.menu .ic{margin:0;width:20px;height:20px}}
+.iconbtn{width:40px;padding:0!important;display:inline-grid;place-items:center}
+.iconbtn svg,.helpbtn svg,.fr .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.crown{width:14px;height:14px;fill:#e8b93133;stroke:var(--gold);stroke-width:1.8;stroke-linejoin:round;margin-left:3px;vertical-align:-2px}
+.lock{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.helpbtn{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;background:#00000033;color:#d8e8dd;display:grid;place-items:center;z-index:2}
+.helpbtn:hover{background:#00000055;color:#fff}
+/* tombol sekunder datar, tombol utama tetap tebal */
+.btn.ghost{background:transparent;box-shadow:none;border:1px solid #ffffff2e;color:#f3efe2}
+.btn.ghost:hover{background:#ffffff10}
+.btn.ghost:active{transform:none;box-shadow:none}
+/* panel & kursi lebih kalem */
+.panel{border-radius:14px;background:#0c1f17;border-color:#ffffff14}
+.oseat,.bot{border-radius:12px;background:#0000001f;border:1px solid #ffffff12}
+.oseat.turn,.bot.turn{border-color:var(--gold)}
+.toast{background:#101a15;border:1px solid #ffffff26;border-left:3px solid var(--gold);border-radius:10px;font-weight:500}
+.pl{border-radius:8px}
+.togrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* BIG WIN: satu warna, tanpa gradien teks */
+.bwt{font:400 clamp(54px,14vw,112px)/1 Limelight,serif;background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--gold);text-shadow:0 0 30px #e8b93166,0 4px 0 #7a5a10;filter:none}
+.coin{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#e8b931 45%,#a8730c);box-shadow:inset 0 0 0 3px #c9961d}
+/* panel aturan */
+.rules h3{margin:0 0 8px;font:800 18px Manrope;color:var(--gold)}
+.rules p{margin:0 0 10px;line-height:1.5}.rules ul{margin:0 0 10px;padding-left:20px;line-height:1.55}.rules li{margin-bottom:4px}
+.rules .kbd{font-size:13px;color:var(--mute)}
+.roombar .code{font:800 18px/1 Manrope;letter-spacing:.08em}
+@media(max-width:600px){.sheet{z-index:43;max-height:86vh}}
