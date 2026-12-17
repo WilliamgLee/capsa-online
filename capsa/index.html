@@ -24,6 +24,8 @@
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9M12 17.2v.1"/></symbol>
   <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
   </defs>
 </svg>
@@ -37,6 +39,7 @@
   <div class="stat chipstat"><span>Chip</span><b id="bank">1.000</b></div>
   <div class="stat" id="streakBox"><span>Streak menang</span><b id="streak">0</b></div>
   <div class="stat lvl"><span id="lvlTxt">Level 1</span><div class="bar"><i id="xpBar"></i></div></div>
+  <button class="btn ghost iconbtn" id="fsBtn" aria-label="Layar penuh / landscape" title="Layar penuh"><svg><use href="#i-expand"/></svg></button>
 </header>
 <nav class="menu" id="menu" aria-label="Menu">
   <button data-p="akun"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Akun</button>
@@ -87,10 +90,12 @@
     <div class="betbox">Per poin <b id="cpStake">10</b></div>
     <button class="btn gold" id="cpDeal">Bagikan capsa</button>
   </div>
-  <div class="chat">
-    <h3>Obrolan meja</h3>
+  <div class="chat" data-chat>
+    <button type="button" class="chathead" aria-expanded="false"><span class="chatt">Obrolan</span><span class="chatprev">Belum ada pesan</span><b class="unread" hidden>0</b><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="chatbody" hidden>
     <div class="log" id="log" aria-live="polite"></div>
     <form class="chatf" id="chatf"><input id="chatIn" maxlength="140" autocomplete="off" placeholder="Ketik pesan… (bot ikut nimbrung)" aria-label="Pesan chat"><button class="btn gold" type="submit">Kirim</button></form>
+    </div>
   </div>
 </main>
 <main class="table ono" id="onView" hidden>
@@ -246,10 +251,12 @@
       </div>
       <p class="note" id="pkInfo" style="margin:6px 0 0"></p>
     </div>
-    <div class="chat">
-      <h3>Obrolan meja</h3>
+    <div class="chat" data-chat>
+      <button type="button" class="chathead" aria-expanded="false"><span class="chatt">Obrolan</span><span class="chatprev">Belum ada pesan</span><b class="unread" hidden>0</b><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <div class="chatbody" hidden>
       <div class="log" id="oLog" aria-live="polite"></div>
       <form class="chatf" id="oChatF"><input id="oChatIn" maxlength="140" autocomplete="off" placeholder="Ketik pesan ke semua pemain…" aria-label="Pesan chat"><button class="btn gold" type="submit">Kirim</button></form>
+      </div>
     </div>
   </section>
 </main>

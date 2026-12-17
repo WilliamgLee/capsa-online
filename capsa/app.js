@@ -745,7 +745,7 @@ function renderRoom(){
   $('ocp').hidden=game!=='cp';$('obj').hidden=game!=='bj';$('ore').hidden=game!=='re';$('orm').hidden=game!=='rm';$('ocb').hidden=game!=='cb';$('opk').hidden=game!=='pk';
   const host=O.meta&&O.meta.host;
   const seatHTML=KEYS(st).map(k=>{const s=st.seats&&st.seats[k];if(!s)return'';if(s.k==='e')return'';const isMe=s.k==='h'&&s.u===myId;
-    const cls=s.k==='b'?'bot':s.away?'away':'';const tag=s.k==='b'?' (bot)':s.away?' (bot sementara)':'';
+    const cls=s.k==='b'?'pbot':s.away?'away':'';const tag=s.k==='b'?' (bot)':s.away?' (bot sementara)':'';
     const inner=`<i></i>${avHTML(st,k)}${esc(isMe?'Kamu':s.name)}${tag}${s.k==='h'&&s.u===host?'<svg class="crown" aria-label="host"><use href="#i-crown"/></svg>':''}`;
     return s.k==='h'&&!isMe?`<button type="button" class="pl ${cls}" data-pid="${esc(s.u)}" title="Kirim chip ke ${esc(s.name)}">${inner}</button>`:`<span class="pl ${cls}${isMe?' me':''}" ${s.k==='h'?`data-pid="${esc(s.u)}"`:''}>${inner}</span>`}).join('');
   const seated=new Set(KEYS(st).map(k=>st.seats[k]&&st.seats[k].u));
@@ -1510,6 +1510,24 @@ async function onAuth(u){
   if(mode==='on'&&!O.code){O.auto=false;onEnter()}}
 renderAcc();
 getNet().then(net=>net.auth.onChange(onAuth));
+// ===== CHAT LIPAT =====
+// Tertutup: satu baris (pesan terakhir + jumlah pesan baru). MutationObserver memantau log,
+// jadi kode chat lama tidak perlu diubah.
+document.querySelectorAll('[data-chat]').forEach(box=>{
+  const head=box.querySelector('.chathead'),body=box.querySelector('.chatbody'),log=box.querySelector('.log'),prev=box.querySelector('.chatprev'),badge=box.querySelector('.unread');let unread=0;
+  const set=open=>{body.hidden=!open;head.setAttribute('aria-expanded',String(open));box.classList.toggle('open',open);if(open){unread=0;badge.hidden=true;log.scrollTop=log.scrollHeight}try{localStorage.setItem('bj-chat',open?'1':'0')}catch(e){}};
+  let o=false;try{o=localStorage.getItem('bj-chat')==='1'}catch(e){}set(o);
+  head.onclick=()=>{set(body.hidden);if(!body.hidden)setTimeout(()=>box.querySelector('input').focus(),30)};
+  new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;prev.textContent=n.textContent;
+    const mine=/^Kamu:/.test(n.textContent);if(body.hidden&&!mine&&!n.classList.contains('sys')){unread++;badge.textContent=unread>9?'9+':unread;badge.hidden=false}}}).observe(log,{childList:true})});
+// ===== LAYAR PENUH + LANDSCAPE =====
+// Android Chrome: fullscreen lalu kunci orientasi landscape. iPhone tidak mengizinkan web
+// mengunci rotasi, jadi cukup miringkan HP (tata letak landscape diatur lewat CSS).
+$('fsBtn').onclick=async()=>{const d=document,el=d.documentElement;
+  try{if(!d.fullscreenElement&&!d.webkitFullscreenElement){const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(!rq)throw 0;await rq.call(el,{navigationUI:'hide'});
+      try{await screen.orientation.lock('landscape')}catch(e){toast('Miringkan HP untuk mode landscape')}}
+    else{try{screen.orientation.unlock()}catch(e){}await (d.exitFullscreen||d.webkitExitFullscreen).call(d)}}
+  catch(e){toast('Browser ini tidak mendukung layar penuh. Miringkan HP untuk mode landscape')}};
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__fx={bigWin,flyChips};// hanya untuk tes lokal
 setMode(modeFromURL());
 render();
