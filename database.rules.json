@@ -366,6 +366,29 @@
           }
         }
       }
+    },
+    "reports": {
+      "$reporter": {
+        "$target": {
+          ".write": "auth != null && auth.uid === $reporter && $target !== $reporter",
+          ".validate": "newData.hasChildren(['name','why','room','ts'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "why": {
+            ".validate": "newData.val() === 'avatar' || newData.val() === 'chat' || newData.val() === 'cheat' || newData.val() === 'other'"
+          },
+          "room": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
