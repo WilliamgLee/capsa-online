@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BJ Malam">
-<link rel="stylesheet" href="/capsa/style.css?v=11">
+<link rel="stylesheet" href="/capsa/style.css?v=12">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -174,7 +174,7 @@
     </div>
   </section>
   <section id="room" hidden>
-    <div class="roombar"><span class="code" id="roomCode"></span><button class="btn ghost" id="copyLink">Salin link</button><button class="btn ghost" id="shareLink">Bagikan</button><button class="btn ghost" id="rulesBtn" data-rules="room">Aturan</button><button class="btn ghost" id="leave">Keluar</button></div>
+    <div class="roombar"><span class="code" id="roomCode"></span><button class="btn ghost" id="copyLink">Salin link</button><button class="btn ghost" id="shareLink">Bagikan</button><button class="btn ghost" id="rulesBtn" data-rules="room">Aturan</button><button class="btn ghost" id="bugBtn2" aria-label="Lapor bug" title="Lapor bug">🐞</button><button class="btn ghost" id="leave">Keluar</button></div>
     <div class="seatlist" id="seatList"></div>
     <div class="emobar" id="emoBar" aria-label="Kirim reaksi"><button data-e="😂">😂</button><button data-e="🔥">🔥</button><button data-e="😭">😭</button><button data-e="👏">👏</button><button data-e="😡">😡</button><button data-e="🤑">🤑</button><button data-e="🙏">🙏</button></div>
     <div class="qcbar" id="qcBar" aria-label="Chat cepat"><button data-q="0">Ayo cepetan!</button><button data-q="1">Hoki banget!</button><button data-q="2">GG, mantap!</button><button data-q="3">Yah... sial.</button><button data-q="4">Santai dulu, bro.</button><button data-q="5">All in nih!</button><button data-q="6">Hahaha!</button><button data-q="7">Waduh!</button></div>
@@ -354,6 +354,7 @@
       <h2 style="margin-top:14px">Diblokir</h2>
       <div class="frl" id="blkList"></div>
     </div>
+    <div class="panel"><h2>Ada yang aneh?</h2><p class="note" style="text-align:left;margin:4px 0 10px">Laporkan bug supaya bisa diperbaiki.</p><button type="button" class="btn ghost" id="bugBtn" style="width:100%">🐞 Lapor bug</button></div>
     <div class="panel" id="resetBox">
       <h2>Mulai dari awal</h2>
       <button class="btn ghost" id="resetBtn" style="width:100%">Reset semua progres</button>
@@ -419,6 +420,20 @@
       </ul>
       <a class="btn gold" id="donLink" href="#" aria-disabled="true" style="width:100%;text-align:center">Link donasi segera hadir</a>
       <p class="note" id="supState" style="margin:10px 0 0"></p>
+    </div>
+  </section>
+  <section data-p="bug">
+    <div class="panel">
+      <label for="bugTxt" style="font-weight:700;display:block;margin-bottom:6px">Apa yang terjadi?</label>
+      <textarea id="bugTxt" class="bugtxt" maxlength="1500" rows="6" placeholder="Contoh: di poker, setelah aku fold, bot check terus dan ronde tidak selesai."></textarea>
+      <p class="note" style="text-align:left;margin:6px 0 10px">Ikut terkirim otomatis: game, kode meja, ronde, jenis HP/browser, dan error terakhir di layar. Isi kartu atau password tidak ikut.</p>
+      <button type="button" class="btn gold" id="bugSend" style="width:100%">Kirim laporan</button>
+      <p class="note" id="bugNote" style="margin:8px 0 0"></p>
+    </div>
+    <div class="panel" id="bugAdmin" hidden>
+      <h2>Admin: laporan masuk</h2>
+      <p class="note" id="bugCount" style="text-align:left;margin:4px 0 10px"></p>
+      <button type="button" class="btn ghost" id="bugDl" style="width:100%">Unduh semua laporan (.txt)</button>
     </div>
   </section>
   <section data-p="rules"><div class="rules" id="rulesBody"></div></section>

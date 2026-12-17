@@ -492,6 +492,39 @@ $('shopTabs').addEventListener('click',e=>{const b=e.target.closest('[data-st]')
 $('shopGrid').addEventListener('click',e=>{const b=e.target.closest('[data-buy],[data-use],[data-sup],[data-try]');if(!b||b.disabled)return;
   if(b.dataset.buy)shopBuy(b.dataset.buy);else if(b.dataset.use)shopUse(b.dataset.use);else if(b.dataset.sup)openPanel('support');else if(b.dataset.try)fxTry(b.dataset.try,b)});
 $('supBtn').onclick=()=>openPanel('support');
+// ---------- LAPOR BUG ----------
+// Laporan disimpan di bugs/<uid>/<id> sebagai teks biasa (field txt) + jam kirim. Hanya admin (admins/<uid>=true) yang bisa membaca.
+// Batas: 1 laporan per menit per akun (dijaga aturan database lewat bugrl/<uid>).
+const APP_VER='2026-12-17';
+const ERRS=[];const errPush=m=>{ERRS.push(new Date().toTimeString().slice(0,8)+' '+String(m).slice(0,300));if(ERRS.length>15)ERRS.shift()};
+addEventListener('error',e=>errPush((e.message||'error')+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
+addEventListener('unhandledrejection',e=>errPush('promise: '+((e.reason&&e.reason.message)||e.reason)));
+function bugCtx(){const st=O.st,L2=[];const add=(k,v)=>L2.push(k+': '+v);
+  add('Versi',APP_VER);add('Waktu',new Date().toLocaleString('id-ID'));add('Akun',ACC?ACC.name+' ('+ACC.uid+')':'tidak login');
+  add('Mode',typeof mode!=='undefined'?mode:'?');add('Chip online/offline',fmt(S.on||0)+' / '+fmt(S.off||0));
+  if(O.code&&st){add('Meja',O.code);add('Game',st.game);add('Fase',st.phase);add('Ronde',st.round);add('Kursiku',myKey()||'menonton');add('Host',O.isHost?'saya':'orang lain');
+    add('Kursi',KEYS(st).map(k=>{const x=st.seats[k];return k+'='+(!x?'-':x.k==='h'?'pemain'+(x.away?'(away)':''):x.k==='b'?'bot':'kosong')}).join(', '));
+    if(st.game==='bj')add('Bandar',st.bk||'komputer');if(st.game==='pk')add('Street/pot',st.street+' / '+(typeof pkPot==='function'?pkPot(st):'?'));
+    add('Aksi tertunda',L.pend?(acked(L.pend)?'sudah dibalas':'BELUM dibalas host'):'tidak ada')}
+  else add('Meja','tidak di meja');
+  add('Layar',innerWidth+'x'+innerHeight+(matchMedia('(display-mode: standalone)').matches?' (dipasang di layar utama)':''));add('Browser',navigator.userAgent);
+  add('Error terakhir',ERRS.length?'\n  '+ERRS.join('\n  '):'tidak ada');return L2.join('\n')}
+async function bugOpen(){$('bugNote').textContent=ACC?'':'Login dulu untuk mengirim laporan.';$('bugSend').disabled=!ACC;$('bugAdmin').hidden=true;
+  if(!ACC)return;try{const n=await getNet();const adm=await n.get('admins/'+ACC.uid);if(adm===true){$('bugAdmin').hidden=false;const all=await n.get('bugs')||{};
+    $('bugCount').textContent=Object.values(all).reduce((a,u)=>a+Object.keys(u||{}).length,0)+' laporan tersimpan.'}}catch(e){}}
+$('bugBtn').onclick=()=>openPanel('bug');$('bugBtn2').onclick=()=>openPanel('bug');
+$('bugSend').onclick=async()=>{const t=$('bugTxt').value.trim();if(!ACC)return;if(t.length<5){$('bugNote').textContent='Tulis sedikit apa yang terjadi ya.';return}
+  $('bugSend').disabled=true;$('bugNote').textContent='Mengirim…';
+  try{const n=await getNet(),ts=n.now(),id=ts.toString(36)+rid(4),txt=('LAPORAN BUG\n'+'='.repeat(30)+'\nCerita pemain:\n'+t+'\n\nInfo otomatis:\n'+bugCtx()).slice(0,6000);
+    await n.update('',{['bugs/'+ACC.uid+'/'+id]:{ts,txt},['bugrl/'+ACC.uid]:ts});
+    $('bugTxt').value='';$('bugNote').textContent='Terkirim, makasih! Laporanmu akan dicek.';sfx.chip()}
+  catch(e){$('bugNote').textContent='Belum bisa kirim. Tunggu 1 menit sejak laporan terakhir, lalu coba lagi.'}
+  $('bugSend').disabled=false};
+$('bugDl').onclick=async()=>{try{const n=await getNet(),all=await n.get('bugs')||{},rows=[];
+    for(const[u,list]of Object.entries(all))for(const[id,b]of Object.entries(list||{}))rows.push(b);
+    rows.sort((a,b)=>a.ts-b.ts);const out=rows.map((b,i)=>'#'+(i+1)+'  '+new Date(b.ts).toLocaleString('id-ID')+'\n'+b.txt).join('\n\n'+'-'.repeat(40)+'\n\n')||'Belum ada laporan.';
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/plain;charset=utf-8'}));a.download='laporan-bug-'+new Date().toISOString().slice(0,10)+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+  catch(e){toast('Gagal mengunduh laporan')}};
 $('donLink').addEventListener('click',e=>{if(!DON_URL){e.preventDefault();toast('Link donasi belum tersedia. Nanti diumumkan di sini.')}});
 if(DON_URL){$('donLink').href=DON_URL;$('donLink').target='_blank';$('donLink').rel='noopener';$('donLink').textContent='Donasi sukarela';$('donLink').removeAttribute('aria-disabled')}
 $('tblGrid').addEventListener('click',e=>{const b=e.target.closest('[data-tbl]');if(!b||b.disabled)return;S.tbl=b.dataset.tbl;sfx.chip();save();render()});
@@ -1610,7 +1643,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rules]');i
   const r=RULES[g]||RULES.bj;$('rulesBody').innerHTML='<h3>'+r[0]+'</h3>'+r[1]+RULE_FOOT;PTITLE.rules='Aturan main';openPanel('rules')});
 
 // ===== NAVBAR MENU =====
-const PTITLE={shop:'Toko',support:'Dukung Developer',pl:'Pemain',install:'Pasang ke layar utama',akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip',friends:'Teman'};
+const PTITLE={bug:'Lapor bug',shop:'Toko',support:'Dukung Developer',pl:'Pemain',install:'Pasang ke layar utama',akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip',friends:'Teman'};
 // ===== PAPAN PERINGKAT (live) =====
 // Berlangganan leaderboard/ hanya saat panel Peringkat terbuka. Firebase mengirim ulang
 // data setiap ada perubahan, lalu kita urutkan di browser per kategori.
@@ -1637,7 +1670,7 @@ function openPanel(p){
   openP=p;lastFocus=document.activeElement;$('sheetTitle').textContent=PTITLE[p];
   document.querySelectorAll('#sheet section').forEach(x=>x.hidden=x.dataset.p!==p);
   document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();renderFriends();$('giftBank').textContent=fmt(S.on);if(p==='rank')rankOpen();else rankClose();if(p==='support')$('supState').textContent=frOK('sup')?'Kamu Supporter ❤️ Terima kasih! Bingkainya ada di Toko → Spesial.':'';setTimeout(()=>$('sheetClose').focus(),30)}
+  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();renderFriends();$('giftBank').textContent=fmt(S.on);if(p==='rank')rankOpen();else rankClose();if(p==='bug')bugOpen();if(p==='support')$('supState').textContent=frOK('sup')?'Kamu Supporter ❤️ Terima kasih! Bingkainya ada di Toko → Spesial.':'';setTimeout(()=>$('sheetClose').focus(),30)}
 function closePanel(){openP=null;rankClose();$('sheet').hidden=$('sheetBg').hidden=true;document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('on'));if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openPanel(b.dataset.p)});
 $('sheetClose').onclick=closePanel;$('sheetBg').onclick=closePanel;

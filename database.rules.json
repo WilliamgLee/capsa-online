@@ -407,6 +407,31 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid"
       }
+    },
+    "bugrl": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000 && (!data.exists() || newData.val() - data.val() >= 60000)"
+      }
+    },
+    "bugs": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$uid": {
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['ts','txt']) && $id.length <= 20 && newData.child('ts').val() === newData.parent().parent().parent().child('bugrl').child($uid).val()",
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "txt": {
+            ".validate": "newData.isString() && newData.val().length <= 6000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
