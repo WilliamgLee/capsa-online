@@ -72,16 +72,16 @@ function renderQuests(){const Q=ensureQ();
 
 // Suara: lihat audio.js (Web Audio + buka kunci di sentuhan pertama)
 const tone=(f,d=.08,t='triangle',v=.08)=>Snd.tone(f,d,t,v);
-const sfx={click:()=>tone(660,.06,'triangle',.12),card:()=>{Snd.noise(.07,3400,.7,.22);Snd.noise(.03,6500,1,.06)},chip:()=>{tone(2300,.04,'sine',.05);Snd.noise(.025,5200,4,.12)},win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.18),i*90)),lose:()=>[300,220].forEach((f,i)=>setTimeout(()=>tone(f,.2,'sawtooth',.04),i*140)),lvl:()=>[523,784,1047,1319,1568].forEach((f,i)=>setTimeout(()=>tone(f,.2,'sine',.09),i*80))};
+const sfx={click:()=>tone(660,.06,'triangle',.12),card:()=>{Snd.noise(.07,3400,.7,.22);Snd.noise(.03,6500,1,.06)},chip:()=>Snd.sample('chip',.8),win:(vo=true)=>{Snd.sample('win',.9);if(vo)setTimeout(()=>Snd.voice(Math.random()<.5?'vo_win':'vo_congrats',1),250)},lose:()=>[300,220].forEach((f,i)=>setTimeout(()=>tone(f,.2,'sawtooth',.04),i*140)),lvl:()=>[523,784,1047,1319,1568].forEach((f,i)=>setTimeout(()=>tone(f,.2,'sine',.09),i*80))};
 // ===== EFEK KASINO =====
 // chip terbang, kartu dibalik 3D, BIG WIN, riwayat ronde, avatar & bingkai, musim mingguan.
 const noMotion=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 const CHIPCOL=['#1f8a4c','#1d1d1d','#7a2bbf','#c9861a','#c0263a','#5b6b78'];
 // Terbangkan n chip dari elemen a ke elemen b (posisi dihitung dari getBoundingClientRect, digambar fixed di body).
-function flyChips(a,b,n=6){if(noMotion()||!a||!b)return;const A=a.getBoundingClientRect(),B=b.getBoundingClientRect();if(!A.width||!B.width)return;
+function flyChips(a,b,n=6){let landed=false;if(noMotion()||!a||!b){if(a&&b)Snd.sample('pot',.8);return}const A=a.getBoundingClientRect(),B=b.getBoundingClientRect();if(!A.width||!B.width)return;
   for(let i=0;i<n;i++){const d=document.createElement('div');d.className='flychip';d.style.background=CHIPCOL[(Math.random()*CHIPCOL.length)|0];document.body.appendChild(d);
     const r=()=>(Math.random()-.5)*24,sx=A.left+A.width/2-11+r(),sy=A.top+A.height/2-11+r(),ex=B.left+B.width/2-11+r()*.6,ey=B.top+B.height/2-11+r()*.6;
-    d.animate([{transform:`translate(${sx}px,${sy}px) scale(.6)`,opacity:0},{opacity:1,offset:.12},{transform:`translate(${(sx+ex)/2}px,${Math.min(sy,ey)-40}px) scale(1.1)`,offset:.5},{transform:`translate(${ex}px,${ey}px) scale(.9)`,opacity:1}],{duration:560,delay:i*55,easing:'cubic-bezier(.3,.6,.3,1)',fill:'both'}).onfinish=()=>{d.remove();sfx.chip()}}}
+    d.animate([{transform:`translate(${sx}px,${sy}px) scale(.6)`,opacity:0},{opacity:1,offset:.12},{transform:`translate(${(sx+ex)/2}px,${Math.min(sy,ey)-40}px) scale(1.1)`,offset:.5},{transform:`translate(${ex}px,${ey}px) scale(.9)`,opacity:1}],{duration:560,delay:i*55,easing:'cubic-bezier(.3,.6,.3,1)',fill:'both'}).onfinish=()=>{d.remove();if(!landed){landed=true;Snd.sample('pot',.8)}}}}
 // Kartu dibalik: catat jam pertama kali tampil, lalu pakai animation-delay negatif supaya
 // render ulang tidak mengulang animasi dari awal.
 const FLIPT={};
@@ -92,7 +92,7 @@ function bigWin(amt){
   const o=document.createElement('div');o.className='bigwin';o.innerHTML='<div class="bwbox"><div class="bwt">BIG WIN</div><div class="bwn">+0</div><small>ketuk untuk tutup</small></div>';document.body.appendChild(o);
   const n=o.querySelector('.bwn'),t0=performance.now(),D=noMotion()?1:1700;
   const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);n.textContent='+'+fmt(amt*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
-  [523,659,784,1047,1319,1568,2093].forEach((f,i)=>setTimeout(()=>tone(f,.25,'square',.05),i*90));
+  Snd.sample('bigwin',1);Snd.voice('vo_bigwin',2);
   if(!noMotion()){document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),600);
     for(let i=0;i<46;i++){const c=document.createElement('div');c.className='coin';c.style.left=Math.random()*100+'vw';c.style.setProperty('--d',(1.4+Math.random()*1.4)+'s');c.style.animationDelay=Math.random()*.7+'s';c.style.fontSize=(18+Math.random()*16)+'px';document.body.appendChild(c);setTimeout(()=>c.remove(),3600);if(i%6===0)setTimeout(()=>tone(2600+Math.random()*900,.05,'sine',.05),i*45)}}
   const close=()=>o.remove();o.onclick=close;setTimeout(close,3400)}
@@ -178,9 +178,7 @@ function render(){
 const xpNeed=l=>Math.round(120*Math.pow(l,1.45));
 const dailyAmt=()=>500+150*Math.min(S.dayStreak,10)+50*S.level;
 function loseParty(){
-  [[392,0],[523,120],[659,240],[784,360],[1047,520],[1047,640],[1319,800]].forEach(([f,t])=>setTimeout(()=>tone(f,.22,'square',.05),t));
-  setTimeout(()=>tone(0,.5,'noise',.04),1000);
-  Snd.speak('Congratulations! You lost!');
+  Snd.sample('lose',.9);setTimeout(()=>Snd.voice('vo_lose',1),300);
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
   const cols=['#e8b931','#d23b3b','#1f8a4c','#7a2bbf','#f3efe2','#2e9be0'];
   for(let i=0;i<90;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];
@@ -749,7 +747,7 @@ let giftOff=null;const giftBusy=new Set();
 function watchGifts(net,uid){if(giftOff){try{giftOff()}catch(e){}giftOff=null}if(!uid)return;
   giftOff=net.on('gifts/'+uid,async v=>{for(const id of Object.keys(v||{})){if(giftBusy.has(id))continue;giftBusy.add(id);
     const g=await net.claim('gifts/'+uid+'/'+id).catch(()=>null);
-    if(g&&g.amt>0&&ACC&&ACC.uid===uid){S.on+=g.amt;S.peak=Math.max(S.peak,S.on);save();render();sfx.win();toast(`<b>${esc(g.from||'Teman')}</b> mengirim <b>${fmt(g.amt)}</b> chip`)}}})}
+    if(g&&g.amt>0&&ACC&&ACC.uid===uid){S.on+=g.amt;S.peak=Math.max(S.peak,S.on);save();render();sfx.win(false);toast(`<b>${esc(g.from||'Teman')}</b> mengirim <b>${fmt(g.amt)}</b> chip`)}}})}
 
 // ---------- tampilan ----------
 const sName=s=>s?(s.k==='b'?s.name:s.name):'—';
@@ -1489,7 +1487,7 @@ function showInvite(v){const list=Object.entries(v).filter(([u,i])=>i&&i.room&&n
   Object.entries(v).forEach(([u,i])=>{if(!i||now()-(i.ts||0)>=120000)SOC.net.remove('invites/'+SOC.uid+'/'+u)});
   if(!list.length){$('invite').hidden=true;invCur=null;return}
   const[u,i]=list[0];if(invCur&&invCur[0]===u&&invCur[1].ts===i.ts)return;invCur=[u,i];
-  $('invText').textContent=`${i.from} mengajak kamu main di meja ${i.room}`;$('invite').hidden=false;sfx.win()}
+  $('invText').textContent=`${i.from} mengajak kamu main di meja ${i.room}`;$('invite').hidden=false;sfx.win(false)}
 $('invYes').onclick=()=>{if(!invCur)return;const[u,i]=invCur;SOC.net.remove('invites/'+SOC.uid+'/'+u);$('invite').hidden=true;invCur=null;goRoom(i.room)};
 $('invNo').onclick=()=>{if(!invCur)return;SOC.net.remove('invites/'+SOC.uid+'/'+invCur[0]);$('invite').hidden=true;invCur=null};
 

@@ -82,6 +82,7 @@
         try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { try { ctx = new AC(); } catch (e2) { ctx = null; } }
         if (ctx) {
           master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+          setTimeout(decodeAll, 0);
           ctx.onstatechange = emit;
         }
       }
@@ -164,8 +165,41 @@
   function setAmb(on) { ambOn = !!on; try { localStorage.setItem('bj-amb', ambOn ? '1' : '0'); } catch (e) {} if (ambOn) { unlock(); startAmb(); } else stopAmb(); }
   subs.push(st => { if (st === 'ok') startAmb(); else if (st === 'muted') stopAmb(); });
 
+  // --- suara rekaman (ElevenLabs): file mp3 kecil di /capsa/snd, diunduh sekali lalu dipakai berulang ---
+  const SND = ['chip', 'pot', 'win', 'bigwin', 'lose', 'vo_win', 'vo_congrats', 'vo_bigwin', 'vo_lose'];
+  const RAW = {}, BUF = {};
+  SND.forEach(n => { RAW[n] = fetch('/capsa/snd/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); });
+  function decode(n) { // ubah mp3 jadi AudioBuffer (perlu AudioContext yang sudah dibuka)
+    if (!BUF[n]) BUF[n] = RAW[n].then(ab => ab && ctx ? new Promise((res) => ctx.decodeAudioData(ab.slice(0), res, () => res(null))) : null);
+    return BUF[n];
+  }
+  let decoded = false;
+  function decodeAll() { if (decoded || !ctx) return; decoded = true; SND.forEach(decode); }
+  // putar satu suara; kembalikan fungsi untuk menghentikannya
+  function sample(n, vol = 1) {
+    if (muted || !RAW[n]) return () => {};
+    if (ctx && ctx.state === 'running') {
+      decodeAll(); let src = null, stop = false; const t0 = performance.now();
+      decode(n).then(b => {
+        if (!b || stop || performance.now() - t0 > 600) return; // telat dimuat: lewati daripada bunyi terlambat
+        const g = ctx.createGain(); g.gain.value = vol; g.connect(master);
+        src = ctx.createBufferSource(); src.buffer = b; src.connect(g); src.start();
+      });
+      return () => { stop = true; try { src && src.stop(); } catch (e) {} };
+    }
+    try { const el = new Audio('/capsa/snd/' + n + '.mp3'); el.volume = Math.min(1, vol); el.play().catch(() => {}); return () => el.pause(); }
+    catch (e) { return () => {}; }
+  }
+  // suara penyiar: satu kalimat sekaligus; yang lebih penting (BIG WIN) memotong yang biasa
+  let vo = { stop: () => {}, prio: 0, until: 0 };
+  function voice(n, prio = 1) {
+    const now = performance.now();
+    if (now < vo.until && prio < vo.prio) return;
+    vo.stop(); vo = { stop: sample(n, 1), prio, until: now + 2200 };
+  }
+
   window.Snd = {
-    tone: play, speak, unlock, status, noise, heart, setAmb,
+    tone: play, speak, unlock, status, noise, heart, setAmb, sample, voice,
     get ambOn() { return ambOn; },
     get muted() { return muted; },
     setMuted(m) { muted = !!m; try { localStorage.setItem('bj-mute', muted ? '1' : '0'); } catch (e) {} if (!muted) { unlock(); startAmb(); } else stopAmb(); emit(); },
