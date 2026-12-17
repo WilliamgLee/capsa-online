@@ -377,3 +377,9 @@ header{gap:10px 18px}
   #bjView>.mid-row{grid-column:1/-1;grid-row:2;min-height:28px}
   #bjView>#play,#bjView>#betting{grid-column:1/-1;grid-row:3;margin-top:4px}
 }
+
+/* peringkat: pilihan game */
+#rankTab button{font-size:13px;padding:0 4px}
+.seg.rankg{flex-wrap:wrap}
+.seg.rankg button{flex:1 1 30%;min-height:38px;font-size:12.5px}
+.seg[hidden]{display:none}

@@ -33,7 +33,7 @@ const save=()=>{
   cloudT=setTimeout(()=>{if(ACC!==acc||!ACC.net)return;
     ACC.net.set('users/'+acc.uid+'/save',snap).catch(e=>console.warn('simpan akun gagal',e));
     // ringkasan publik untuk papan peringkat (siapa pun yang login bisa baca)
-    ACC.net.set('leaderboard/'+acc.uid,{name:acc.name,wins:totWins(snap),av:snap.av||'🙂',wk:snap.wk||'',ww:Math.max(0,totWins(snap)-(snap.wkBase||0)),best:snap.best||0,chips:Math.floor(snap.bank||0),ts:ACC.net.now()}).catch(e=>console.warn('peringkat gagal',e))},700)};
+    ACC.net.set('leaderboard/'+acc.uid,{name:acc.name,wins:totWins(snap),av:snap.av||'🙂',wk:snap.wk||'',ww:Math.max(0,totWins(snap)-(snap.wkBase||0)),best:Math.max(snap.gBest||0,snap.best||0),cur:snap.gStreak||0,bj:snap.wins||0,cp:snap.cpWins||0,re:snap.reWins||0,rm:snap.rmWins||0,cb:snap.cbWins||0,pk:snap.pkWins||0,chips:Math.floor(snap.bank||0),ts:ACC.net.now()}).catch(e=>console.warn('peringkat gagal',e))},700)};
 
 // ===== QUEST HARIAN =====
 // Tiap hari 3 misi diambil dari QPOOL (urutan acak tapi sama untuk tanggal yang sama).
@@ -97,6 +97,8 @@ const FRS=[['','Tanpa bingkai',0],['bronze','Perunggu',3],['silver','Perak',7],[
 const BOTAV=['🧔','👩','🧑','👱‍♀️','👴','🧑‍🦱'];
 // Musim mingguan: id minggu ISO (Senin–Minggu). Menang minggu ini = total menang − total di awal minggu.
 function weekId(d=new Date()){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-W'+String(Math.ceil(((t-y)/864e5+1)/7)).padStart(2,'0')}
+// streak menang lintas semua game: menang +1, kalah reset, seri tidak mengubah
+function gRes(n){if(n>0){S.gStreak=(S.gStreak||0)+1;S.gBest=Math.max(S.gBest||0,S.gStreak,S.best||0)}else if(n<0)S.gStreak=0}
 const totWins=x=>(x.wins||0)+(x.cpWins||0)+(x.reWins||0)+(x.rmWins||0)+(x.cbWins||0)+(x.pkWins||0);
 function weekSync(){const w=weekId();if(S.wk!==w){S.wk=w;S.wkBase=totWins(S)}return totWins(S)-(S.wkBase||0)}
 
@@ -155,7 +157,7 @@ function render(){
   $('hist').innerHTML=(S.hist||[]).slice().reverse().map(h=>{const d=new Date(h.t);return `<div><small>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</small><span>${esc(h.g)}${h.d?` <small>${esc(h.d)}</small>`:''}</span><b class="${h.n>0?'up':h.n<0?'dn':''}">${h.n>0?'+':''}${fmt(h.n)}</b></div>`}).join('')||'<small>Belum ada ronde. Main dulu!</small>';
   $('dailyNote').textContent=`Beruntun ${S.dayStreak} hari. Datang tiap hari, bonusnya naik.`;
   const wr=S.hands?Math.round(S.wins/S.hands*100):0;
-  $('stats').innerHTML=[['Tangan dimainkan',S.hands],['Menang',S.wins],['Kalah',S.losses],['Seri',S.pushes],['Blackjack',S.bjs],['Rasio menang',wr+'%'],['Streak terbaik',S.best],['Chip tertinggi',fmt(S.peak)],['Capsa dimainkan',S.cpPlayed],['Capsa menang',S.cpWins],['Reme dimainkan',S.rePlayed||0],['Reme menang',S.reWins||0],['Remi dimainkan',S.rmPlayed||0],['Remi menang',S.rmWins||0],['Capsa banting menang',S.cbWins||0],['Poker menang',S.pkWins||0]].map(r=>`<span>${r[0]}</span><b>${typeof r[1]==='number'?fmt(r[1]):r[1]}</b>`).join('');
+  $('stats').innerHTML=[['Tangan dimainkan',S.hands],['Menang',S.wins],['Kalah',S.losses],['Seri',S.pushes],['Blackjack',S.bjs],['Rasio menang',wr+'%'],['Streak terbaik (semua game)',Math.max(S.gBest||0,S.best||0)],['Streak sekarang',S.gStreak||0],['Chip tertinggi',fmt(S.peak)],['Capsa dimainkan',S.cpPlayed],['Capsa menang',S.cpWins],['Reme dimainkan',S.rePlayed||0],['Reme menang',S.reWins||0],['Remi dimainkan',S.rmPlayed||0],['Remi menang',S.rmWins||0],['Capsa banting menang',S.cbWins||0],['Poker menang',S.pkWins||0]].map(r=>`<span>${r[0]}</span><b>${typeof r[1]==='number'?fmt(r[1]):r[1]}</b>`).join('');
   $('ach').innerHTML=ACH.map(a=>`<div class="a${S.ach[a[0]]?' got':''}"><i>${S.ach[a[0]]?'✓':'?'}</i><div>${a[1]}<small>${a[2]}</small></div></div>`).join('');
   $('achCount').textContent=Object.keys(S.ach).length+'/'+ACH.length;
   if(phase==='bet'&&S.bank<5&&bet===0)msg('Chip habis. Tekan Bagikan untuk isi ulang 1.000');
@@ -223,6 +225,7 @@ function settle(){
   if(bj){S.bjs++;unlock('bj')}
   qEv('bjhand',hands.length);qEv('bjwin',won);if(bj)qEv('bjbj');if(hands.some(h=>h.dbl&&h.res&&h.res[0]==='win'))qEv('dblwin');
   let bonus=0;
+  gRes(won&&!lost?1:lost&&!won?-1:0);
   if(won&&!lost){S.streak++;if(S.streak>=3){bonus=Math.round(net*Math.min(.1*(S.streak-2),.5));if(bonus>0){S.bank+=bonus;net+=bonus}}}
   else if(lost&&!won)S.streak=0;
   if(S.streak>=3)qEv('streak3');
@@ -338,7 +341,7 @@ function cpOpen(){
   if(cp.phase!=='arrange'||cp.hand.length||foul(cp.rows)||cp.bots.some(b=>!b.arr))return;
   cp.res=cp.bots.map(b=>vs(cp.rows,b.arr));const pts=cp.res.reduce((a,r)=>a+r.p,0);
   let chips=pts*cp.stake;if(chips<0)chips=-Math.min(-chips,S.bank);S.bank+=chips;
-  S.cpPlayed++;if(pts>0){S.cpWins++;unlock('cwin')}qEv('cpplay');if(pts>0)qEv('cpwin');
+  S.cpPlayed++;gRes(pts);if(pts>0){S.cpWins++;unlock('cwin')}qEv('cpplay');if(pts>0)qEv('cpwin');
   const sw=cp.res.filter(r=>r.sweep===1).length;if(sw)unlock('sweep');if(sw===3)unlock('grand');
   S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');
   addXP(15+Math.max(0,pts)*4);cp.phase='show';cp.showId=Date.now();logHist('Capsa susun',chips,(pts>0?'+':'')+pts+' poin');
@@ -1332,27 +1335,27 @@ function applyResult(){
   const st=O.st,me=myKey();if(!st||!me||!st.res||!st.res[me])return;
   const key=O.code+':'+st.round;
   if((st.game==='cb'||st.game==='pk')&&st.phase==='done'){if(S.onKey===key)return;S.onKey=key;const r=st.res[me],g=st.game;
-    let net=r.net;if(net<0)net=-Math.min(-net,S.bank);S.bank+=net;S[g+'Played']=(S[g+'Played']||0)+1;if(net>0){S[g+'Wins']=(S[g+'Wins']||0)+1;unlock('first')}
+    let net=r.net;if(net<0)net=-Math.min(-net,S.bank);S.bank+=net;S[g+'Played']=(S[g+'Played']||0)+1;gRes(net);if(net>0){S[g+'Wins']=(S[g+'Wins']||0)+1;unlock('first')}
     qEv('online');S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');
     addXP(12+(net>0?25:0));save();render();roundFx(g+'Msg',net,st.stake||10,g);return}
   if(st.game==='rm'&&st.phase==='done'){if(S.onKey===key)return;S.onKey=key;const r=st.res[me];
-    let net=r.net;if(net<0)net=-Math.min(-net,S.bank);S.bank+=net;S.rmPlayed=(S.rmPlayed||0)+1;if(r.win){S.rmWins=(S.rmWins||0)+1;unlock('first')}
+    let net=r.net;if(net<0)net=-Math.min(-net,S.bank);S.bank+=net;S.rmPlayed=(S.rmPlayed||0)+1;gRes(r.win?1:net<0?-1:0);if(r.win){S.rmWins=(S.rmWins||0)+1;unlock('first')}
     qEv('online');S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');
     addXP(12+(r.win?25:0));save();render();roundFx('rmMsg',net,st.stake||10,'rm');return}
   if(st.game==='re'&&st.phase==='done'){if(S.onKey===key)return;S.onKey=key;const r=st.res[me];
-    let net=r.net;if(net<0)net=-Math.min(-net,S.bank);S.bank+=net;S.rePlayed=(S.rePlayed||0)+1;if(r.win){S.reWins=(S.reWins||0)+1;unlock('first')}
+    let net=r.net;if(net<0)net=-Math.min(-net,S.bank);S.bank+=net;S.rePlayed=(S.rePlayed||0)+1;gRes(r.win?1:net<0?-1:0);if(r.win){S.reWins=(S.reWins||0)+1;unlock('first')}
     qEv('online');S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');
     addXP(10+(r.win?20:0));save();render();
     roundFx('reMsg',net,st.stake||10,'re');return}
   if(st.game==='cp'&&st.phase==='show'){if(S.onKey===key)return;S.onKey=key;const r=st.res[me],pts=r.p;
     let chips=pts*(st.stake||10);if(chips<0)chips=-Math.min(-chips,S.bank);S.bank+=chips;O.lastChips=chips;
-    S.cpPlayed++;if(pts>0){S.cpWins++;unlock('cwin')}qEv('cpplay');qEv('online');if(pts>0)qEv('cpwin');if(r.sw)unlock('sweep');if(r.sw===3)unlock('grand');
+    S.cpPlayed++;gRes(pts);if(pts>0){S.cpWins++;unlock('cwin')}qEv('cpplay');qEv('online');if(pts>0)qEv('cpwin');if(r.sw)unlock('sweep');if(r.sw===3)unlock('grand');
     S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');
     addXP(15+Math.max(0,pts)*4);save();render();
     roundFx('oMsg',chips,st.stake||10,'cp',(pts>0?'+':'')+pts+' poin');renderOCP()}
   if(st.game==='bj'&&st.phase==='done'){if(S.onKey===key)return;S.onKey=key;const r=st.res[me];
     let net=r.net;if(net<0)net=-Math.min(-net,S.bank);S.bank+=net;
-    S.hands+=r.w+r.l+r.p;qEv('bjhand',r.w+r.l+r.p);qEv('bjwin',r.w);qEv('online');if(r.bj)qEv('bjbj');if(r.dw)qEv('dblwin');S.wins+=r.w;S.losses+=r.l;S.pushes+=r.p;if(r.bj){S.bjs++;unlock('bj')}
+    S.hands+=r.w+r.l+r.p;qEv('bjhand',r.w+r.l+r.p);qEv('bjwin',r.w);qEv('online');if(r.bj)qEv('bjbj');if(r.dw)qEv('dblwin');S.wins+=r.w;S.losses+=r.l;S.pushes+=r.p;gRes(net);if(r.bj){S.bjs++;unlock('bj')}
     if(r.w){unlock('first');if(r.dw)unlock('dbl');if(r.sw)unlock('spl');if(r.five)unlock('five')}
     S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');if(S.hands>=100)unlock('h100');
     addXP(10+r.w*15+r.bj*25+Math.round(Math.sqrt(r.tb||0)));save();render();
@@ -1384,18 +1387,22 @@ const PTITLE={akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statis
 // Berlangganan leaderboard/ hanya saat panel Peringkat terbuka. Firebase mengirim ulang
 // data setiap ada perubahan, lalu kita urutkan di browser per kategori.
 let rankKey='wins',rankData=null,rankOff=null;
-const RLABEL={wins:'menang',best:'streak',chips:'chip',ww:'menang'};
+const RLABEL={wins:'menang',best:'streak',chips:'chip',ww:'menang',bj:'menang',cp:'menang',re:'menang',rm:'menang',cb:'menang',pk:'menang'};
+let rankG='bj';
 function renderRank(){
   [...$('rankTab').children].forEach(b=>b.classList.toggle('on',b.dataset.r===rankKey));
+  $('rankGame').hidden=rankKey!=='g';[...$('rankGame').children].forEach(b=>b.classList.toggle('on',b.dataset.g===rankG));
+  const K=rankKey==='g'?rankG:rankKey;
   if(!rankData){$('rankNote').textContent='Memuat…';$('rankList').innerHTML='';return}
-  const wk=weekId(),rows=Object.entries(rankData).filter(([u,r])=>r&&r.name&&(rankKey!=='ww'||r.wk===wk)).map(([u,r])=>({u,...r})).sort((x,y)=>(y[rankKey]||0)-(x[rankKey]||0)||(x.ts||0)-(y.ts||0));
+  const wk=weekId(),rows=Object.entries(rankData).filter(([u,r])=>r&&r.name&&(rankKey!=='ww'||r.wk===wk)).map(([u,r])=>({u,...r})).sort((x,y)=>(y[K]||0)-(x[K]||0)||(x.ts||0)-(y.ts||0));
   const myIdx=ACC?rows.findIndex(r=>r.u===ACC.uid):-1;
   $('rankNote').textContent=(rows.length?rows.length+' pemain berakun. ':'Belum ada pemain berakun. ')+(ACC?(myIdx>=0?`Kamu peringkat #${myIdx+1}.`:'Main dulu biar namamu muncul.'):'Login supaya namamu masuk papan.')+(rankKey==='ww'?` Musim ${wk} berakhir Senin 00:00 (${Math.ceil((7-((new Date().getDay()+6)%7))-new Date().getHours()/24)} hari lagi).`:' Update langsung.');
-  $('rankList').innerHTML=rows.slice(0,20).map((r,i)=>`<li class="${ACC&&r.u===ACC.uid?'me':''}"><span class="no">${i+1}</span><span class="nm"><span class="av">${AVS.some(a=>a[0]===r.av)?r.av:'🙂'}</span>${esc(r.name)}</span><span class="vl">${fmt(r[rankKey]||0)} <small style="color:var(--mute);font-weight:600">${RLABEL[rankKey]}</small></span></li>`).join('')
-    +(myIdx>=20?`<li class="me"><span class="no">${myIdx+1}</span><span class="nm">${esc(rows[myIdx].name)}</span><span class="vl">${fmt(rows[myIdx][rankKey]||0)}</span></li>`:'')}
+  $('rankList').innerHTML=rows.slice(0,20).map((r,i)=>`<li class="${ACC&&r.u===ACC.uid?'me':''}"><span class="no">${i+1}</span><span class="nm"><span class="av">${AVS.some(a=>a[0]===r.av)?r.av:'🙂'}</span>${esc(r.name)}</span><span class="vl">${fmt(r[K]||0)} <small style="color:var(--mute);font-weight:600">${RLABEL[K]}</small>${K==='best'&&r.cur>0?`<small style="display:block;color:var(--mute);font-weight:600">sekarang ${fmt(r.cur)}</small>`:''}</span></li>`).join('')
+    +(myIdx>=20?`<li class="me"><span class="no">${myIdx+1}</span><span class="nm">${esc(rows[myIdx].name)}</span><span class="vl">${fmt(rows[myIdx][K]||0)}</span></li>`:'')}
 async function rankOpen(){const net=await getNet();if(rankOff)return;rankOff=net.on('leaderboard',v=>{rankData=v||{};if(openP==='rank')renderRank()});renderRank()}
 function rankClose(){if(rankOff){try{rankOff()}catch(e){}rankOff=null}}
 $('rankTab').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;rankKey=b.dataset.r;renderRank()});
+$('rankGame').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;rankG=b.dataset.g;renderRank()});
 let openP=null,lastFocus=null;
 function openPanel(p){
   if(openP===p)return closePanel();

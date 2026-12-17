@@ -137,7 +137,13 @@
       ".indexOn": [
         "wins",
         "best",
-        "chips"
+        "chips",
+        "bj",
+        "cp",
+        "re",
+        "rm",
+        "cb",
+        "pk"
       ],
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
@@ -167,6 +173,27 @@
           ".validate": "newData.isString() && newData.val().length <= 10"
         },
         "ww": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "bj": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "cp": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "re": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "rm": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "cb": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "pk": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "cur": {
           ".validate": "newData.isNumber() && newData.val() >= 0"
         }
       }
