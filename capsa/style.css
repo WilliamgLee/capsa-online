@@ -379,7 +379,8 @@ header{gap:10px 18px}
 }
 
 /* peringkat: pilihan game */
-#rankTab button{font-size:13px;padding:0 4px}
+#rankTab{flex-wrap:nowrap}
+#rankTab button{flex:1 1 0;min-width:0;white-space:nowrap;font-size:12.5px;padding:0 2px}
 .seg.rankg{flex-wrap:wrap}
 .seg.rankg button{flex:1 1 30%;min-height:38px;font-size:12.5px}
 .seg[hidden]{display:none}
