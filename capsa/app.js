@@ -1408,6 +1408,7 @@ function pkStreetEnd(st,t){
   // babak selesai: kumpulkan taruhan, buka kartu meja. Kalau ≤1 pemain masih bisa bertaruh, buka semua lalu showdown.
   order(st).forEach(k=>{st.p[k].b=0;st.p[k].a=0});st.cur=0;st.minr=pkBB(st);
   if(live(st).length<=1)return pkShowdown(st,t);
+  if(st.street>=3)return pkShowdown(st,t);// taruhan river selesai → buka kartu
   while(st.street<3){st.street++;pkDeal(st,st.street===1?3:1);if(canAct(st).length>1)break}
   if(canAct(st).length<=1){while(st.street<3){st.street++;pkDeal(st,1)}return pkShowdown(st,t)}
   st.turn=nextFrom(st,st.btn,x=>!st.p[x].f&&!st.p[x].ai);st.turnAt=t+700;st.deadline=st.turnAt+PK_TURN}
