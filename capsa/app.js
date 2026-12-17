@@ -101,6 +101,13 @@ const isBig=(net,unit)=>net>=1000||(unit>0&&net>=unit*10);
 function logHist(g,net,d){S.hist=(S.hist||[]).slice(-19);S.hist.push({g,n:Math.round(net),d:String(d||'').slice(0,60),t:Date.now()})}
 // Avatar terbuka per level, bingkai per jumlah pencapaian
 const AVS=[['🙂',1],['😎',1],['🐱',1],['🐶',2],['🦊',3],['🐼',4],['🐯',5],['🦁',6],['🐸',7],['🐲',8],['🦄',9],['👑',10],['💎',12],['🔥',15]];
+// ---- avatar foto: disimpan di avatars/<uid> sebagai data URL kecil (96x96) ----
+const PIC={};// uid -> data URL | null (tidak ada) | 0 (sedang dimuat)
+const okPic=v=>typeof v==='string'&&v.length<16000&&/^data:image\/(jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v);
+function picOf(uid){if(!uid)return null;if(PIC[uid]===undefined){PIC[uid]=0;getNet().then(n=>n.get('avatars/'+uid)).then(v=>{PIC[uid]=okPic(v)?v:null},()=>{PIC[uid]=null}).then(picRedraw)}return PIC[uid]}
+let picT=0;function picRedraw(){clearTimeout(picT);picT=setTimeout(()=>{render();try{if(O.code)renderRoom()}catch(e){}try{if(openP==='rank')renderRank()}catch(e){}},60)}
+// isi lingkaran avatar: foto (kalau av==='pic' dan fotonya ada) atau emoji dari daftar resmi
+function avInner(av,uid){if(av==='pic'){const p=picOf(uid);return okPic(p)?`<img src="${p}" alt="">`:'🙂'}return AVS.some(a=>a[0]===av)?av:'🙂'}
 const FRS=[['','Tanpa bingkai',0],['bronze','Perunggu',3],['silver','Perak',7],['gold','Emas',11],['legend','Legenda',15]];
 const BOTAV=['🧔','👩','🧑','👱‍♀️','👴','🧑‍🦱'];
 // Musim mingguan: id minggu ISO (Senin–Minggu). Menang minggu ini = total menang − total di awal minggu.
@@ -163,8 +170,9 @@ function render(){
   $('daily').disabled=!can;$('daily').textContent=can?`Klaim ${fmt(dailyAmt())} chip`:'Sudah diklaim hari ini';
   $('dotBonus').hidden=!can;renderQuests();
   const nAch=Object.keys(S.ach).length;
-  $('avGrid').innerHTML=AVS.map(([a,l])=>`<button data-av="${a}" class="${(S.av||'🙂')===a?'on':''}" ${S.level<l?'disabled':''} aria-label="Avatar ${a}${S.level<l?', terbuka level '+l:''}">${S.level<l?`<svg class="lock"><use href="#i-lock"/></svg><small>Lv${l}</small>`:a}</button>`).join('');
-  $('frGrid').innerHTML=FRS.map(([f,nm,n])=>`<button data-fr="${f}" class="${(S.fr||'')===f?'on':''}" ${nAch<n?'disabled':''}><span class="av${f?' fr-'+f:''}">${S.av||'🙂'}</span>${nAch<n?n+' capaian':nm}</button>`).join('');
+  const myPic=ACC?picOf(ACC.uid):null;$('picDel').hidden=!okPic(myPic);
+  $('avGrid').innerHTML=`<button data-av="pic" class="${S.av==='pic'?'on':''}" aria-label="${okPic(myPic)?'Pakai foto':'Upload foto'}">${okPic(myPic)?`<span class="av big"><img src="${myPic}" alt=""></span>`:'<b class="plus">+</b><small>Foto</small>'}</button>`+AVS.map(([a,l])=>`<button data-av="${a}" class="${(S.av||'🙂')===a?'on':''}" ${S.level<l?'disabled':''} aria-label="Avatar ${a}${S.level<l?', terbuka level '+l:''}">${S.level<l?`<svg class="lock"><use href="#i-lock"/></svg><small>Lv${l}</small>`:a}</button>`).join('');
+  $('frGrid').innerHTML=FRS.map(([f,nm,n])=>`<button data-fr="${f}" class="${(S.fr||'')===f?'on':''}" ${nAch<n?'disabled':''}><span class="av${f?' fr-'+f:''}">${avInner(S.av||'🙂',ACC&&ACC.uid)}</span>${nAch<n?n+' capaian':nm}</button>`).join('');
   $('hist').innerHTML=(S.hist||[]).slice().reverse().map(h=>{const d=new Date(h.t);return `<div><small>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</small><span>${esc(h.g)}${h.d?` <small>${esc(h.d)}</small>`:''}</span><b class="${h.n>0?'up':h.n<0?'dn':''}">${h.n>0?'+':''}${fmt(h.n)}</b></div>`}).join('')||'<small>Belum ada ronde. Main dulu!</small>';
   $('dailyNote').textContent=`Beruntun ${S.dayStreak} hari. Datang tiap hari, bonusnya naik.`;
   const wr=S.hands?Math.round(S.wins/S.hands*100):0;
@@ -412,7 +420,9 @@ $('sound').onclick=()=>{Snd.setMuted(!Snd.muted);soundUI();if(!Snd.muted)setTime
 $('sndPill').onclick=()=>{Snd.unlock();setTimeout(sfx.chip,120)};
 const ambUI=()=>{$('ambBtn').textContent='Musik: '+(Snd.ambOn?'nyala':'mati');$('ambBtn').setAttribute('aria-pressed',String(Snd.ambOn))};ambUI();
 $('ambBtn').onclick=()=>{Snd.setAmb(!Snd.ambOn);ambUI();if(Snd.ambOn&&Snd.muted)toast('Suara sedang mati. Nyalakan <b>Suara</b> untuk mendengar musik')};
-$('avGrid').addEventListener('click',e=>{const b=e.target.closest('[data-av]');if(!b||b.disabled)return;S.av=b.dataset.av;sfx.chip();save();render();if(O.code)renderRoom()});
+$('avGrid').addEventListener('click',e=>{const b=e.target.closest('[data-av]');if(!b||b.disabled)return;
+  if(b.dataset.av==='pic'){if(!ACC)return toast('Login dulu untuk pakai foto sendiri');if(!okPic(PIC[ACC.uid])||S.av==='pic')return $('picIn').click()}
+  S.av=b.dataset.av;sfx.chip();save();render();if(O.code)renderRoom()});
 $('frGrid').addEventListener('click',e=>{const b=e.target.closest('[data-fr]');if(!b||b.disabled)return;S.fr=b.dataset.fr;sfx.chip();save();render();if(O.code)renderRoom()});
 let mode='bj';
 const HASH={bj:'blackjack',cp:'capsa',on:'online',home:''};
@@ -753,7 +763,7 @@ function watchGifts(net,uid){if(giftOff){try{giftOff()}catch(e){}giftOff=null}if
 const sName=s=>s?(s.k==='b'?s.name:s.name):'—';
 // avatar + bingkai di samping nama kursi (bot punya avatar tetap)
 function avHTML(st,k){const s=st&&st.seats&&st.seats[k];if(!s||s.k==='e')return'';let av,fr='';
-  if(s.k==='b')av=BOTAV[(s.bi||0)%BOTAV.length];else{const p=O.players[s.u]||{};av=AVS.some(a=>a[0]===p.av)?p.av:'🙂';fr=FRS.some(f=>f[0]===p.fr)?p.fr:''}
+  if(s.k==='b')av=BOTAV[(s.bi||0)%BOTAV.length];else{const p=O.players[s.u]||{};av=avInner(p.av,p.uid);fr=FRS.some(f=>f[0]===p.fr)?p.fr:''}
   return `<span class="av${fr?' fr-'+fr:''}">${av}</span>`}
 function renderRoom(){
   if(!O.code||!O.st)return;const st=O.st,game=st.game,me=myKey();
@@ -1410,7 +1420,7 @@ function renderRank(){
   const wk=weekId(),rows=Object.entries(rankData).filter(([u,r])=>r&&r.name&&(rankKey!=='ww'||r.wk===wk)).map(([u,r])=>({u,...r})).sort((x,y)=>(y[K]||0)-(x[K]||0)||(x.ts||0)-(y.ts||0));
   const myIdx=ACC?rows.findIndex(r=>r.u===ACC.uid):-1;
   $('rankNote').textContent=(rows.length?rows.length+' pemain berakun. ':'Belum ada pemain berakun. ')+(ACC?(myIdx>=0?`Kamu peringkat #${myIdx+1}.`:'Main dulu biar namamu muncul.'):'Login supaya namamu masuk papan.')+(rankKey==='ww'?` Musim ${wk} berakhir Senin 00:00 (${Math.ceil((7-((new Date().getDay()+6)%7))-new Date().getHours()/24)} hari lagi).`:' Update langsung.');
-  $('rankList').innerHTML=rows.slice(0,20).map((r,i)=>`<li class="${ACC&&r.u===ACC.uid?'me':''}"><span class="no">${i+1}</span><span class="nm"><span class="av">${AVS.some(a=>a[0]===r.av)?r.av:'🙂'}</span>${esc(r.name)}</span><span class="vl">${fmt(r[K]||0)} <small style="color:var(--mute);font-weight:600">${RLABEL[K]}</small>${K==='best'&&r.cur>0?`<small style="display:block;color:var(--mute);font-weight:600">sekarang ${fmt(r.cur)}</small>`:''}</span></li>`).join('')
+  $('rankList').innerHTML=rows.slice(0,20).map((r,i)=>`<li class="${ACC&&r.u===ACC.uid?'me':''}"><span class="no">${i+1}</span><span class="nm"><span class="av">${avInner(r.av,r.u)}</span>${esc(r.name)}</span><span class="vl">${fmt(r[K]||0)} <small style="color:var(--mute);font-weight:600">${RLABEL[K]}</small>${K==='best'&&r.cur>0?`<small style="display:block;color:var(--mute);font-weight:600">sekarang ${fmt(r.cur)}</small>`:''}</span></li>`).join('')
     +(myIdx>=20?`<li class="me"><span class="no">${myIdx+1}</span><span class="nm">${esc(rows[myIdx].name)}</span><span class="vl">${fmt(rows[myIdx][K]||0)}</span></li>`:'')}
 async function rankOpen(){const net=await getNet();if(rankOff)return;rankOff=net.on('leaderboard',v=>{rankData=v||{};if(openP==='rank')renderRank()});renderRank()}
 function rankClose(){if(rankOff){try{rankOff()}catch(e){}rankOff=null}}
@@ -1549,6 +1559,17 @@ $('fsBtn').onclick=async()=>{const d=document,el=d.documentElement;
     else{try{screen.orientation.unlock()}catch(e){}await (d.exitFullscreen||d.webkitExitFullscreen).call(d)}}
   catch(e){toast('Browser ini tidak mendukung layar penuh. Miringkan HP untuk mode landscape')}};
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__fx={bigWin,flyChips};// hanya untuk tes lokal
+// Upload foto: potong tengah jadi persegi, kecilkan ke 96x96, simpan sebagai webp/jpeg (~5 KB)
+$('picIn').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!ACC)return;
+  if(!/^image\//.test(f.type))return toast('Pilih file gambar ya');if(f.size>15e6)return toast('Gambar terlalu besar (maks 15 MB)');
+  try{const url=URL.createObjectURL(f),img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});
+    const S0=96,c=document.createElement('canvas');c.width=c.height=S0;const m=Math.min(img.naturalWidth,img.naturalHeight);
+    c.getContext('2d').drawImage(img,(img.naturalWidth-m)/2,(img.naturalHeight-m)/2,m,m,0,0,S0,S0);URL.revokeObjectURL(url);
+    let d=c.toDataURL('image/webp',.8);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',.82);if(!okPic(d))d=c.toDataURL('image/jpeg',.6);
+    if(!okPic(d))return toast('Foto gagal diproses, coba gambar lain');
+    await ACC.net.set('avatars/'+ACC.uid,d);PIC[ACC.uid]=d;S.av='pic';sfx.chip();save();render();if(O.code)renderRoom();toast('Foto avatar dipasang')}
+  catch(x){toast('Gagal upload foto: '+esc(x&&x.message||'coba lagi'))}});
+$('picDel').onclick=async()=>{if(!ACC)return;try{await ACC.net.remove('avatars/'+ACC.uid)}catch(e){}PIC[ACC.uid]=null;if(S.av==='pic')S.av='🙂';save();render();if(O.code)renderRoom();toast('Foto avatar dihapus')};
 setMode(modeFromURL());
 render();
 }

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Limelight&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/capsa/style.css?v=3">
+<link rel="stylesheet" href="/capsa/style.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -299,9 +299,11 @@
     <div class="panel">
       <h2>Avatar</h2>
       <div class="avgrid" id="avGrid"></div>
+      <input type="file" id="picIn" accept="image/*" hidden>
+      <button type="button" class="btn ghost" id="picDel" hidden style="margin-top:8px">Hapus foto</button>
       <h2 style="margin-top:14px">Bingkai</h2>
       <div class="frgrid" id="frGrid"></div>
-      <p class="note" style="text-align:left;margin:8px 0 0">Avatar terbuka per level, bingkai dari jumlah pencapaian.</p>
+      <p class="note" style="text-align:left;margin:8px 0 0">Ketuk + untuk pakai foto sendiri (perlu akun; ketuk lagi untuk ganti). Avatar lain terbuka per level, bingkai dari jumlah pencapaian.</p>
     </div>
     <div class="panel" id="resetBox">
       <h2>Mulai dari awal</h2>
