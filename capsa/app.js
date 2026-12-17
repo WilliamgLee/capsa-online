@@ -24,6 +24,24 @@ let S=Object.assign({},def);
 try{const raw=localStorage.getItem('bj-malam');if(raw)S=Object.assign({},def,JSON.parse(raw))}catch(e){}
 // Dua dompet: S.on (online, dipakai di meja & leaderboard) dan S.off (solo). S.bank = dompet mode yang sedang dibuka.
 // Data lama (cuma punya bank) dipindah: bank lama -> online, solo mulai 1.000. Leaderboard online diisi dari total lama.
+// ---------- DOMPET CHIP ONLINE (wallet/<uid>) ----------
+// Saldo chip online yang dianggap benar ada di database, bukan di browser. Aturan database (rules) mengecek tiap perubahan:
+// turun selalu boleh; naik dihitung per 24 jam (inc) dan maksimal 1.000.000 + saldo di AWAL periode 24 jam (b). Akun lama: saldo dipindah maks 1.000.000.
+const W={c:null,inc:0,ws:0,b:0,busy:false};
+async function walletLoad(){if(!ACC)return;const n=await getNet();let w=await n.get('wallet/'+ACC.uid).catch(()=>null);
+  if(!w||typeof w.c!=='number'){const t=n.now(),c=Math.min(Math.max(0,Math.floor(S.on||0)),1e6);w={c,inc:0,ws:t,ts:t,b:c};
+    try{await n.set('wallet/'+ACC.uid,w)}catch(e){console.warn('wallet',e);return}}
+  Object.assign(W,{c:w.c,inc:w.inc||0,ws:w.ws||0,b:w.b!=null?w.b:w.c});S.on=w.c;render()}
+async function walletSync(){if(!ACC||W.c==null||W.busy)return;const want=Math.max(0,Math.floor(S.on||0));if(want===W.c)return;W.busy=true;
+  const n=await getNet(),t=n.now(),fresh=t-W.ws<864e5;let w;
+  if(want<W.c)w={c:want,inc:W.inc,ws:W.ws,ts:t,b:W.b};
+  else{const base=fresh?W.inc:0,b=fresh?W.b:W.c,d=Math.min(want-W.c,Math.max(0,1e6+b-base));
+    if(d<want-W.c){S.on=W.c+d;toast('Batas kenaikan chip harian tercapai. Sisa kemenangan tidak masuk ke saldo hari ini.')}
+    w={c:W.c+d,inc:base+d,ws:fresh?W.ws:t,ts:t,b}}
+  try{if(w.c!==W.c)await n.set('wallet/'+ACC.uid,w);Object.assign(W,{c:w.c,inc:w.inc,ws:w.ws,b:w.b})}
+  catch(e){// ditolak database (mis. data di perangkat lain lebih baru): ambil saldo yang benar dari database
+    const s2=await n.get('wallet/'+ACC.uid).catch(()=>null);if(s2&&typeof s2.c==='number'){Object.assign(W,{c:s2.c,inc:s2.inc||0,ws:s2.ws||0,b:s2.b!=null?s2.b:s2.c});S.on=s2.c;render()}}
+  W.busy=false;if(Math.floor(S.on||0)!==W.c)setTimeout(walletSync,400)}
 function fixS(){
   // Tsunami dihapus dari game (terlalu berat): yang sudah membeli dapat chip online-nya kembali
   if(S.own&&S.own['fx:tsunami']){delete S.own['fx:tsunami'];S.on=(S.on||0)+180000;if(S.fx==='tsunami')S.fx='';setTimeout(()=>{try{toast('Efek <b>Tsunami</b> dihapus. 180.000 chip online dikembalikan.')}catch(e){}},1500)}
@@ -37,14 +55,15 @@ fixS();
 let ACC=null,cloudT=0;
 const save=()=>{
   weekSync();if(typeof S.on==='number')S.oPeak=Math.max(S.oPeak||0,S.on);
-  try{if(O.code&&O.net)O.net.update(O.rp+'/players/'+myId,{bank:Math.floor(S.on),av:S.av||'🙂',fr:myFr(),cb:myCb(),fx:myFx()}).catch(()=>{})}catch(e){}// stok poker dibaca host dari sini
+  try{if(O.code&&O.net)O.net.update(O.rp+'/players/'+myId,{bank:Math.floor(W.c==null?S.on:Math.min(S.on,W.c)),av:S.av||'🙂',fr:myFr(),cb:myCb(),fx:myFx()}).catch(()=>{})}catch(e){}// stok poker dibaca host dari sini
   if(!ACC){try{localStorage.setItem('bj-malam',JSON.stringify(S))}catch(e){}return}
   try{localStorage.setItem('bj-malam:'+ACC.uid,JSON.stringify(S))}catch(e){}
+  walletSync();
   clearTimeout(cloudT);const acc=ACC,snap=JSON.parse(JSON.stringify(S));snap.bank=Math.floor(S.on);
   cloudT=setTimeout(()=>{if(ACC!==acc||!ACC.net)return;
     ACC.net.set('users/'+acc.uid+'/save',snap).catch(e=>console.warn('simpan akun gagal',e));
     // ringkasan publik untuk papan peringkat (siapa pun yang login bisa baca)
-    ACC.net.set('leaderboard/'+acc.uid,{name:acc.name,wins:oTot(snap),av:snap.av||'🙂',wk:snap.wk||'',ww:Math.max(0,oTot(snap)-(snap.wkBaseO||0)),best:snap.oBest||0,cur:snap.oStreak||0,bj:snap.ow.bj||0,cp:snap.ow.cp||0,re:snap.ow.re||0,rm:snap.ow.rm||0,cb:snap.ow.cb||0,pk:snap.ow.pk||0,chips:Math.floor(snap.on||0),ts:ACC.net.now()}).catch(e=>console.warn('peringkat gagal',e))},700)};
+    ACC.net.set('leaderboard/'+acc.uid,{name:acc.name,wins:oTot(snap),av:snap.av||'🙂',wk:snap.wk||'',ww:Math.max(0,oTot(snap)-(snap.wkBaseO||0)),best:snap.oBest||0,cur:snap.oStreak||0,bj:snap.ow.bj||0,cp:snap.ow.cp||0,re:snap.ow.re||0,rm:snap.ow.rm||0,cb:snap.ow.cb||0,pk:snap.ow.pk||0,chips:Math.floor(W.c==null?0:Math.min(snap.on||0,W.c)),ts:ACC.net.now()}).catch(e=>console.warn('peringkat gagal',e))},700)};
 
 // ===== QUEST HARIAN =====
 // Tiap hari 3 misi diambil dari QPOOL (urutan acak tapi sama untuk tanggal yang sama).
@@ -1837,7 +1856,7 @@ $('logoutBtn').onclick=$('accBtn').onclick=async()=>{
 // Saat status login berubah: muat progres akun dari database (atau pindahkan progres perangkat ke akun baru).
 async function onAuth(u){
   const prev=ACC&&ACC.uid;
-  if(!u){watchGifts(null,null);socStop();if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};fixS();toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
+  if(!u){watchGifts(null,null);socStop();W.c=null;if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};fixS();toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
   if(prev===u.uid){if(u.name&&ACC.name!==u.name&&!ACC.fixed){ACC.name=u.name;renderAcc()}return}
   const net=await getNet();ACC={uid:u.uid,name:u.name,net};renderAcc();
   let doc=null;try{doc=await net.get('users/'+u.uid)}catch(e){console.warn(e)}
@@ -1845,6 +1864,7 @@ async function onAuth(u){
   {const u=ACC.uid;getNet().then(n=>n.get('supporters/'+u)).then(v=>{SUP[u]=v===true;if(ACC&&ACC.uid===u)render()}).catch(()=>{})}
   if(doc&&doc.save){S=Object.assign({},def,doc.save,{ach:doc.save.ach||{}});fixS();if(!O.newAcct)toast('Halo <b>'+esc(ACC.name)+'</b>! Progres akunmu dimuat.')}
   else{toast(O.newAcct?'Akun <b>'+esc(ACC.name)+'</b> dibuat. Progres di perangkat ini dipindah ke akunmu.':'Halo <b>'+esc(ACC.name)+'</b>!')}
+  await walletLoad();
   O.newAcct=false;try{net.cleanup()}catch(e){}
   try{await net.update('users/'+u.uid,{name:ACC.name,seen:net.now(),...(doc&&doc.created?{}:{created:net.now()})})}catch(e){}
   save();render();renderAcc();if(openP==='rank')renderRank();watchGifts(net,u.uid);socStart(net,u.uid);pushUI();
