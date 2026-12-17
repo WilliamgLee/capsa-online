@@ -166,7 +166,7 @@
   subs.push(st => { if (st === 'ok') startAmb(); else if (st === 'muted') stopAmb(); });
 
   // --- suara rekaman (ElevenLabs): file mp3 kecil di /capsa/snd, diunduh sekali lalu dipakai berulang ---
-  const SND = ['chip', 'pot', 'win', 'bigwin', 'lose', 'vo_win', 'vo_congrats', 'vo_bigwin', 'vo_lose'];
+  const SND = ['chip', 'pot', 'win', 'bigwin', 'lose', 'vo_win', 'vo_congrats', 'vo_bigwin', 'vo_lose', 'qc0', 'qc1', 'qc2', 'qc3', 'qc4', 'qc5', 'qc6', 'qc7'];
   const RAW = {}, BUF = {};
   SND.forEach(n => { RAW[n] = fetch('/capsa/snd/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); });
   function decode(n) { // ubah mp3 jadi AudioBuffer (perlu AudioContext yang sudah dibuka)

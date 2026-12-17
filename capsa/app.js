@@ -426,12 +426,13 @@ $('avGrid').addEventListener('click',e=>{const b=e.target.closest('[data-av]');i
 $('frGrid').addEventListener('click',e=>{const b=e.target.closest('[data-fr]');if(!b||b.disabled)return;S.fr=b.dataset.fr;sfx.chip();save();render();if(O.code)renderRoom()});
 let mode='bj';
 const HASH={bj:'blackjack',cp:'capsa',on:'online',home:''};
-function setMode(m){mode=m;$('homeView').hidden=m!=='home';$('homeBtn').hidden=m==='home';document.querySelector('.chipstat').hidden=m==='home';if(m==='home'){$('hMain').hidden=false;$('hOffline').hidden=true;$('hOn').textContent=fmt(S.on);$('hOff').textContent=fmt(S.off)}$('bjView').hidden=m!=='bj';$('cpView').hidden=m!=='cp';$('onView').hidden=m!=='on';$('streakBox').hidden=m!=='bj';
+function setMode(m){mode=m;$('homeView').hidden=m!=='home';$('homeBtn').hidden=m==='home';document.querySelector('.chipstat').hidden=m==='home';if(m==='home'){homeStep('hMain');$('hOn').textContent=fmt(S.on);$('hOff').textContent=fmt(S.off)}$('bjView').hidden=m!=='bj';$('cpView').hidden=m!=='cp';$('onView').hidden=m!=='on';$('streakBox').hidden=m!=='bj';
   document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));cpRender();render();if(m==='on'){topUpOn();onEnter()}}
 function goMode(m){try{history.replaceState(null,'',location.pathname+(m==='on'?location.search:'')+(HASH[m]?'#'+HASH[m]:''))}catch(x){}setMode(m)}
 $('homeBtn').onclick=()=>goMode('home');
 $('homeView').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=b.dataset.h;sfx.chip&&sfx.chip();
-  if(h==='off'){$('hMain').hidden=true;$('hOffline').hidden=false}else if(h==='back'){$('hMain').hidden=false;$('hOffline').hidden=true}else goMode(h)});
+  if(h==='off')homeStep('hOffline');else if(h==='tut')homeStep('hTut');else if(h==='back')homeStep('hMain');else goMode(h)});
+function homeStep(id){['hMain','hOffline','hTut','hTutStep'].forEach(x=>$(x).hidden=x!==id);try{$('homeView').scrollIntoView({block:'start'})}catch(e){}}
 const modeFromURL=()=>new URLSearchParams(location.search).get('room')||location.hash==='#online'?'on':location.hash==='#capsa'?'cp':location.hash==='#blackjack'?'bj':'home';
 addEventListener('hashchange',()=>setMode(modeFromURL()));
 // =====================================================================
@@ -459,8 +460,11 @@ const clone=o=>JSON.parse(JSON.stringify(o??null));
 const arr=x=>Array.isArray(x)?x.filter(v=>v!=null):x&&typeof x==='object'?Object.keys(x).sort((a,b)=>a-b).map(k=>x[k]).filter(v=>v!=null):[];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Meja terakhir disimpan di perangkat supaya bisa balik ke kursi yang sama walau tab/app ditutup.
+const LASTK='bj-last',getLast=()=>{try{const v=JSON.parse(localStorage.getItem(LASTK)||'null');return v&&Date.now()-v.ts<30*60e3?v:null}catch(e){return null}};
+const setLast=v=>{try{v?localStorage.setItem(LASTK,JSON.stringify(v)):localStorage.removeItem(LASTK)}catch(e){}};
 let myId;try{myId=sessionStorage.getItem('bj-uid')}catch(e){}
-if(!myId){myId=rid(12,'abcdefghijkmnpqrstuvwxyz23456789');try{sessionStorage.setItem('bj-uid',myId)}catch(e){}}
+if(!myId){const l=getLast();myId=l&&Date.now()-l.ts>12000&&l.id||rid(12,'abcdefghijkmnpqrstuvwxyz23456789');try{sessionStorage.setItem('bj-uid',myId)}catch(e){}}
 const O={net:null,code:null,rp:'',meta:null,players:{},plLoaded:false,st:null,acts:{},chat:{},unsub:[],timer:0,hb:0,isHost:false,seq:0,seen:new Set(),botSeen:new Set(),pres:{},hostName:'',auto:false};
 const L={round:-1,hand:[],rows:{top:[],mid:[],back:[]},target:'back',sent:0,anim:-1,cnt:{},bjSeen:{},bjRound:-1,bet:0,lastBet:0};
 const now=()=>O.net?O.net.now():Date.now();
@@ -521,8 +525,10 @@ async function enterRoom(code,nick){
   O.unsub.push(net.on(O.rp+'/act',v=>{O.acts=v||{};if(O.isHost)hostStep()}));
   O.unsub.push(net.on(O.rp+'/chat',v=>{O.chat=v||{};renderChat();if(O.isHost)hostChat()}));
   O.unsub.push(net.on(O.rp+'/fx',v=>showFx(v||{})));
+  qcState.prev=null;qcState.shown={};O.unsub.push(net.on(O.rp+'/qc',showQc));
   O.unsub.push(net.onConnected(c=>{if(c)hello()}));
-  O.hb=setInterval(()=>{net.update(me,{seen:net.now(),online:true})},8000);
+  setLast({code,id:myId,ts:Date.now()});
+  O.hb=setInterval(()=>{net.update(me,{seen:net.now(),online:true});setLast({code,id:myId,ts:Date.now()})},8000);
   O.timer=setInterval(tick,500);
   $('lobby').hidden=true;$('room').hidden=false;$('roomCode').textContent=code;
   $('oLog').innerHTML='';addSys('Kamu masuk ke meja '+code+'. Bagikan link supaya teman bisa gabung.');setStatus();renderFriends();
@@ -531,7 +537,7 @@ async function leaveRoom(){
   if(!O.code)return;const net=O.net,me=O.rp+'/players/'+myId;
   O.unsub.forEach(f=>{try{typeof f==='function'&&f()}catch(e){}});O.unsub=[];clearInterval(O.timer);clearInterval(O.hb);
   net.cancelDisconnect();await net.update(me,{online:false,seen:0}).catch(()=>{});
-  O.code=null;O.st=null;O.meta=null;O.isHost=false;
+  O.code=null;O.st=null;O.meta=null;O.isHost=false;setLast(null);
   try{history.replaceState(null,'',location.pathname+'#online')}catch(e){}
   $('room').hidden=true;$('lobby').hidden=false;setStatus();renderFriends();
 }
@@ -580,7 +586,7 @@ function syncSeats(st,t){
   for(const k of KEYS(st)){const s=st.seats[k];if(!s||s.k!=='h')continue;const p=O.players[s.u];
     if(alive(p)){if(s.away){delete s.away;delete s.awayAt;d=true}if(p.name&&p.name!==s.name){s.name=p.name;d=true}}
     else{if(!s.away){s.away=1;s.awayAt=t;d=true}
-      if(btw&&(t-(s.awayAt||t)>20000||(p&&p.seen===0))){st.seats[k]=freeSeat(st);if(st.bets)delete st.bets[k];d=true}}}
+      if(btw&&(t-(s.awayAt||t)>60000||(p&&p.seen===0))){st.seats[k]=freeSeat(st);if(st.bets)delete st.bets[k];d=true}}}
   if(btw){const seated=new Set(KEYS(st).map(k=>st.seats[k]&&st.seats[k].k==='h'?st.seats[k].u:null).filter(Boolean));
     const wait=Object.entries(O.players).filter(([u,p])=>alive(p)&&!seated.has(u)).sort((a,b)=>(a[1].joined||0)-(b[1].joined||0));
     for(const[u,p]of wait){const k=KEYS(st).find(k=>!st.seats[k]||st.seats[k].k!=='h');if(!k)break;st.seats[k]={k:'h',u,name:p.name||'Pemain'};if(st.bets)delete st.bets[k];d=true}}
@@ -728,6 +734,28 @@ function showFx(v){
     const d=document.createElement('div');d.className='emo';d.textContent=f.e;d.style.left=(r.left+r.width/2+(Math.random()*30-15))+'px';d.style.top=(r.top-6)+'px';
     document.body.appendChild(d);setTimeout(()=>d.remove(),1900);tone(1200,.05,'sine',.04)}
   if(O.isHost&&ent.length>20){const u={};ent.sort((a,b)=>(a[1].ts||0)-(b[1].ts||0)).slice(0,ent.length-10).forEach(([k])=>u[k]=null);O.net.update(O.rp+'/fx',u)}}
+
+// ---------- CHAT CEPAT ----------
+// Tombol kalimat siap pakai + suara. Anti-spam: maks 2 kirim per 5 detik, dijaga juga oleh rules Firebase:
+// qcl/<uid> = {ts, p}: p wajib = ts kirim sebelumnya, dan kiriman ke-3 baru boleh 5 detik setelah kiriman ke-1.
+// Pesan ditulis bersamaan (satu update) ke rooms/<kode>/qc/<uid>; ts-nya wajib sama dengan qcl.
+const QC=['Ayo cepetan!','Hoki banget!','GG, mantap!','Yah... sial.','Santai dulu, bro.','All in nih!','Hahaha!','Waduh!'];
+const qcState={prev:null,sent:[],shown:{},lastVoice:0};
+async function qcPrev(){if(qcState.prev!==null)return qcState.prev;const v=await O.net.get('qcl/'+ACC.uid).catch(()=>null);qcState.prev=v&&v.ts||0;return qcState.prev}
+function qcCool(){const t=Date.now();qcState.sent=qcState.sent.filter(x=>t-x<5000);const left=qcState.sent.length>=2?5000-(t-qcState.sent[0]):0;
+  $('qcBar').classList.toggle('cool',left>0);if(left>0){clearTimeout(qcState.ct);qcState.ct=setTimeout(qcCool,left+50)}return left}
+$('qcBar').addEventListener('click',async e=>{const b=e.target.closest('[data-q]');if(!b||!O.code||!ACC)return;
+  const left=qcCool();if(left>0)return toast('Tunggu '+Math.ceil(left/1000)+' detik dulu ya (maks 2 pesan per 5 detik)');
+  const i=+b.dataset.q,prev=await qcPrev(),ts=O.net.now()-300;qcState.sent.push(Date.now());qcCool();
+  try{await O.net.update('',{['qcl/'+ACC.uid]:{ts,p:prev},[O.rp+'/qc/'+ACC.uid]:{i,n:O.nick,ts,pid:myId}});qcState.prev=ts}
+  catch(x){qcState.prev=null;toast('Pelan-pelan, maks 2 pesan per 5 detik')}});
+function showQc(v){for(const[u,m]of Object.entries(v||{})){if(!m||typeof m.i!=='number'||!QC[m.i]||!(m.ts>(qcState.shown[u]||0)))continue;qcState.shown[u]=m.ts;
+  if(m.ts<O.enteredAt-3000)continue;const txt=QC[m.i],nm=String(m.n||'Pemain').slice(0,16);
+  addSys(nm+': '+txt);
+  const el=document.querySelector(`#seatList [data-pid="${CSS.escape(String(m.pid||''))}"]`)||$('roomCode'),r=el.getBoundingClientRect();
+  const d=document.createElement('div');d.className='qcb';d.textContent=txt;d.style.left=Math.max(70,Math.min(innerWidth-70,r.left+r.width/2))+'px';d.style.top=(r.top-4)+'px';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),2700);
+  if(Date.now()-qcState.lastVoice>1200){qcState.lastVoice=Date.now();Snd.sample('qc'+m.i,1)}}}
 
 // ---------- KIRIM CHIP ----------
 // Pengirim: kurangi chip sendiri, tulis gifts/<uid penerima>/<id>. Penerima (di mana pun ia
@@ -1405,7 +1433,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rules]');i
   const r=RULES[g]||RULES.bj;$('rulesBody').innerHTML='<h3>'+r[0]+'</h3>'+r[1]+RULE_FOOT;PTITLE.rules='Aturan main';openPanel('rules')});
 
 // ===== NAVBAR MENU =====
-const PTITLE={akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip',friends:'Teman'};
+const PTITLE={install:'Pasang ke layar utama',akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip',friends:'Teman'};
 // ===== PAPAN PERINGKAT (live) =====
 // Berlangganan leaderboard/ hanya saat panel Peringkat terbuka. Firebase mengirim ulang
 // data setiap ada perubahan, lalu kita urutkan di browser per kategori.
@@ -1486,7 +1514,7 @@ async function acceptReq(u){const r=SOC.reqs[u];if(!r)return;const net=SOC.net;
 $('frReq').addEventListener('click',e=>{const a=e.target.closest('[data-acc]'),r=e.target.closest('[data-rej]');
   if(a)acceptReq(a.dataset.acc);if(r)SOC.net.remove('freq/'+SOC.uid+'/'+r.dataset.rej)});
 $('frList').addEventListener('click',async e=>{const inv=e.target.closest('[data-inv]'),go=e.target.closest('[data-go]'),del=e.target.closest('[data-del]');
-  if(inv&&O.code){await SOC.net.set('invites/'+inv.dataset.inv+'/'+SOC.uid,{from:ACC.name,room:O.code,ts:now()}).catch(x=>toast('Gagal: '+esc(x.message)));toast('Undangan terkirim ke <b>'+esc(SOC.friends[inv.dataset.inv].name)+'</b>');inv.disabled=true}
+  if(inv&&O.code){await SOC.net.set('invites/'+inv.dataset.inv+'/'+SOC.uid,{from:ACC.name,room:O.code,ts:now()}).catch(x=>toast('Gagal: '+esc(x.message)));sendPush(inv.dataset.inv,O.code);toast('Undangan terkirim ke <b>'+esc(SOC.friends[inv.dataset.inv].name)+'</b>');inv.disabled=true}
   if(go){closePanel();goRoom(go.dataset.go)}
   if(del){const u=del.dataset.del,n=SOC.friends[u]&&SOC.friends[u].name;if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='Hapus?';setTimeout(()=>{del.dataset.sure='';del.innerHTML='<svg><use href="#i-x"/></svg>'},3000);return}
     await SOC.net.remove('friends/'+SOC.uid+'/'+u).catch(()=>{});SOC.net.remove('friends/'+u+'/'+SOC.uid).catch(()=>{});toast('<b>'+esc(n||'Teman')+'</b> dihapus dari daftar teman')}});
@@ -1536,8 +1564,14 @@ async function onAuth(u){
   else{toast(O.newAcct?'Akun <b>'+esc(ACC.name)+'</b> dibuat. Progres di perangkat ini dipindah ke akunmu.':'Halo <b>'+esc(ACC.name)+'</b>!')}
   O.newAcct=false;try{net.cleanup()}catch(e){}
   try{await net.update('users/'+u.uid,{name:ACC.name,seen:net.now(),...(doc&&doc.created?{}:{created:net.now()})})}catch(e){}
-  save();render();renderAcc();if(openP==='rank')renderRank();watchGifts(net,u.uid);socStart(net,u.uid);
-  if(mode==='on'&&!O.code){O.auto=false;onEnter()}}
+  save();render();renderAcc();if(openP==='rank')renderRank();watchGifts(net,u.uid);socStart(net,u.uid);pushUI();
+  if(mode==='on'&&!O.code){O.auto=false;onEnter()}
+  autoRejoin()}
+// Buka lagi web (dari halaman awal / ikon home screen) dalam 10 menit: langsung balik ke meja terakhir
+async function autoRejoin(){const l=getLast();if(!ACC||O.code||O.auto||!l||Date.now()-l.ts>10*60e3)return;
+  if(new URLSearchParams(location.search).get('room'))return;
+  try{const net=await getNet(),meta=await net.get('rooms/'+l.code+'/meta');if(!meta||meta.expires<net.now()){setLast(null);return}
+    toast('Balik ke meja <b>'+esc(l.code)+'</b>');goRoom(l.code)}catch(e){}}
 renderAcc();
 getNet().then(net=>net.auth.onChange(onAuth));
 // ===== CHAT LIPAT =====
@@ -1570,6 +1604,88 @@ $('picIn').addEventListener('change',async e=>{const f=e.target.files&&e.target.
     await ACC.net.set('avatars/'+ACC.uid,d);PIC[ACC.uid]=d;S.av='pic';sfx.chip();save();render();if(O.code)renderRoom();toast('Foto avatar dipasang')}
   catch(x){toast('Gagal upload foto: '+esc(x&&x.message||'coba lagi'))}});
 $('picDel').onclick=async()=>{if(!ACC)return;try{await ACC.net.remove('avatars/'+ACC.uid)}catch(e){}PIC[ACC.uid]=null;if(S.av==='pic')S.av='🙂';save();render();if(O.code)renderRoom();toast('Foto avatar dihapus')};
+// ---------- PASANG KE LAYAR UTAMA (PWA) + NOTIFIKASI UNDANGAN ----------
+// Web tetap web: service worker (/sw.js) cuma menyimpan salinan file untuk offline dan menerima notifikasi.
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+let swReg=null,installEvt=null;
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').then(r=>{swReg=r;pushUI()}).catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;instUI()});
+addEventListener('appinstalled',()=>{installEvt=null;instUI();toast('Terpasang di layar utama')});
+function instUI(){$('installBtn').hidden=isStandalone()}
+const SHARE_I='<span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8"/></svg></span>';
+function instHTML(){if(isStandalone())return'<h2>Sudah terpasang</h2><p class="note" style="text-align:left;margin:0">Kamu sedang membuka Blackjack Malam dari layar utama.</p>';
+  if(isIOS)return`<div class="inst"><h2>iPhone / iPad</h2><ol><li>Buka web ini di <b>Safari</b> (atau Chrome).</li><li>Ketuk tombol <b>Share</b> ${SHARE_I} di bawah/atas layar.</li><li>Gulir, pilih <b>Add to Home Screen</b> (Tambah ke Layar Utama).</li><li>Pastikan <b>Open as Web App</b> nyala, lalu ketuk <b>Add</b>.</li><li>Buka dari ikon baru di layar utama.</li></ol><p class="note" style="text-align:left;margin:8px 0 0">Di iPhone, notifikasi undangan hanya bisa dinyalakan dari ikon di layar utama (iOS 16.4 ke atas).</p></div>`;
+  return`<div class="inst"><h2>Android</h2>${installEvt?'<button type="button" class="btn gold" id="instGo">Pasang sekarang</button><p class="note" style="text-align:left;margin:8px 0 0">Atau lewat menu browser:</p>':''}<ol><li>Ketuk menu <b>⋮</b> di pojok kanan atas Chrome.</li><li>Pilih <b>Add to Home screen</b> / <b>Tambahkan ke layar utama</b>.</li><li>Ketuk <b>Add</b>, lalu buka dari ikon baru.</li></ol></div>`}
+function openInstall(){$('instBody').innerHTML=instHTML();const g=$('instGo');if(g)g.onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;$('instBody').innerHTML=instHTML()};pushUI();openPanel('install')}
+$('installBtn').onclick=openInstall;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const pushOK=()=>'PushManager' in window&&'Notification' in window&&'serviceWorker' in navigator;
+async function pushOn(){try{if(!swReg||!pushOK()||Notification.permission!=='granted')return false;return!!(await swReg.pushManager.getSubscription())}catch(e){return false}}
+async function pushUI(){const on=await pushOn();const t=!ACC?'Login dulu untuk notifikasi':on?'Notifikasi undangan: nyala ✓':isIOS&&!isStandalone()?'Notifikasi: pasang ke layar utama dulu':'Notifikasi undangan: mati';
+  $('pushNote').textContent=t;$('pushBtn').hidden=on||!ACC;$('pushBtn').textContent=isIOS&&!isStandalone()?'Caranya':'Nyalakan';$('pushBtn').closest('.pushrow').classList.toggle('on',on);
+  $('pushBtn2').hidden=on;$('pushNote2').textContent=on?'Notifikasi nyala ✓':'';}
+async function enablePush(){if(!ACC)return toast('Login dulu ya');
+  if(isIOS&&!isStandalone())return openInstall();
+  if(!pushOK()||!swReg)return toast('Browser ini belum mendukung notifikasi');
+  try{const perm=await Notification.requestPermission();if(perm!=='granted')return toast('Izin notifikasi ditolak. Bisa dinyalakan lagi di pengaturan browser');
+    let sub=await swReg.pushManager.getSubscription();if(!sub)sub=await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(window.VAPID_PUBLIC)});
+    const j=sub.toJSON(),sid=btoa(j.endpoint).replace(/[^A-Za-z0-9]/g,'').slice(-32);
+    await ACC.net.set('push/'+ACC.uid+'/'+sid,{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ts:ACC.net.now()});
+    toast('Notifikasi undangan nyala');pushUI()}catch(e){toast('Gagal menyalakan notifikasi: '+esc(e&&e.message||''))}}
+$('pushBtn').onclick=enablePush;$('pushBtn2').onclick=enablePush;
+async function sendPush(to,room){try{if(!ACC||!ACC.net.auth||!ACC.net.auth.token)return;const tk=await ACC.net.auth.token();if(!tk)return;
+  await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({to,room})})}catch(e){}}
+instUI();
+// ---------- TUTORIAL ----------
+// Tiap game: beberapa langkah singkat dengan contoh kartu. Di langkah terakhir ada tombol "Coba main".
+const TC=s=>'<div class="tcards">'+s.split(' ').map(x=>cardHTML({r:x.slice(0,-1),s:x.slice(-1)})).join('')+'</div>';
+const TL=t=>'<div class="tlab">'+t+'</div>';
+const TR=(l,s)=>'<div class="trow"><small>'+l+'</small>'+TC(s)+'</div>';
+const TUT={
+ bj:['Blackjack','Lawan dealer',[
+  ['Tujuan',TC('K♠ 9♥')+TL('19'),'Kumpulkan kartu sampai nilainya <b>sedekat mungkin ke 21</b>, tapi jangan lewat. Lebih dekat dari dealer = menang.'],
+  ['Nilai kartu',TC('A♠ K♦')+TL('Blackjack!'),'Angka 2–10 sesuai angkanya. <b>J, Q, K = 10</b>. <b>A = 1 atau 11</b>, otomatis dipilih yang menguntungkan. A + kartu bernilai 10 di awal = Blackjack, dibayar 3:2.'],
+  ['Ambil atau Berhenti',TC('10♣ 6♦ 9♠')+TL('25: lewat, kalah'),'<b>Ambil</b> = tambah satu kartu. <b>Berhenti</b> = puas dengan kartumu. Kalau lewat 21 langsung kalah, jadi hati-hati kalau nilaimu sudah 16 ke atas.'],
+  ['Gandakan & Pisah',TC('8♥ 8♠'),'<b>Gandakan</b>: taruhan jadi 2×, kamu dapat tepat 1 kartu lagi. <b>Pisah</b>: dua kartu bernilai sama dipecah jadi dua tangan, masing-masing dengan taruhan sendiri.'],
+  ['Giliran dealer',TC('Q♦ 7♣')+TL('Dealer berhenti di 17'),'Setelah kamu selesai, dealer membuka kartunya dan <b>wajib ambil sampai minimal 17</b>. Menang 3× berturut-turut dapat bonus streak.']]],
+ cp:['Capsa susun','Lawan 3 bot',[
+  ['13 kartu, 3 baris',TR('Depan','Q♠ Q♥ 4♦')+TR('Tengah','9♣ 9♦ 6♠ 6♥ 2♣')+TR('Belakang','K♥ J♥ 8♥ 5♥ 3♥'),'Kamu dapat 13 kartu. Susun jadi 3 baris: <b>depan 3 kartu</b>, <b>tengah 5</b>, <b>belakang 5</b>.'],
+  ['Urutan kekuatan',TL('Belakang ≥ Tengah ≥ Depan'),'Baris belakang harus paling kuat, lalu tengah, lalu depan. Kalau terbalik, susunanmu <b>busuk</b> dan kalah di semua baris.'],
+  ['Kombinasi',TC('7♠ 7♦ 7♣ K♥ K♠')+TL('Full house'),'Dari lemah ke kuat: kartu tinggi, pair, two pair, three of a kind, straight, flush, <b>full house</b>, four of a kind, straight flush.'],
+  ['Hitung poin',TL('Menang 3 baris = sapu bersih ×2'),'Tiap baris dibandingkan dengan baris lawan. Menang satu baris <b>+1 poin</b>, kalah −1. Ada bonus untuk kombinasi besar. Chip = poin × nilai per poin.']]],
+ re:['Reme','Online, adu angka',[
+  ['Putar roda',TL('0 – 36'),'Semua pemain pasang taruhan yang sama, lalu masing-masing <b>memutar roda</b> angka 0 sampai 36.'],
+  ['Hitung reme','<div class="tbig">28 → 2+8 = 10 → 0</div>','Jumlahkan digit angkamu, lalu <b>ambil angka paling belakang</b>. Contoh 17 → 1+7 = 8. Hasilnya angka reme 0–9.'],
+  ['Siapa menang',TL('0 · 19 · 28 = REME'),'<b>REME (0)</b> paling kuat, lalu 9, 8, sampai 1. Reme tertinggi <b>ambil semua pot</b>. Kalau seri, pot dibagi rata.']]],
+ rm:['Remi','Online, 7 kartu',[
+  ['Ambil 1, buang 1',TC('4♥ 9♠ 9♦ J♣ 5♥ 9♣ 6♥'),'Tiap pemain pegang 7 kartu. Saat giliranmu, <b>ambil 1 kartu</b> (dari dek atau kartu buangan teratas), lalu <b>buang 1 kartu</b>.'],
+  ['Seri',TC('4♥ 5♥ 6♥')+TL('3+ berurutan, jenis sama'),'Kartu berurutan dengan jenis sama disebut <b>seri</b>, minimal 3 kartu. A bisa di bawah (A-2-3) atau di atas (Q-K-A).'],
+  ['Kembar',TC('9♠ 9♦ 9♣')+TL('3–4 angka sama'),'Tiga atau empat kartu dengan angka sama disebut <b>kembar</b>. Kartu yang sudah masuk susunan diberi garis emas.'],
+  ['Tutup!',TL('7 kartu tersusun semua'),'Kalau ketujuh kartumu sudah masuk seri/kembar, tekan <b>Tutup</b>. Kamu menang dan dapat taruhan dari tiap lawan.']]],
+ cb:['Capsa banting','Online, habiskan kartu',[
+  ['Tujuan',TL('Habiskan 13 kartu duluan'),'Semua pemain dapat 13 kartu. Yang <b>pertama kehabisan kartu</b> menang.'],
+  ['Urutan kartu',TC('3♦ 9♣ A♥ 2♠')+TL('3 terkecil … 2 terbesar'),'Angka: 3 paling kecil, lalu 4 … K, A, dan <b>2 paling besar</b>. Jenis: ♦ < ♣ < ♥ < ♠.'],
+  ['Lempar & lawan',TC('6♣ 6♥'),'Lempar 1 kartu, pair, triple, atau kombinasi 5 kartu. Pemain berikutnya harus lempar <b>jumlah kartu yang sama tapi lebih kuat</b>, atau <b>Pass</b>.'],
+  ['Mulai & bayar',TC('3♦')+TL('Pegang 3♦ jalan duluan'),'Pemegang kartu terkecil jalan duluan dan kartu itu wajib ikut. Yang kalah bayar taruhan × sisa kartu.']]],
+ pk:['Poker Texas Hold\'em','Online, No-Limit',[
+  ['Kartumu',TR('Tangan','A♠ K♠')+TR('Meja','Q♠ J♠ 10♠ 4♦ 2♣'),'Kamu dapat <b>2 kartu tangan</b>. Lalu 5 kartu meja dibuka bertahap. Pakai <b>5 kartu terbaik</b> dari 7 kartu itu.'],
+  ['Blind',TL('Small blind · Big blind'),'Dua pemain setelah tombol dealer wajib pasang taruhan awal: <b>small blind</b> (½) dan <b>big blind</b>. Tombol dealer berputar tiap ronde.'],
+  ['Aksi',TL('Fold · Check · Call · Raise · All-in'),'<b>Fold</b> menyerah, <b>Check</b> lewat tanpa taruhan, <b>Call</b> samakan taruhan, <b>Raise</b> naikkan. No-Limit: boleh <b>all-in</b> kapan saja.'],
+  ['Showdown',TC('A♠ K♠ Q♠ J♠ 10♠')+TL('Royal flush'),'Setelah kartu meja kelima, pemain yang tersisa membuka kartu. <b>Kombinasi 5 kartu terkuat</b> ambil pot.']]]};
+let tutG='bj',tutI=0;
+$('tutPick').innerHTML=Object.entries(TUT).map(([k,[n,sub]])=>`<button type="button" class="hcard" data-t="${k}"><b>${n}</b><span>${sub}</span></button>`).join('');
+$('tutPick').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tutG=b.dataset.t;tutI=0;homeStep('hTutStep');tutRender()});
+function tutRender(){const [n,,st]=TUT[tutG],s=st[tutI],last=tutI===st.length-1;
+  $('tutNum').textContent=n+' · langkah '+(tutI+1)+' dari '+st.length;$('tutTitle').textContent=s[0];$('tutDemo').innerHTML=s[1];$('tutText').innerHTML=s[2];
+  $('tutDots').innerHTML=st.map((_,i)=>`<i class="${i===tutI?'on':''}"></i>`).join('');
+  $('tutPrev').disabled=tutI===0;$('tutNext').textContent=last?'Coba main':'Lanjut'}
+$('tutPrev').onclick=()=>{if(tutI>0){tutI--;tutRender()}};
+$('tutNext').onclick=()=>{const st=TUT[tutG][2];if(tutI<st.length-1){tutI++;tutRender();return}
+  try{localStorage.setItem('bj-tut-'+tutG,'1')}catch(e){}
+  if(tutG==='bj'||tutG==='cp')return goMode(tutG);
+  goMode('on');const b=document.querySelector('#gamePick [data-g="'+tutG+'"]');if(b)b.click();toast('Buat meja, bot akan menemani latihan')};
+$('tutBack').onclick=()=>homeStep('hTut');
 setMode(modeFromURL());
 render();
 }

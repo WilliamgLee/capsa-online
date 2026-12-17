@@ -155,7 +155,8 @@
         authSubs.forEach(f => f(cur));
       },
       async signIn(name, pw) { await U.signInWithEmailAndPassword(fa, emailOf(name), pw); },
-      signOut: () => U.signOut(fa)
+      signOut: () => U.signOut(fa),
+      token: () => fa.currentUser ? fa.currentUser.getIdToken() : Promise.resolve(null)
     };
     const R = p => D.ref(db, p);
     let off = 0;

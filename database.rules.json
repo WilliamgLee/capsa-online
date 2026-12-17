@@ -108,6 +108,26 @@
               ".validate": false
             }
           }
+        },
+        "qc": {
+          "$uid": {
+            ".validate": "$uid === auth.uid && newData.hasChildren(['i','n','ts']) && newData.child('ts').val() === newData.parent().parent().parent().parent().child('qcl').child(auth.uid).child('ts').val()",
+            "i": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 16"
+            },
+            "ts": {
+              ".validate": "newData.isNumber()"
+            },
+            "pid": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     },
@@ -309,6 +329,42 @@
         ".read": "auth != null",
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.isString() && newData.val().length < 16000 && newData.val().matches(/^data:image\\/(jpeg|webp);base64,[A-Za-z0-9+\\/=]+$/)"
+      }
+    },
+    "qcl": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['ts','p']) && newData.child('ts').isNumber() && newData.child('ts').val() <= now && newData.child('ts').val() >= now - 3000 && ((!data.exists() && newData.child('p').val() === 0) || (data.exists() && newData.child('p').val() === data.child('ts').val() && now - data.child('p').val() >= 5000))",
+        "ts": {},
+        "p": {},
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "push": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('friends').child($uid).child(auth.uid).exists())",
+        "$sid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "$sid.matches(/^[A-Za-z0-9_-]{6,40}$/) && newData.hasChildren(['endpoint','p256dh','auth','ts'])",
+          "endpoint": {
+            ".validate": "newData.isString() && newData.val().beginsWith('https://') && newData.val().length < 700"
+          },
+          "p256dh": {
+            ".validate": "newData.isString() && newData.val().length < 200"
+          },
+          "auth": {
+            ".validate": "newData.isString() && newData.val().length < 100"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     }
   }

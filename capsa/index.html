@@ -7,8 +7,15 @@
 <meta name="description" content="Capsa susun dan blackjack santai, main sendiri atau online bareng teman. Chip virtual.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Limelight&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="/capsa/style.css?v=4">
+<link rel="icon" href="/capsa/icons/icon-192.png">
+<link rel="manifest" href="/capsa/manifest.webmanifest">
+<meta name="theme-color" content="#0b2a1c">
+<link rel="apple-touch-icon" href="/capsa/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BJ Malam">
+<link rel="stylesheet" href="/capsa/style.css?v=5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -60,8 +67,10 @@
     <div class="hpick">
       <button type="button" class="hcard" data-h="off"><b>Offline</b><span>Lawan bot, sendirian</span><small>Chip solo <em id="hOff">1.000</em></small></button>
       <button type="button" class="hcard" data-h="on"><b>Online</b><span>Bareng teman, 6 game</span><small>Chip online <em id="hOn">1.000</em></small></button>
+      <button type="button" class="hcard" data-h="tut"><b>Tutorial</b><span>Belajar main tiap game</span><small>Singkat, langkah demi langkah</small></button>
     </div>
     <p class="note">Chip online dan chip solo terpisah. Peringkat cuma menghitung main online.</p>
+    <button type="button" class="btn ghost hinstall" id="installBtn" hidden>Pasang ke layar utama</button>
   </div>
   <div class="hstep" id="hOffline" hidden>
     <h2>Main offline</h2>
@@ -70,6 +79,20 @@
       <button type="button" class="hcard" data-h="cp"><b>Capsa susun</b><span>Lawan 3 bot</span></button>
     </div>
     <button type="button" class="btn ghost hback" data-h="back">Kembali</button>
+  </div>
+  <div class="hstep" id="hTut" hidden>
+    <h2>Tutorial</h2>
+    <div class="hpick tgrid" id="tutPick"></div>
+    <button type="button" class="btn ghost hback" data-h="back">Kembali</button>
+  </div>
+  <div class="hstep tstep" id="hTutStep" hidden>
+    <p class="tnum" id="tutNum"></p>
+    <h2 id="tutTitle"></h2>
+    <div class="tdemo" id="tutDemo"></div>
+    <p class="ttext" id="tutText"></p>
+    <div class="tdots" id="tutDots"></div>
+    <div class="tnav"><button type="button" class="btn ghost" id="tutPrev">Sebelumnya</button><button type="button" class="btn gold" id="tutNext">Lanjut</button></div>
+    <button type="button" class="btn ghost hback" id="tutBack">Pilih game lain</button>
   </div>
 </main>
 <main class="table" id="bjView">
@@ -148,6 +171,7 @@
     <div class="roombar"><span class="code" id="roomCode"></span><button class="btn ghost" id="copyLink">Salin link</button><button class="btn ghost" id="shareLink">Bagikan</button><button class="btn ghost" id="rulesBtn" data-rules="room">Aturan</button><button class="btn ghost" id="leave">Keluar</button></div>
     <div class="seatlist" id="seatList"></div>
     <div class="emobar" id="emoBar" aria-label="Kirim reaksi"><button data-e="😂">😂</button><button data-e="🔥">🔥</button><button data-e="😭">😭</button><button data-e="👏">👏</button><button data-e="😡">😡</button><button data-e="🤑">🤑</button><button data-e="🙏">🙏</button></div>
+    <div class="qcbar" id="qcBar" aria-label="Chat cepat"><button data-q="0">Ayo cepetan!</button><button data-q="1">Hoki banget!</button><button data-q="2">GG, mantap!</button><button data-q="3">Yah... sial.</button><button data-q="4">Santai dulu, bro.</button><button data-q="5">All in nih!</button><button data-q="6">Hahaha!</button><button data-q="7">Waduh!</button></div>
     <div id="ocp" hidden>
       <div class="bots" id="oBots"></div>
       <div class="mid-row"><div class="deckwrap"><div class="deck" id="oDeck" hidden><div class="card sm back" style="transform:translate(-3px,3px)"></div><div class="card sm back" style="transform:translate(-1.5px,1.5px)"></div><div class="card sm back"></div><small>Dealer</small></div><div id="oMsg" class="omsg"></div><span class="timer" id="oTimer" hidden></span></div></div>
@@ -332,11 +356,16 @@
     <ol class="rank" id="rankList"></ol>
   </section>
   <section data-p="friends">
+    <div class="pushrow"><span id="pushNote">Notifikasi undangan: mati</span><button type="button" class="btn ghost" id="pushBtn">Nyalakan</button></div>
     <p class="note" id="frNote" style="text-align:left;margin:0"></p>
     <form class="joinrow" id="frF"><input id="frIn" maxlength="16" placeholder="username teman" autocapitalize="none" spellcheck="false" aria-label="Username teman" style="text-transform:none;letter-spacing:0"><button class="btn gold" type="submit">Tambah</button></form>
     <p class="note warn" id="frErr" style="text-align:left;margin:0"></p>
     <div class="frl" id="frReq"></div>
     <div class="frl" id="frList"></div>
+  </section>
+  <section data-p="install">
+    <div class="panel" id="instBody"></div>
+    <div class="panel"><h2>Notifikasi undangan</h2><p class="note" style="text-align:left;margin:0 0 8px">Dapat kabar di HP saat teman mengajak main, walau web sedang ditutup.</p><button type="button" class="btn gold" id="pushBtn2">Nyalakan notifikasi</button><p class="note" id="pushNote2" style="text-align:left;margin:8px 0 0"></p></div>
   </section>
   <section data-p="rules"><div class="rules" id="rulesBody"></div></section>
   <section data-p="gift">
@@ -353,6 +382,7 @@
 </aside>
 </div>
 <script src="/capsa/firebase-config.js"></script>
+<script src="/capsa/push-config.js"></script>
 <script src="/capsa/audio.js"></script>
 <script src="/capsa/net.js"></script>
 <script src="/capsa/app.js"></script>
