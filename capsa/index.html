@@ -19,6 +19,7 @@
   <h1>Blackjack Malam</h1>
   <nav class="modes"><button data-m="bj">Blackjack</button><button data-m="cp">Capsa</button><button data-m="on">Online</button></nav>
   <button class="btn ghost" id="sound" style="min-height:40px;padding:0 14px" aria-pressed="true">Suara: nyala</button>
+  <button class="btn ghost" id="ambBtn" style="min-height:40px;padding:0 14px" aria-pressed="false">Musik: mati</button>
   <div class="stat"><span>Chip</span><b id="bank">1.000</b></div>
   <div class="stat" id="streakBox"><span>Streak menang</span><b id="streak">0</b></div>
   <div class="stat lvl"><span id="lvlTxt">Level 1</span><div class="bar"><i id="xpBar"></i></div></div>
@@ -255,6 +256,13 @@
       <p class="note" id="accNote" style="text-align:left;margin:0 0 10px"></p>
       <button class="btn ghost" id="accBtn" style="width:100%"></button>
     </div>
+    <div class="panel">
+      <h2>Avatar</h2>
+      <div class="avgrid" id="avGrid"></div>
+      <h2 style="margin-top:14px">Bingkai</h2>
+      <div class="frgrid" id="frGrid"></div>
+      <p class="note" style="text-align:left;margin:8px 0 0">Avatar baru terbuka tiap naik level, bingkai dari jumlah pencapaian. Teman melihatnya di meja online dan papan peringkat.</p>
+    </div>
     <div class="panel" id="resetBox">
       <h2>Mulai dari awal</h2>
       <button class="btn ghost" id="resetBtn" style="width:100%">Reset semua progres</button>
@@ -274,9 +282,9 @@
       <p class="note" id="dailyNote" style="text-align:left;margin:8px 0 0"></p>
     </div>
   </section>
-  <section data-p="stat"><div class="panel"><div class="rows" id="stats"></div></div></section>
+  <section data-p="stat"><div class="panel"><div class="rows" id="stats"></div></div><div class="panel"><h2>Riwayat ronde</h2><div class="hist" id="hist"></div></div></section>
   <section data-p="rank">
-    <div class="seg" id="rankTab"><button type="button" data-r="wins" class="on">Menang</button><button type="button" data-r="best">Streak</button><button type="button" data-r="chips">Chip</button></div>
+    <div class="seg" id="rankTab"><button type="button" data-r="wins" class="on">Menang</button><button type="button" data-r="best">Streak</button><button type="button" data-r="chips">Chip</button><button type="button" data-r="ww">Minggu ini</button></div>
     <p class="note" id="rankNote" style="text-align:left;margin:0"></p>
     <ol class="rank" id="rankList"></ol>
   </section>

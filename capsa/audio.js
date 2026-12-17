@@ -120,10 +120,55 @@
     } catch (e) {}
   }
 
+  // --- suara noise yang difilter: gesekan kartu, kocok, chip beradu ---
+  let nbuf = null;
+  function noise(d = 0.06, f = 3000, q = 1, vol = 0.15, type = 'bandpass') {
+    if (muted || !ctx || ctx.state !== 'running') return;
+    try {
+      if (!nbuf) { nbuf = ctx.createBuffer(1, RATE * 2, RATE); const a = nbuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+      const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime;
+      s.buffer = nbuf; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      s.connect(fl); fl.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + d + 0.05);
+    } catch (e) {}
+  }
+  const heart = () => { play(58, 0.16, 'sine', 0.6); setTimeout(() => play(52, 0.14, 'sine', 0.45), 190); };
+  // --- ambience kasino: gumam orang (noise low-pass yang naik-turun) + akord lounge pelan ---
+  let ambOn = false, amb = null;
+  try { ambOn = localStorage.getItem('bj-amb') === '1'; } catch (e) {}
+  function startAmb() {
+    if (amb || !ambOn || muted || !ctx || ctx.state !== 'running') return;
+    try {
+      const out = ctx.createGain(); out.gain.value = 0; out.connect(master); out.gain.linearRampToValueAtTime(1, ctx.currentTime + 2);
+      if (!nbuf) noise(0.001, 1000, 1, 0.0001);
+      const mur = ctx.createBufferSource(); mur.buffer = nbuf || ctx.createBuffer(1, RATE, RATE); mur.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 450; lp.Q.value = 0.6;
+      const mg = ctx.createGain(); mg.gain.value = 0.035; const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      lfo.frequency.value = 0.13; lg.gain.value = 0.015; lfo.connect(lg); lg.connect(mg.gain); lfo.start();
+      mur.connect(lp); lp.connect(mg); mg.connect(out); mur.start();
+      const CH = [[261.6, 329.6, 392, 493.9], [220, 261.6, 329.6, 392], [293.7, 349.2, 440, 523.3], [196, 246.9, 293.7, 349.2]];
+      let i = 0;
+      const chord = () => {
+        const t = ctx.currentTime, notes = CH[i++ % CH.length];
+        notes.forEach((f, j) => {
+          const o = ctx.createOscillator(), g = ctx.createGain(); o.type = j ? 'sine' : 'triangle'; o.frequency.value = f / (j ? 1 : 2);
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.012, t + 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.9);
+          o.connect(g); g.connect(out); o.start(t + j * 0.06); o.stop(t + 4.1);
+        });
+      };
+      chord(); const iv = setInterval(chord, 4000);
+      amb = { stop() { clearInterval(iv); try { out.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.6); setTimeout(() => { mur.stop(); lfo.stop(); out.disconnect(); }, 800); } catch (e) {} } };
+    } catch (e) { amb = null; }
+  }
+  function stopAmb() { if (amb) { amb.stop(); amb = null; } }
+  function setAmb(on) { ambOn = !!on; try { localStorage.setItem('bj-amb', ambOn ? '1' : '0'); } catch (e) {} if (ambOn) { unlock(); startAmb(); } else stopAmb(); }
+  subs.push(st => { if (st === 'ok') startAmb(); else if (st === 'muted') stopAmb(); });
+
   window.Snd = {
-    tone: play, speak, unlock, status,
+    tone: play, speak, unlock, status, noise, heart, setAmb,
+    get ambOn() { return ambOn; },
     get muted() { return muted; },
-    setMuted(m) { muted = !!m; try { localStorage.setItem('bj-mute', muted ? '1' : '0'); } catch (e) {} if (!muted) unlock(); emit(); },
+    setMuted(m) { muted = !!m; try { localStorage.setItem('bj-mute', muted ? '1' : '0'); } catch (e) {} if (!muted) { unlock(); startAmb(); } else stopAmb(); emit(); },
     onStatus(f) { subs.push(f); f(status()); }
   };
 })();

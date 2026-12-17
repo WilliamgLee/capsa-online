@@ -32,6 +32,17 @@ capsa/
 - Sesi login disimpan browser, jadi tetap masuk walau web ditutup. Satu browser = satu akun yang sedang login.
 - Rules: `users/<uid>` hanya bisa dibaca/ditulis pemiliknya; semua `rooms` butuh login.
 
+## Efek kasino
+
+- **Chip terbang** (`flyChips`): chip kecil dianimasikan dengan `element.animate()` dari saldo ke meja saat taruhan, ke pot saat taruhan poker naik, dan ke saldo saat menang.
+- **Kartu dibalik 3D** (`flipHTML`): hole card dealer, showdown poker, kartu lawan capsa/remi/banting. Waktu mulai dicatat per kartu, lalu `animation-delay` negatif dipakai supaya render ulang tidak mengulang animasi. River poker dibalik pelan + detak jantung; roda reme berdetak di 1,3 detik terakhir.
+- **BIG WIN**: menang ≥1.000 chip atau ≥10× taruhan → overlay, angka naik, hujan koin, layar bergetar.
+- **Meja hidup**: cahaya lampu bergeser pelan di felt, kursi yang sedang giliran berdenyut.
+- **Suara**: kartu & chip pakai noise yang difilter (lebih mirip kertas/plastik). Tombol **Musik** menyalakan ambience sintetis (gumam ramai + akord lounge) lewat Web Audio.
+- **Riwayat ronde** (20 terakhir) di menu Statistik, **avatar** (terbuka per level) & **bingkai** (dari jumlah pencapaian) di menu Akun, tampil di meja dan papan peringkat.
+- **Musim mingguan**: papan peringkat "Minggu ini" (menang sejak Senin 00:00, `leaderboard/<uid>/ww`).
+- Semua animasi mati otomatis kalau perangkat memakai *reduce motion*.
+
 ## Capsa Banting (Big Two)
 
 - Kode `BANT-XXXX`, 2–4 kursi, 13 kartu per pemain. Urutan 3 < … < A < 2, jenis ♦ < ♣ < ♥ < ♠ (nilai kartu = angka×4 + jenis).

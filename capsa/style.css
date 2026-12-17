@@ -247,3 +247,39 @@ button.pl{border:0;font:inherit;color:inherit;cursor:pointer}button.pl:hover{bac
 .pkr{display:flex;gap:6px;align-items:center}.pkr input[type=range]{flex:1;accent-color:var(--gold)}
 .pkr input[type=number]{width:90px;min-height:44px;border-radius:10px;border:1px solid #ffffff40;background:#0b2a1d;color:#fff;font:16px Outfit,sans-serif;padding:0 8px}
 @media(max-width:400px){.pkboard .slot{width:40px;height:58px}}
+/* ===== efek kasino ===== */
+.table{background:radial-gradient(ellipse 38% 30% at center,#ffffff14,transparent 70%),radial-gradient(ellipse at 50% 30%,#177a50,var(--felt) 45%,var(--felt2));background-size:150% 120%,100% 100%;background-repeat:no-repeat;animation:lamp 11s ease-in-out infinite alternate}
+@keyframes lamp{from{background-position:15% 0%,50% 50%}to{background-position:85% 6%,50% 50%}}
+.oseat.turn,.bot.turn,.hand.on{animation:turnglow 1.4s ease-in-out infinite}
+@keyframes turnglow{50%{box-shadow:0 0 22px #e8b93177,inset 0 0 0 2px var(--gold)}}
+.flychip{position:fixed;left:0;top:0;width:22px;height:22px;border-radius:50%;border:3px dashed #ffffffd0;box-shadow:0 3px 6px #0009,inset 0 0 0 3px #0003;z-index:26;pointer-events:none}
+.card.flip{animation:flip .65s cubic-bezier(.3,.7,.3,1) both}
+.card.flipslow{animation:flipslow 1.5s cubic-bezier(.2,.8,.25,1) both}
+@keyframes flip{0%{transform:perspective(700px) rotateY(180deg) scale(1.05);filter:brightness(.35)}49%{filter:brightness(.35)}50%{filter:none}100%{transform:perspective(700px) rotateY(0)}}
+@keyframes flipslow{0%{transform:perspective(700px) rotateY(180deg) translateY(-6px);filter:brightness(.3)}60%{transform:perspective(700px) rotateY(100deg) translateY(-10px);filter:brightness(.3)}70%{filter:none}100%{transform:perspective(700px) rotateY(0)}}
+.bigwin{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle,#00000055,#000000cc);animation:fadein .25s;cursor:pointer}
+.bwbox{text-align:center;animation:pop .6s}
+.bwt{font:400 clamp(52px,13vw,110px)/1 "DM Serif Display",serif;background:linear-gradient(180deg,#fff7c2,#e8b931 55%,#a8730c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 20px #e8b93188);letter-spacing:.02em}
+.bwn{font:800 clamp(32px,8vw,56px)/1.2 Outfit;color:#fff;text-shadow:0 0 18px #e8b931}
+.bwbox small{color:#ffffffaa}
+.coin{position:fixed;top:-40px;z-index:61;pointer-events:none;animation:coinfall var(--d) cubic-bezier(.4,.1,.8,.9) forwards}
+@keyframes coinfall{to{transform:translateY(112vh) rotate(720deg)}}
+body.shake .wrap{animation:shake .5s}
+@keyframes shake{20%{transform:translate(-6px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+.av{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#00000040;font-size:16px;line-height:1;margin-right:5px;flex:none}
+.pl .av{width:20px;height:20px;font-size:13px;margin-right:2px}
+.fr-bronze{box-shadow:0 0 0 2px #c27a3a}.fr-silver{box-shadow:0 0 0 2px #d6dde3,0 0 8px #d6dde388}.fr-gold{box-shadow:0 0 0 2px var(--gold),0 0 10px #e8b931aa}
+.fr-legend{box-shadow:0 0 0 2px #ff5fd2,0 0 12px #8a5bff;animation:legend 2.4s linear infinite}
+@keyframes legend{50%{box-shadow:0 0 0 2px #5be1ff,0 0 14px #ff5fd2}}
+.avgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.frgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.avgrid button,.frgrid button{aspect-ratio:1;border-radius:12px;background:#ffffff12;font-size:22px;display:grid;place-items:center;position:relative}
+.frgrid button{font-size:11px;font-weight:600;padding:2px;aspect-ratio:auto;min-height:54px}
+.avgrid button.on,.frgrid button.on{background:var(--gold);color:#2a1d00}
+.avgrid button:disabled,.frgrid button:disabled{opacity:.35}
+.avgrid small,.frgrid small{position:absolute;bottom:1px;font-size:9px;font-weight:700}
+.hist{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.hist div{display:grid;grid-template-columns:auto 1fr auto;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff12}
+.hist small{color:var(--mute)}.hist .up{color:#5bd68a;font-weight:800}.hist .dn{color:#ff8f8f;font-weight:800}
+#rankTab{display:grid;grid-template-columns:repeat(4,1fr)}#rankTab button{padding:0 4px}
+.bigwin{background:radial-gradient(circle at 50% 45%,#2a1d00e6,#000000f0 65%)}
+.bwbox{padding:26px 30px;border-radius:24px;background:radial-gradient(circle,#e8b93133,transparent 70%)}

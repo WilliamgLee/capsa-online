@@ -49,6 +49,12 @@
             },
             "bank": {
               ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "av": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "fr": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
             }
           }
         },
@@ -153,6 +159,15 @@
         },
         "$other": {
           ".validate": false
+        },
+        "av": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "wk": {
+          ".validate": "newData.isString() && newData.val().length <= 10"
+        },
+        "ww": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
         }
       }
     },
