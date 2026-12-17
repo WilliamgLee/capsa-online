@@ -443,7 +443,7 @@ $('frGrid').addEventListener('click',e=>{const b=e.target.closest('[data-fr]');i
 let mode='bj';
 const HASH={bj:'blackjack',cp:'capsa',on:'online',home:''};
 function setMode(m){mode=m;$('homeView').hidden=m!=='home';$('homeBtn').hidden=m==='home';document.querySelector('.chipstat').hidden=m==='home';if(m==='home'){homeStep('hMain');$('hOn').textContent=fmt(S.on);$('hOff').textContent=fmt(S.off)}$('bjView').hidden=m!=='bj';$('cpView').hidden=m!=='cp';$('onView').hidden=m!=='on';$('streakBox').hidden=m!=='bj';
-  document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));cpRender();render();if(m==='on'){topUpOn();onEnter()}}
+  document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));cpRender();render();if(m==='on')onEnter()}
 function goMode(m){try{history.replaceState(null,'',location.pathname+(m==='on'?location.search:'')+(HASH[m]?'#'+HASH[m]:''))}catch(x){}setMode(m)}
 $('homeBtn').onclick=()=>goMode('home');
 $('homeView').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=b.dataset.h;sfx.chip&&sfx.chip();
@@ -597,14 +597,18 @@ function mkBot(st){const used=new Set(KEYS(st).map(k=>st.seats[k]&&st.seats[k].k
   return i<0?{k:'b',bi:Math.random()*3|0,name:'Bot '+rid(2)}:{k:'b',bi:i%3,name:names[i]}}
 // kursi yang ditinggal / kosong: bot kalau "Isi bot" nyala, kalau tidak kursi kosong
 const freeSeat=st=>botsOn(st)?mkBot(st):{k:'e'};
+// Chip minimal untuk duduk: kurang dari ini = jadi penonton (tidak bisa main gratis tanpa risiko kalah).
+const minBank=st=>st.game==='bj'?5:Math.max(1,st.stake||10);
+const bankOf=u=>{const p=O.players[u];return p&&typeof p.bank==='number'?p.bank:Infinity};// pemain versi lama tanpa data chip: anggap cukup
 function syncSeats(st,t){
   let d=false;const btw=between(st);
   for(const k of KEYS(st)){const s=st.seats[k];if(!s||s.k!=='h')continue;const p=O.players[s.u];
     if(alive(p)&&!((st.kick||{})[s.u]>t)){if(s.away){delete s.away;delete s.awayAt;d=true}if(p.name&&p.name!==s.name){s.name=p.name;d=true}}
     else{if(!s.away){s.away=1;s.awayAt=t;d=true}
       if(btw&&(t-(s.awayAt||t)>60000||(p&&p.seen===0)||(st.kick||{})[s.u]>t)){st.seats[k]=freeSeat(st);if(st.bets)delete st.bets[k];d=true}}}
+  if(btw)for(const k of KEYS(st)){const s=st.seats[k];if(s&&s.k==='h'&&bankOf(s.u)<minBank(st)){st.seats[k]=freeSeat(st);if(st.bets)delete st.bets[k];d=true}}
   if(btw){const seated=new Set(KEYS(st).map(k=>st.seats[k]&&st.seats[k].k==='h'?st.seats[k].u:null).filter(Boolean));
-    const wait=Object.entries(O.players).filter(([u,p])=>alive(p)&&!seated.has(u)&&!((st.kick||{})[u]>t)).sort((a,b)=>(a[1].joined||0)-(b[1].joined||0));
+    const wait=Object.entries(O.players).filter(([u,p])=>alive(p)&&!seated.has(u)&&!((st.kick||{})[u]>t)&&bankOf(u)>=minBank(st)).sort((a,b)=>(a[1].joined||0)-(b[1].joined||0));
     for(const[u,p]of wait){const k=KEYS(st).find(k=>!st.seats[k]||st.seats[k].k!=='h');if(!k)break;st.seats[k]={k:'h',u,name:p.name||'Pemain'};if(st.bets)delete st.bets[k];d=true}}
   return d}
 
@@ -831,6 +835,7 @@ function avHTML(st,k){const s=st&&st.seats&&st.seats[k];if(!s||s.k==='e')return'
   if(s.k==='b')av=BOTAV[(s.bi||0)%BOTAV.length];else{const p=O.players[s.u]||{};av=avInner(p.av,p.uid);fr=FRS.some(f=>f[0]===p.fr)?p.fr:''}
   return `<span class="av${fr?' fr-'+fr:''}">${av}</span>`}
 function renderRoom(){
+  if(O.st&&O.code){const mb=minBank(O.st),low=S.on<mb;if(low&&!O.lowWarn){O.lowWarn=1;toast('Chip online-mu kurang dari '+fmt(mb)+', jadi kamu menonton dulu. Ambil bonus harian, selesaikan quest, atau minta teman kirim chip')}if(!low)O.lowWarn=0}
   if(!O.code||!O.st)return;const st=O.st,game=st.game,me=myKey();
   $('ocp').hidden=game!=='cp';$('obj').hidden=game!=='bj';$('ore').hidden=game!=='re';$('orm').hidden=game!=='rm';$('ocb').hidden=game!=='cb';$('opk').hidden=game!=='pk';
   const host=O.meta&&O.meta.host;
@@ -1448,8 +1453,7 @@ function applyResult(){
     addXP(10+r.w*15+r.bj*25+Math.round(Math.sqrt(r.tb||0)));save();render();
     roundFx('obMsg',net,r.tb||10,'bj')}}
 // efek akhir ronde online: chip terbang ke/dari saldo, BIG WIN, catat riwayat
-function topUpOn(){if(S.on<100){S.on+=1000;toast('Chip online hampir habis. Isi ulang <b>1.000 chip</b>');save();render()}}
-function roundFx(id,net,unit,g,desc){setTimeout(topUpOn,2500);logHist({bj:'Blackjack online',cp:'Capsa susun online',re:'Reme',rm:'Remi',cb:'Capsa banting',pk:'Poker'}[g]||g,net,desc||'');save();
+function roundFx(id,net,unit,g,desc){logHist({bj:'Blackjack online',cp:'Capsa susun online',re:'Reme',rm:'Remi',cb:'Capsa banting',pk:'Poker'}[g]||g,net,desc||'');save();
   if(net>0){sfx.win();floatAt(id,'+'+fmt(net));flyChips($(id),$('bank'),8);if(isBig(net,unit))setTimeout(()=>bigWin(net),500)}
   else if(net<0){loseParty();flyChips($('bank'),$(id),5)}}
 function floatAt(id,t){const f=document.createElement('div');f.className='float';f.textContent=t;const r=$(id).getBoundingClientRect();f.style.left=(r.left+r.width/2-40)+'px';f.style.top=(r.top-10)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1300)}
