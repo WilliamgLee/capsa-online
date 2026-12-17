@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Limelight&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/capsa/style.css?v=2">
+<link rel="stylesheet" href="/capsa/style.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -25,6 +25,7 @@
   <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
   </defs>
@@ -35,11 +36,13 @@
 <div class="wrap">
 <header>
   <h1>Blackjack Malam</h1>
-  <nav class="modes"><button data-m="bj">Blackjack</button><button data-m="cp">Capsa</button><button data-m="on">Online</button></nav>
-  <div class="stat chipstat"><span>Chip</span><b id="bank">1.000</b></div>
+  <div class="hdrbtns">
+  <button class="btn ghost homebtn" id="homeBtn" hidden><svg aria-hidden="true"><use href="#i-home"/></svg><span id="homeLbl">Menu</span></button>
+  <button class="btn ghost iconbtn" id="fsBtn" aria-label="Layar penuh / landscape" title="Layar penuh"><svg><use href="#i-expand"/></svg></button>
+  </div>
+  <div class="stat chipstat"><span id="bankLbl">Chip</span><b id="bank">1.000</b></div>
   <div class="stat" id="streakBox"><span>Streak menang</span><b id="streak">0</b></div>
   <div class="stat lvl"><span id="lvlTxt">Level 1</span><div class="bar"><i id="xpBar"></i></div></div>
-  <button class="btn ghost iconbtn" id="fsBtn" aria-label="Layar penuh / landscape" title="Layar penuh"><svg><use href="#i-expand"/></svg></button>
 </header>
 <nav class="menu" id="menu" aria-label="Menu">
   <button data-p="akun"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Akun</button>
@@ -51,6 +54,24 @@
   <button data-p="rank"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><span class="lg">Peringkat</span><span class="sm">Top</span></button>
 </nav>
 <div class="grid">
+<main class="table home" id="homeView" hidden>
+  <div class="hstep" id="hMain">
+    <h2>Mau main di mana?</h2>
+    <div class="hpick">
+      <button type="button" class="hcard" data-h="off"><b>Offline</b><span>Lawan bot, sendirian</span><small>Chip solo <em id="hOff">1.000</em></small></button>
+      <button type="button" class="hcard" data-h="on"><b>Online</b><span>Bareng teman, 6 game</span><small>Chip online <em id="hOn">1.000</em></small></button>
+    </div>
+    <p class="note">Chip online dan chip solo terpisah. Peringkat cuma menghitung main online.</p>
+  </div>
+  <div class="hstep" id="hOffline" hidden>
+    <h2>Main offline</h2>
+    <div class="hpick">
+      <button type="button" class="hcard" data-h="bj"><b>Blackjack</b><span>Lawan dealer</span></button>
+      <button type="button" class="hcard" data-h="cp"><b>Capsa susun</b><span>Lawan 3 bot</span></button>
+    </div>
+    <button type="button" class="btn ghost hback" data-h="back">Kembali</button>
+  </div>
+</main>
 <main class="table" id="bjView">
   <button class="helpbtn" data-rules="bj" aria-label="Aturan main blackjack"><svg><use href="#i-help"/></svg></button>
   <div class="zone">
