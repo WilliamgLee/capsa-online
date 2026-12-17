@@ -124,6 +124,9 @@ const SHOP=[['fr','fire','Api',5,5000],['fr','neon','Neon',8,15000],['fr','bolt'
   ['cb','dragon','Naga',7,10000],['cb','neon','Neon',11,25000],['cb','galaxy','Galaksi',16,75000],['cb','royal','Kerajaan',22,200000],
   ['fx','spark','Kilau',4,5000],['fx','fire','Api',9,20000],['fx','ice','Es',13,40000],['fx','bolt','Petir',17,80000],['fx','confetti','Konfeti',20,150000]];
 // bingkai pencapaian chip online (tidak dijual) + bingkai Supporter (dipasang manual oleh developer lewat supporters/<uid>)
+// 30 bingkai bentuk (frames.js). Level & harga naik bertahap: Lv 2 · 3.000 chip sampai Lv 25 · ±290.000 chip.
+const SVGFR=window.SVGFR||{};
+Object.keys(SVGFR).forEach((k,i)=>SHOP.push(['fr',k,SVGFR[k].n,2+Math.floor(i*0.8),Math.round(3000*Math.pow(1.17,i)/500)*500,'bt']));
 const MS=[['jutawan','Jutawan',1e6],['sultan','Sultan',1e8],['miliarder','Miliarder',1e9]];
 const DON_URL='';// isi link donasi di sini nanti (mis. Saweria/Trakteer)
 const FXE={spark:'✨',fire:'🔥',ice:'❄️',bolt:'⚡',confetti:'🎉'};
@@ -135,6 +138,10 @@ function frOK(f){if(!f)return true;if(f==='sup')return !!(ACC&&SUP[ACC.uid]);if(
 let FRALL_=null;const FRALL={has:f=>(FRALL_=FRALL_||new Set([...FRS.map(f=>f[0]),...SHOP.filter(x=>x[0]==='fr').map(x=>x[1]),...MS.map(m=>m[0]),'sup'])).has(f)};
 const myCb=()=>{const c=CBK.find(x=>x[0]===S.cbk&&cbOK(x));return c?c[0]:''},myFx=()=>S.fx&&own('fx',S.fx)?S.fx:'',myFr=()=>frOK(S.fr)?S.fr||'':'';
 let shopTab='fr',shopAsk='';
+// Avatar dengan bingkai: bingkai bentuk (SVG) membungkus avatar lewat clipPath; bingkai lama pakai kelas CSS fr-*.
+function avSpan(fr,inner,cls){const d=fr&&SVGFR[fr];cls=cls?' '+cls:'';
+  if(!d)return `<span class="av${fr?' fr-'+fr:''}${cls}">${inner}</span>`;const [x,y,w,h]=d.ab;
+  return `<span class="av svgfr${cls}"><svg viewBox="0 0 200 200" aria-hidden="true"><defs>${d.defs}<clipPath id="cl-${fr}">${d.clip}</clipPath></defs>${d.deco}<foreignObject x="0" y="0" width="200" height="200" clip-path="url(#cl-${fr})"><div xmlns="http://www.w3.org/1999/xhtml" class="svgav" style="left:${x/2}%;top:${y/2}%;width:${w/2}%;height:${h/2}%;font-size:${Math.round(Math.min(w,h)*.62)}px">${inner}</div></foreignObject></svg></span>`}
 function renderShop(){if(!$('shopGrid'))return;$('shopBank').textContent=fmt(S.on);$('shopLvl').textContent=S.level;
   document.querySelectorAll('#shopTabs [data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===shopTab));
   $('shopNote').textContent=ACC?'Beli pakai chip online. Tiap item butuh level tertentu. Semua cuma tampilan, tidak bikin menang lebih sering.':'Login dulu supaya bisa belanja pakai chip online.';
@@ -143,8 +150,8 @@ function renderShop(){if(!$('shopGrid'))return;$('shopBank').textContent=fmt(S.o
     $('shopGrid').innerHTML=MS.map(([k,n,need])=>{const ok=msOK(k);return `<div class="sitem${ok?' owned':''}"><span class="sprev"><span class="av big fr-${k}">${av}</span></span><b>${n}</b><small>${ok?'Terbuka':'Puncak chip online '+fmt(need)}</small>${ok?`<button type="button" class="btn ghost" data-use="fr:${k}">${S.fr===k?'Dipakai':'Pakai'}</button>`:`<div class="sbar"><i style="width:${Math.min(100,(S.oPeak||0)/need*100)}%"></i></div>`}</div>`}).join('')
       +`<div class="sitem${frOK('sup')?' owned':''}"><span class="sprev"><span class="av big fr-sup">${av}</span></span><b>Supporter ❤️</b><small>${frOK('sup')?'Terima kasih sudah mendukung!':'Untuk donatur sukarela'}</small>${frOK('sup')?`<button type="button" class="btn ghost" data-use="fr:sup">${S.fr==='sup'?'Dipakai':'Pakai'}</button>`:'<button type="button" class="btn ghost" data-sup="1">Dukung</button>'}</div>`;
     return}
-  $('shopGrid').innerHTML=SHOP.filter(x=>x[0]===shopTab).map(([t,k,n,lv,p])=>{const id=t+':'+k,has=own(t,k),cur=t==='fr'?S.fr===k:t==='tbl'?S.tbl===k:t==='cb'?S.cbk===k:S.fx===k;
-    const prev=t==='fr'?`<span class="av big fr-${k}">${av}</span>`:t==='tbl'?`<span class="sw big tbl-${k}"></span>`:t==='cb'?`<span class="cbprev cb-${k}"><span class="card back"></span></span>`:`<span class="fxprev">${FXE[k]}</span>`;
+  $('shopGrid').innerHTML=SHOP.filter(x=>shopTab==='bt'?x[5]==='bt':x[0]===shopTab&&!x[5]).map(([t,k,n,lv,p])=>{const id=t+':'+k,has=own(t,k),cur=t==='fr'?S.fr===k:t==='tbl'?S.tbl===k:t==='cb'?S.cbk===k:S.fx===k;
+    const prev=t==='fr'?avSpan(k,av,'big'):t==='tbl'?`<span class="sw big tbl-${k}"></span>`:t==='cb'?`<span class="cbprev cb-${k}"><span class="card back"></span></span>`:`<span class="fxprev">${FXE[k]}</span>`;
     let btn;if(has)btn=`<button type="button" class="btn ${cur?'gold':'ghost'}" data-use="${id}">${cur?(t==='fx'?'Lepas':'Dipakai'):'Pakai'}</button>`;
     else if(S.level<lv)btn=`<button type="button" class="btn ghost" disabled>Level ${lv}</button>`;
     else btn=`<button type="button" class="btn ${shopAsk===id?'gold':'ghost'}" data-buy="${id}" ${!ACC||S.on<p?'disabled':''}>${shopAsk===id?'Yakin? '+fmt(p):fmt(p)+' chip'}</button>`;
@@ -237,7 +244,7 @@ function render(){
   $('cbGrid').innerHTML=CBK.filter(x=>!isShop('cb',x[0])||own('cb',x[0])).map(([k,n,l])=>`<button type="button" data-cbk="${k}" class="${(S.cbk||'red')===k?'on':''}" ${S.level<l?'disabled':''}><span class="cbprev cb-${k}"><span class="card back"></span></span>${S.level<l?'Lv'+l:n}</button>`).join('');
   renderBlk();const myPic=ACC?picOf(ACC.uid):null;$('picDel').hidden=!okPic(myPic);
   $('avGrid').innerHTML=`<button data-av="pic" class="${S.av==='pic'?'on':''}" aria-label="${okPic(myPic)?'Pakai foto':'Upload foto'}">${okPic(myPic)?`<span class="av big"><img src="${myPic}" alt=""></span>`:'<b class="plus">+</b><small>Foto</small>'}</button>`+AVS.map(([a,l])=>`<button data-av="${a}" class="${(S.av||'🙂')===a?'on':''}" ${S.level<l?'disabled':''} aria-label="Avatar ${a}${S.level<l?', terbuka level '+l:''}">${S.level<l?`<svg class="lock"><use href="#i-lock"/></svg><small>Lv${l}</small>`:a}</button>`).join('');
-  $('frGrid').innerHTML=[...FRS.map(f=>[f[0],f[1],f[2]]),...SHOP.filter(x=>x[0]==='fr'&&own('fr',x[1])).map(x=>[x[1],x[2],0]),...MS.filter(m=>msOK(m[0])).map(m=>[m[0],m[1],0]),...(frOK('sup')?[['sup','Supporter',0]]:[])].map(([f,nm,n])=>`<button data-fr="${f}" class="${(S.fr||'')===f?'on':''}" ${nAch<n?'disabled':''}><span class="av${f?' fr-'+f:''}">${avInner(S.av||'🙂',ACC&&ACC.uid)}</span>${nAch<n?n+' capaian':nm}</button>`).join('');renderShop();
+  $('frGrid').innerHTML=[...FRS.map(f=>[f[0],f[1],f[2]]),...SHOP.filter(x=>x[0]==='fr'&&own('fr',x[1])).map(x=>[x[1],x[2],0]),...MS.filter(m=>msOK(m[0])).map(m=>[m[0],m[1],0]),...(frOK('sup')?[['sup','Supporter',0]]:[])].map(([f,nm,n])=>`<button data-fr="${f}" class="${(S.fr||'')===f?'on':''}" ${nAch<n?'disabled':''}>${avSpan(f,avInner(S.av||'🙂',ACC&&ACC.uid))}${nAch<n?n+' capaian':nm}</button>`).join('');renderShop();
   $('hist').innerHTML=(S.hist||[]).slice().reverse().map(h=>{const d=new Date(h.t);return `<div><small>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</small><span>${esc(h.g)}${h.d?` <small>${esc(h.d)}</small>`:''}</span><b class="${h.n>0?'up':h.n<0?'dn':''}">${h.n>0?'+':''}${fmt(h.n)}</b></div>`}).join('')||'<small>Belum ada ronde. Main dulu!</small>';
   $('dailyNote').textContent=`Beruntun ${S.dayStreak} hari. Datang tiap hari, bonusnya naik.`;
   const wr=S.hands?Math.round(S.wins/S.hands*100):0;
@@ -1017,8 +1024,8 @@ function watchGifts(net,uid){if(giftOff){try{giftOff()}catch(e){}giftOff=null}if
 const sName=s=>s?(s.k==='b'?s.name:s.name):'—';
 // avatar + bingkai di samping nama kursi (bot punya avatar tetap)
 function avHTML(st,k){const s=st&&st.seats&&st.seats[k];if(!s||s.k==='e')return'';let av,fr='';
-  if(s.k==='b')av=BOTAV[(s.bi||0)%BOTAV.length];else{const p=O.players[s.u]||{};av=avInner(p.av,p.uid);fr=FRALL.has(p.fr)?p.fr:'';if(p.uid&&SUP[p.uid])return `<span class="av${fr?' fr-'+fr:''}">${av}</span><i class="supb" title="Supporter">❤️</i>`}
-  return `<span class="av${fr?' fr-'+fr:''}">${av}</span>`}
+  if(s.k==='b')av=BOTAV[(s.bi||0)%BOTAV.length];else{const p=O.players[s.u]||{};av=avInner(p.av,p.uid);fr=FRALL.has(p.fr)?p.fr:'';if(p.uid&&SUP[p.uid])return avSpan(fr,av)+'<i class="supb" title="Supporter">❤️</i>'}
+  return avSpan(fr,av)}
 function renderRoom(){
   if(O.st&&O.code){const mb=minBank(O.st),low=S.on<mb;if(low&&!O.lowWarn){O.lowWarn=1;toast('Chip online-mu kurang dari '+fmt(mb)+', jadi kamu menonton dulu. Ambil bonus harian, selesaikan quest, atau minta teman kirim chip')}if(!low)O.lowWarn=0}
   if(!O.code||!O.st)return;const st=O.st,game=st.game,me=myKey();$('roomCode').classList.toggle('pub',!!st.pub);
