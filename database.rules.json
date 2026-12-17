@@ -432,6 +432,33 @@
           }
         }
       }
+    },
+    "lobby": {
+      ".read": "auth != null",
+      "$game": {
+        ".validate": "$game === 'cp' || $game === 'bj' || $game === 're' || $game === 'rm' || $game === 'cb' || $game === 'pk'",
+        "$code": {
+          ".write": "auth != null && $code.matches(/^(CAPSA|BJACK|REME|REMI|BANT|POKR)-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]$/) && (!data.exists() || data.child('u').val() === auth.uid || data.child('ts').val() < now - 60000)",
+          ".validate": "newData.hasChildren(['n','cap','ts','u']) && newData.child('u').val() === auth.uid && newData.child('ts').isNumber() && newData.child('ts').val() <= now + 60000 && newData.child('ts').val() >= now - 60000 && root.child('rooms').child($code).child('meta/game').val() === $game",
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8"
+          },
+          "cap": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 8"
+          },
+          "ph": {
+            ".validate": "newData.isString() && newData.val().length <= 10"
+          },
+          "stake": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+          },
+          "ts": {},
+          "u": {},
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

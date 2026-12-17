@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BJ Malam">
-<link rel="stylesheet" href="/capsa/style.css?v=12">
+<link rel="stylesheet" href="/capsa/style.css?v=13">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -166,7 +166,9 @@
     <div class="lobby" id="lobbyMain" hidden>
     <p class="note" style="margin:0;font-size:15px">Masuk sebagai <b id="accName" style="color:var(--gold)"></b> · <button type="button" class="linkbtn" id="logoutBtn">Keluar akun</button></p>
     <div class="seg" id="gamePick"><button data-g="cp" class="on">Capsa susun</button><button data-g="bj">Blackjack</button><button data-g="re">Reme</button><button data-g="rm">Remi</button><button data-g="cb">Capsa banting</button><button data-g="pk">Poker</button></div>
-    <button class="btn gold" id="mkRoom">Buat meja</button>
+    <button class="btn gold" id="quickPlay">⚡ Main cepat</button>
+    <p class="note" style="margin:-4px 0 0">Otomatis cari meja publik yang sedang main game ini. Kalau belum ada, kamu dibuatkan meja dan pemain lain akan masuk sendiri.</p>
+    <button class="btn" id="mkRoom">Buat meja privat</button>
     <div class="or">atau gabung pakai kode</div>
     <form class="joinrow" id="joinF"><input id="joinCode" maxlength="10" placeholder="CAPSA-7K2Q" aria-label="Kode ruangan" autocomplete="off"><button class="btn" type="submit">Gabung</button></form>
     <p class="note warn" id="lobbyErr" style="margin:0"></p>

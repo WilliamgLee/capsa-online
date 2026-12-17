@@ -595,16 +595,43 @@ async function onEnter(){
   const q=new URLSearchParams(location.search).get('room');
   if(q){$('joinCode').value=q.toUpperCase();if(ACC)joinRoom(q);else{O.auto=false;$('authHint').textContent='Masuk atau daftar akun dulu, nanti langsung masuk ke meja '+q.toUpperCase()+'.'}}
 }
-$('mkRoom').onclick=async()=>{
+$('mkRoom').onclick=()=>createRoom(false);
+async function createRoom(pub){
   const nick=nickOK();if(!nick)return;lobbyErr('');const net=await getNet();
   const pre={cp:'CAPSA-',bj:'BJACK-',re:'REME-',rm:'REMI-',cb:'BANT-',pk:'POKR-'}[pickG];let code=null;
   try{for(let i=0;i<6&&!code;i++){const c=pre+rid(4);if(!await net.get('rooms/'+c+'/meta'))code=c}}catch(e){return lobbyErr('Gagal terhubung ke server: '+e.message)}
   if(!code)return lobbyErr('Gagal membuat kode, coba lagi.');
   const t=net.now(),seats={s0:{k:'h',u:myId,name:nick}};
   [1,2,3].forEach(i=>seats['s'+i]={k:'b',bi:i-1,name:BOTN[i-1]});
-  try{await net.set('rooms/'+code,{meta:{game:pickG,host:myId,created:t,expires:t+12*3600e3},state:{game:pickG,phase:'idle',round:0,stake:10,seats}})}
+  try{await net.set('rooms/'+code,{meta:{game:pickG,host:myId,created:t,expires:t+12*3600e3},state:{game:pickG,phase:'idle',round:0,stake:10,seats,...(pub?{pub:true}:{})}})}
   catch(e){return lobbyErr('Gagal membuat meja: '+e.message)}
-  enterRoom(code,nick)};
+  await enterRoom(code,nick);if(pub){O.lobbyAt=0;lobbySync(true)}}
+
+// ---------- MAIN CEPAT (matchmaking) ----------
+// Tanpa server: meja publik mendaftarkan diri di lobby/<game>/<kode> (diperbarui host tiap 15 dtk).
+// Pemain yang menekan Main cepat membaca daftar itu dan masuk ke meja paling ramai yang masih ada kursi.
+// Data yang tidak diperbarui > 45 dtk dianggap mati dan diabaikan.
+const LOBBY_FRESH=45000;
+function lobbyInfo(st){const ks=KEYS(st),hum=ks.filter(k=>st.seats[k]&&st.seats[k].k==='h'&&!st.seats[k].away).length;
+  const wait=Object.entries(O.players||{}).filter(([u,p])=>alive(p)&&!ks.some(k=>st.seats[k]&&st.seats[k].u===u)).length;
+  return {n:Math.min(hum+wait,ks.length),cap:ks.length,ph:String(st.phase||'').slice(0,10),stake:st.stake||10}}
+function lobbySync(force){if(!O.isHost||!O.st||!O.st.pub||!ACC||!O.net)return;const t=now(),inf=lobbyInfo(O.st),sig=inf.n+'/'+inf.cap+'/'+inf.stake;
+  if(!force&&t-(O.lobbyAt||0)<15000&&sig===O.lobbySig)return;O.lobbyAt=t;O.lobbySig=sig;
+  O.net.set('lobby/'+O.st.game+'/'+O.code,{...inf,ts:t,u:ACC.uid}).catch(()=>{})}
+async function quickPlay(){const nick=nickOK();if(!nick)return;lobbyErr('');const btn=$('quickPlay');btn.disabled=true;btn.textContent='Mencari meja…';
+  try{const net=await getNet();
+    const find=async()=>{const list=await net.get('lobby/'+pickG).catch(()=>null)||{},t=net.now(),minC=pickG==='bj'?5:0;
+      const c=Object.entries(list).filter(([code,x])=>x&&t-x.ts<LOBBY_FRESH&&x.n>=1&&x.n<x.cap&&S.on>=Math.max(minC,pickG==='bj'?5:(x.stake||10)))
+        .sort((a,b)=>b[1].n-a[1].n||b[1].ts-a[1].ts);
+      for(const[code]of c){const meta=await net.get('rooms/'+code+'/meta').catch(()=>null);if(meta&&meta.expires>t&&meta.game===pickG)return code}
+      return null};
+    let code=await find();
+    if(!code){await new Promise(r=>setTimeout(r,400+Math.random()*1200));code=await find()}// cegah 2 orang bikin meja bersamaan
+    if(code){toast('Ketemu meja <b>'+esc(code)+'</b>, bergabung…');await enterRoom(code,nick)}
+    else{toast('Belum ada meja publik. Kamu dibuatkan meja, <b>pemain lain akan masuk otomatis</b> (bot dulu sementara).');await createRoom(true)}}
+  catch(e){lobbyErr('Gagal mencari meja: '+e.message)}
+  btn.disabled=false;btn.textContent='⚡ Main cepat'}
+$('quickPlay').onclick=quickPlay;
 $('joinF').addEventListener('submit',e=>{e.preventDefault();joinRoom($('joinCode').value)});
 async function joinRoom(raw){
   const nick=nickOK();if(!nick)return;lobbyErr('');
@@ -642,6 +669,7 @@ async function enterRoom(code,nick){
 }
 async function leaveRoom(){
   if(!O.code)return;const net=O.net,me=O.rp+'/players/'+myId;
+  if(O.isHost&&O.st&&O.st.pub&&ACC){const others=Object.entries(O.players||{}).some(([u,p])=>u!==myId&&alive(p));if(!others)net.set('lobby/'+O.st.game+'/'+O.code,null).catch(()=>{})}
   O.unsub.forEach(f=>{try{typeof f==='function'&&f()}catch(e){}});O.unsub=[];clearInterval(O.timer);clearInterval(O.hb);
   net.cancelDisconnect();await net.update(me,{online:false,seen:0}).catch(()=>{});
   O.code=null;O.st=null;O.meta=null;O.isHost=false;setLast(null);
@@ -656,7 +684,7 @@ $('shareLink').onclick=async()=>{const u=roomLink();if(navigator.share){try{awai
 
 // ---------- siklus ----------
 function changed(){elect();hostStep();renderRoom()}
-function tick(){if(!O.code)return;presence();elect();hostStep();onlineTimers();cpAutoSubmit();
+function tick(){if(!O.code)return;presence();elect();hostStep();onlineTimers();cpAutoSubmit();lobbySync();
   const m=O.meta;if(O.isHost&&m&&m.expires-now()<6*3600e3&&!O.ext){O.ext=1;O.net.set(O.rp+'/meta/expires',now()+12*3600e3).finally(()=>O.ext=0)}}
 function presence(){if(!O.plLoaded)return;
   for(const[u,p]of Object.entries(O.players)){const a=alive(p),was=O.pres[u];
@@ -981,7 +1009,7 @@ function avHTML(st,k){const s=st&&st.seats&&st.seats[k];if(!s||s.k==='e')return'
   return `<span class="av${fr?' fr-'+fr:''}">${av}</span>`}
 function renderRoom(){
   if(O.st&&O.code){const mb=minBank(O.st),low=S.on<mb;if(low&&!O.lowWarn){O.lowWarn=1;toast('Chip online-mu kurang dari '+fmt(mb)+', jadi kamu menonton dulu. Ambil bonus harian, selesaikan quest, atau minta teman kirim chip')}if(!low)O.lowWarn=0}
-  if(!O.code||!O.st)return;const st=O.st,game=st.game,me=myKey();
+  if(!O.code||!O.st)return;const st=O.st,game=st.game,me=myKey();$('roomCode').classList.toggle('pub',!!st.pub);
   $('ocp').hidden=game!=='cp';$('obj').hidden=game!=='bj';$('ore').hidden=game!=='re';$('orm').hidden=game!=='rm';$('ocb').hidden=game!=='cb';$('opk').hidden=game!=='pk';
   const host=O.meta&&O.meta.host;
   const seatHTML=KEYS(st).map(k=>{const s=st.seats&&st.seats[k];if(!s)return'';if(s.k==='e')return'';const isMe=s.k==='h'&&s.u===myId;
