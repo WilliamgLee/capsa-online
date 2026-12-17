@@ -639,3 +639,6 @@ input,textarea{-webkit-user-select:text;user-select:text}
 a.btn{text-decoration:none;display:inline-flex;justify-content:center;align-items:center}
 .suphero{display:flex;gap:14px;align-items:center;margin-bottom:12px}.suphero .av{flex:none}
 .suplist{margin:0 0 14px;padding-left:20px;line-height:1.5;color:#d8e8dd}.suplist li{margin-bottom:6px}
+.bkrow{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 12px;border:1px solid #ffffff30;border-radius:12px;font-weight:700}
+.bkrow select{min-height:36px;border-radius:9px;border:none;background:#ffffff14;color:#fff;font:700 14px Manrope,sans-serif;padding:0 8px}
+.bkrow select option{color:#111}
