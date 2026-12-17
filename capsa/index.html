@@ -198,7 +198,7 @@
     </div>
     <div id="obj" hidden>
       <div class="ptable half online">
-      <div class="zone pdealer" style="min-height:0"><div class="label">Dealer <b id="obDVal"></b></div><div class="cards" id="obDealer"></div></div>
+      <div class="zone pdealer" style="min-height:0"><div class="label"><span id="obDName">Dealer</span> <b id="obDVal"></b></div><div class="cards" id="obDealer"></div></div>
       <div class="pcenter pmsg"><div id="obMsg" class="omsg"></div><span class="timer" id="obTimer" hidden></span></div>
       <div class="obseats ring" data-ring="arc" id="obSeats"></div>
       </div>
@@ -217,6 +217,7 @@
       <div class="hostrow" id="obCfg" hidden>
         <div class="stepper" id="obN" aria-label="Jumlah kursi"><span>Kursi</span><button class="btn ghost" data-d="-1" aria-label="Kurangi kursi">−</button><b id="obNv">4</b><button class="btn ghost" data-d="1" aria-label="Tambah kursi">+</button></div>
         <button class="btn ghost" id="obBots" aria-pressed="true">Isi bot: nyala</button>
+        <button class="btn ghost" id="obBk" aria-pressed="false">Dealer: komputer</button>
       </div>
       <div class="hostrow"><button class="btn gold" id="obStart">Mulai ronde</button></div>
       <p class="note" id="obInfo" style="margin:6px 0 0"></p>

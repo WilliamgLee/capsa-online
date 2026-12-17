@@ -704,8 +704,23 @@ function cpAct(st,u,a){
 const addC=(s,c)=>s?s+','+c:c;
 function bjDraw(st){let a=st.shoe?st.shoe.split(','):[];if(a.length<60){a=[];for(let d=0;d<6;d++)for(const s of SUITS)for(const r of RANKS)a.push(r+SL[s]);shuffle(a)}const c=a.pop();st.shoe=a.join(',');return c}
 const order=st=>(st.order||'').split(',').filter(Boolean);
+// ---- Mode bandar (cfg.bk): dealer tetap main sesuai aturan, tapi chip menang/kalah pemain dibayar dari/ke saldo seorang pemain.
+// Bandar pindah ke pemain berikutnya tiap BK_ROUNDS ronde. Butuh minimal BK_MIN chip online untuk jadi bandar.
+const BK_ROUNDS=5,BK_MIN=500;
+const bkOn=st=>!!(st&&st.cfg&&st.cfg.bk);
+const bkBank=(st,k)=>{const s=st.seats&&st.seats[k];return s&&s.k==='h'?Math.max(0,Math.floor((O.players[s.u]||{}).bank||0)):0};
+// batas taruhan per pemain supaya bandar sanggup bayar (sisa risiko double/split ditangani pembayaran proporsional)
+function bkCap(st){if(!bkOn(st)||!st.bk)return Infinity;const n=KEYS(st).filter(k=>k!==st.bk&&st.seats[k]&&st.seats[k].k!=='e').length||1;return Math.max(5,Math.floor(bkBank(st,st.bk)/(3*n)))}
+function bkPick(st){
+  const ok=k=>{const s=st.seats[k];return s&&s.k==='h'&&!s.away&&bkBank(st,k)>=BK_MIN};
+  if(st.bk&&ok(st.bk)&&(st.bkLeft||0)>0)return;
+  const ks=KEYS(st),start=st.bk?ks.indexOf(st.bk):-1;st.bk=null;st.bkLeft=0;
+  for(let i=1;i<=ks.length;i++){const k=ks[(start+i+ks.length)%ks.length];if(ok(k)){st.bk=k;st.bkLeft=BK_ROUNDS;return}}}
 function bjStartBet(st,t){st.round=(st.round||0)+1;st.phase='bet';st.bets={};st.hands=null;st.dealer='';st.res=null;st.turn=null;st.order='';st.deadline=t+BET_MS;st.note=null;
-  KEYS(st).forEach(k=>{const s=st.seats[k];if(s&&s.k==='b')st.bets[k]=[25,50,100][Math.random()*3|0]})}
+  if(bkOn(st))bkPick(st);else{st.bk=null;st.bkLeft=0}
+  if(bkOn(st)&&!st.bk)st.note=`Belum ada yang bisa jadi bandar (butuh ${fmt(BK_MIN)} chip). Dealer komputer dulu.`;
+  const cap=bkCap(st);
+  KEYS(st).forEach(k=>{const s=st.seats[k];if(s&&s.k==='b')st.bets[k]=Math.min(cap,[25,50,100][Math.random()*3|0])})}
 function bjStart(){if(!O.isHost||!O.st)return;const st=clone(O.st);if(!(st.phase==='idle'||st.phase==='done'))return;const t=now();syncSeats(st,t);bjStartBet(st,t);commit(st)}
 const dealAnimMs=n=>((n+1)*2*180)+400;
 function bjDeal(st,t){
@@ -733,7 +748,7 @@ function bjMove(st,mv,t){
     if(cs[0].r==='A'){H.dn=1;N.dn=1;bjNext(st,t+350)}else if(val(decL(H.c)).t===21)bjAdvance(st,t+350);else{st.turnAt=t;st.deadline=t+TURN_MS}}}
 function bjAct(st,u,a,t){
   const k=seatOf(st,u);if(!k||a.r!==st.round)return;
-  if(a.t==='bet'){if(st.phase!=='bet')return;const v=Math.floor(+a.v);if(!(v>0&&v<=1e9))return;st.bets=st.bets||{};st.bets[k]=v;return}
+  if(a.t==='bet'){if(st.phase!=='bet'||k===st.bk)return;const v=Math.min(bkCap(st),Math.floor(+a.v));if(!(v>0&&v<=1e9))return;st.bets=st.bets||{};st.bets[k]=v;return}
   if(st.phase!=='play'||!st.turn||st.turn.k!==k||t<st.turnAt-50)return;bjMove(st,a.t,t)}
 function bjBot(st,t,human){
   const T=st.turn,H=st.hands[T.k][T.h],cs=decL(H.c),v=val(cs),up=cv(decL(st.dealer)[0]);
@@ -743,7 +758,7 @@ function bjBot(st,t,human){
   bjMove(st,mv,t)}
 function bjTick(st,t){
   let d=false;
-  if(st.phase==='bet'){const hum=KEYS(st).filter(k=>{const s=st.seats[k];return s&&s.k==='h'&&!s.away});
+  if(st.phase==='bet'){const hum=KEYS(st).filter(k=>{const s=st.seats[k];return k!==st.bk&&s&&s.k==='h'&&!s.away});
     const all=hum.length&&hum.every(k=>st.bets&&st.bets[k]>0);
     if(all||t>=st.deadline){if(hum.some(k=>st.bets&&st.bets[k]>0))bjDeal(st,t);else{st.phase='idle';st.bets=null;st.note='Tidak ada yang bertaruh. Host bisa mulai ronde lagi.'}d=true}}
   else if(st.phase==='play'&&st.turn){const s=st.seats[st.turn.k];
@@ -762,6 +777,12 @@ function bjSettle(st,t){
       else if(dv>21||pv>dv){pay=H.b*2;r='win:Menang'}else if(pv===dv){pay=H.b;r='push:Seri'}else r='lose:Kalah';
       H.r=r;H.dn=1;net+=pay-H.b;if(r[0]==='w'){w++;if(H.d)dw=1;if(H.sp)sw=1;if(cs.length>=5)five=1}else if(r[0]==='l')l++;else p++}
     st.res[k]={net,w,l,p,bj,dw,sw,five,tb}}
+  if(st.bk&&st.seats[st.bk]){// bandar: yang kalah bayar ke bandar, yang menang dibayar bandar.
+    // Kalau saldo bandar tidak cukup, kemenangan dibayar proporsional dari saldo bandar + chip yang masuk dari pemain kalah.
+    const ks=order(st).filter(k=>st.res[k]),L=ks.reduce((a,k)=>a+Math.max(0,-st.res[k].net),0),W=ks.reduce((a,k)=>a+Math.max(0,st.res[k].net),0),bank=bkBank(st,st.bk);
+    const f=W>0?Math.min(1,(bank+L)/W):1;let paid=0;
+    ks.forEach(k=>{const r=st.res[k];if(r.net>0&&f<1){r.net=Math.floor(r.net*f);r.cut=1}if(r.net>0)paid+=r.net});
+    st.res[st.bk]={net:L-paid,bandar:1,w:0,l:0,p:0,tb:0,cut:f<1?1:0};st.bkLeft=Math.max(0,(st.bkLeft||1)-1)}
   st.phase='done';st.doneAt=t;st.turn=null;O.react=true}
 
 // -- bot ngobrol (hanya host yang mengirim, supaya tidak dobel) --
@@ -1045,12 +1066,14 @@ function renderOBJ(){
       return h}).join('')};
   const dc=decL(st.dealer),hide=ph==='play'||ph==='bet';
   $('obDealer').innerHTML=cardsHTML('d',dc,hide?1:null,nA);
+  {const bs=st.bk&&st.seats[st.bk];$('obDName').textContent=bs?'Dealer · bandar '+(st.bk===me?'kamu':bs.name):'Dealer';}
   $('obDVal').textContent=dc.length?(hide?cv(dc[0]):val(dc).t):'';
   $('obSeats').innerHTML=KEYS(st).map(k=>{const s=st.seats[k];if(!s)return'';if(s.k==='e')return'<div class="oseat empty"><small>Kursi kosong</small></div>';const isMe=k===me,hs=st.hands&&st.hands[k]?arr(st.hands[k]):[],si=ord.indexOf(k);
     const turn=ph==='play'&&st.turn&&st.turn.k===k;const r=st.res&&st.res[k];
     let info='';if(ph==='bet')info=st.bets&&st.bets[k]?'Taruhan '+fmt(st.bets[k]):(s.k==='h'&&!s.away?'memilih taruhan…':'');
     else if(!hs.length)info=ph==='idle'?'':'tidak ikut ronde ini';
-    if(r)info=`<span class="tag ${r.net>0?'win':r.net<0?'lose':'push'}">${r.net>0?'+'+fmt(r.net):r.net<0?'−'+fmt(-r.net):'Seri'}</span>`;
+    if(k===st.bk&&!r)info=`🎩 Bandar · ${fmt(bkBank(st,k))} chip · sisa ${st.bkLeft||0} ronde`;
+    if(r)info=(r.bandar?'🎩 Bandar ':'')+`<span class="tag ${r.net>0?'win':r.net<0?'lose':'push'}">${r.net>0?'+'+fmt(r.net):r.net<0?'−'+fmt(-r.net):'Seri'}</span>`;
     const hands=hs.map((h,j)=>{const cs=decL(h.c),v=val(cs),rr=h.r?h.r.split(':'):null;
       return `<div class="hand${turn&&st.turn.h===j&&hs.length>1?' on':''}"><div class="cards">${cardsHTML(k+j,cs,null,j===0?si:null)}</div><div class="label"><b>${(v.soft&&v.t<21?v.t-10+'/':'')+v.t} · ${fmt(h.b)}</b></div>${rr?`<span class="tag ${rr[0]}">${rr[1]}</span>`:''}</div>`}).join('');
     return `<div data-k="${k}" class="oseat${turn?' turn':''}${isMe?' me':''}"><div class="bn">${avHTML(st,k)}${esc(isMe?'Kamu':s.name)}${s.k==='b'?' <small>bot</small>':s.away?' <small>(bot sementara)</small>':''}</div>${hands?`<div class="hands">${hands}</div>`:''}<small>${info}</small></div>`}).join('');
@@ -1060,22 +1083,22 @@ function renderOBJ(){
     $('obHit').disabled=$('obStand').disabled=wait;
     $('obDbl').disabled=wait||!(cs.length===2&&free>=h.b);
     $('obSplit').disabled=wait||!(cs.length===2&&myBjHands().length<4&&cv(cs[0])===cv(cs[1])&&free>=h.b)}
-  const canBet=ph==='bet'&&me&&!(st.bets&&st.bets[me]);
+  const cap=bkCap(st),canBet=ph==='bet'&&me&&me!==st.bk&&!(st.bets&&st.bets[me]);
   $('obBetting').hidden=!canBet;
   if(canBet){if(L.bet>S.on)L.bet=0;$('obBet').textContent=fmt(L.bet);
-    $('obChips').innerHTML=CHIPS.map(c=>{const lock=S.level<c.l;return `<button class="chip${lock?' locked':''}" style="background:${c.c}" data-ov="${c.v}" ${lock||c.v>S.on-L.bet?'disabled':''} title="${lock?'Terbuka di level '+c.l:'Tambah '+c.v}">${c.v>=1000?c.v/1000+'K':c.v}</button>`}).join('');
+    $('obChips').innerHTML=CHIPS.map(c=>{const lock=S.level<c.l;return `<button class="chip${lock?' locked':''}" style="background:${c.c}" data-ov="${c.v}" ${lock||c.v>S.on-L.bet||L.bet+c.v>cap?'disabled':''} title="${lock?'Terbuka di level '+c.l:'Tambah '+c.v}">${c.v>=1000?c.v/1000+'K':c.v}</button>`}).join('');
     $('obPlace').disabled=L.bet<=0||wait;$('obClear').disabled=L.bet<=0}
   const nK=KEYS(st).length,hum=KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k==='h').length,canCfg=O.isHost&&(ph==='idle'||ph==='done');
-  $('obCfg').hidden=!canCfg;$('obNv').textContent=nK;$('obBots').textContent='Isi bot: '+(botsOn(st)?'nyala':'mati');$('obBots').setAttribute('aria-pressed',String(botsOn(st)));
+  $('obCfg').hidden=!canCfg;$('obNv').textContent=nK;$('obBots').textContent='Isi bot: '+(botsOn(st)?'nyala':'mati');$('obBots').setAttribute('aria-pressed',String(botsOn(st)));$('obBk').textContent='Dealer: '+(bkOn(st)?'pemain gantian':'komputer');$('obBk').setAttribute('aria-pressed',String(bkOn(st)));
   $('obN').querySelector('[data-d="-1"]').disabled=nK<=Math.max(2,hum);$('obN').querySelector('[data-d="1"]').disabled=nK>=6;
-  $('obInfo').textContent=`Meja ${nK} kursi · bot ${botsOn(st)?'nyala':'mati'}`+(canCfg?'':' · diatur host');
+  $('obInfo').textContent=`Meja ${nK} kursi · bot ${botsOn(st)?'nyala':'mati'}`+(bkOn(st)?` · bandar ganti tiap ${BK_ROUNDS} ronde`+(st.bk&&cap<Infinity?` · taruhan maks ${fmt(cap)}`:''):'')+(canCfg?'':' · diatur host');
   $('obStart').hidden=!(O.isHost&&(ph==='idle'||ph==='done'));$('obStart').textContent=ph==='done'?'Ronde berikutnya':'Mulai ronde';
   const hn=hostName(),cur=st.turn&&st.seats[st.turn.k];
   if(ph==='idle')oMsg('obMsg',st.note||(O.isHost?'Kamu host. Tekan Mulai ronde.':`Menunggu ${hn} memulai ronde…`));
-  else if(ph==='bet')oMsg('obMsg',!me?'Kamu menonton. Ikut main di ronde berikutnya.':canBet?'Pasang taruhan':'Taruhan terpasang. Menunggu pemain lain…');
+  else if(ph==='bet')oMsg('obMsg',!me?'Kamu menonton. Ikut main di ronde berikutnya.':me===st.bk?'Kamu bandar ronde ini. Pemain lain sedang pasang taruhan…':canBet?'Pasang taruhan':'Taruhan terpasang. Menunggu pemain lain…');
   else if(ph==='play')oMsg('obMsg',inDeal?'Membagikan kartu…':myTurn?'Giliranmu!':`Giliran ${cur?(cur.k==='h'&&cur.u===myId?'kamu':cur.name):'…'}`);
   else if(ph==='dealer')oMsg('obMsg','Dealer membuka kartu…');
-  else if(ph==='done'){const r=me&&st.res&&st.res[me];oMsg('obMsg',r?(r.net>0?(r.bj?'Blackjack! ':'Menang ')+'+'+fmt(r.net):r.net<0?'Selamat, kamu kalah '+fmt(-r.net)+'!':'Seri. Taruhan kembali'):'Ronde selesai. Ronde baru sebentar lagi…',!!(r&&r.net))}
+  else if(ph==='done'){const r=me&&st.res&&st.res[me];oMsg('obMsg',r&&r.bandar?(r.net>0?'Bandar untung +'+fmt(r.net):r.net<0?'Bandar rugi '+fmt(-r.net)+(r.cut?' (saldo habis, dibayar sebagian)':''):'Bandar impas'):r?(r.cut&&r.net>0?'Menang +'+fmt(r.net)+' (bandar kehabisan chip, dibayar sebagian)':r.net>0?(r.bj?'Blackjack! ':'Menang ')+'+'+fmt(r.net):r.net<0?'Selamat, kamu kalah '+fmt(-r.net)+'!':'Seri. Taruhan kembali'):'Ronde selesai. Ronde baru sebentar lagi…',!!(r&&r.net))}
   if(ph==='play'&&st.turnAt>t&&!O.turnTimer)O.turnTimer=setTimeout(()=>{O.turnTimer=0;renderRoom()},st.turnAt-t+80);
   if(inDeal&&!O.dealTimer)O.dealTimer=setTimeout(()=>{O.dealTimer=0;renderRoom()},Math.max(50,st.dealAt+dealAnimMs(nA)-t+30))}
 $('obChips').addEventListener('click',e=>{const b=e.target.closest('[data-ov]');if(!b||b.disabled)return;const v=+b.dataset.ov;if(L.bet+v>S.on)return;L.bet+=v;sfx.chip();renderOBJ()});
@@ -1085,17 +1108,18 @@ const bjMv=m=>()=>{if($('obPlay').hidden)return;const b={hit:'obHit',stand:'obSt
 $('obHit').onclick=bjMv('hit');$('obStand').onclick=bjMv('stand');$('obDbl').onclick=bjMv('dbl');$('obSplit').onclick=bjMv('split');
 $('obStart').onclick=bjStart;
 // Host mengatur meja blackjack (hanya di antara ronde): jumlah kursi 2–6 dan isi bot.
-function bjSetCfg(n,bots){
+function bjSetCfg(n,bots,bk){
   if(!O.isHost||!O.st)return;const st=clone(O.st);
   if(!(st.phase==='idle'||st.phase==='done'))return toast('Atur meja di antara ronde ya');
   const humans=KEYS(st).map(k=>st.seats[k]).filter(s=>s&&s.k==='h');
   n=Math.max(2,Math.min(st.game==='rm'||st.game==='cb'?4:6,n));if(n<humans.length)return toast(`Ada ${humans.length} pemain, kursi tidak bisa kurang dari itu`);
-  st.cfg={n,bots:!!bots};st.seats={};
+  st.cfg={n,bots:!!bots,bk:bk==null?bkOn(st):!!bk};if(!st.cfg.bk){st.bk=null;st.bkLeft=0}st.seats={};
   ALLK.slice(0,n).forEach((k,i)=>{st.seats[k]=i<humans.length?humans[i]:freeSeat(st)});
   st.phase='idle';st.hands=null;st.res=null;st.bets=null;st.dealer='';st.order='';st.note=null;
   commit(st);sfx.chip()}
 $('obN').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!O.st)return;bjSetCfg(((O.st.cfg&&O.st.cfg.n)||4)+(+b.dataset.d),botsOn(O.st))});
 $('obBots').onclick=()=>{if(O.st)bjSetCfg((O.st.cfg&&O.st.cfg.n)||4,!botsOn(O.st))};
+$('obBk').onclick=()=>{if(O.st)bjSetCfg((O.st.cfg&&O.st.cfg.n)||4,botsOn(O.st),!bkOn(O.st))};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||mode!=='on'||openP||!O.st||O.st.game!=='bj')return;const k=e.key.toLowerCase();
   if(k==='h')bjMv('hit')();else if(k==='s')bjMv('stand')();else if(k==='d')bjMv('dbl')();else if(k==='p')bjMv('split')()});
 
@@ -1535,6 +1559,7 @@ function applyResult(){
     addXP(15+Math.max(0,pts)*4);save();render();
     roundFx('oMsg',chips,st.stake||10,'cp',(pts>0?'+':'')+pts+' poin');renderOCP()}
   if(st.game==='bj'&&st.phase==='done'){if(S.onKey===key)return;S.onKey=key;const r=st.res[me];
+    if(r.bandar){let net=r.net;if(net<0)net=-Math.min(-net,S.on);S.on+=net;gRes(net);oRes('bj',net>0?1:0,net);qEv('online');S.peak=Math.max(S.peak,S.on);addXP(10+(net>0?15:0));save();render();roundFx('obMsg',net,50,'bj','Jadi bandar');return}
     let net=r.net;if(net<0)net=-Math.min(-net,S.on);S.on+=net;
     S.hands+=r.w+r.l+r.p;qEv('bjhand',r.w+r.l+r.p);qEv('bjwin',r.w);qEv('online');if(r.bj)qEv('bjbj');if(r.dw)qEv('dblwin');S.wins+=r.w;S.losses+=r.l;S.pushes+=r.p;gRes(net);oRes('bj',r.w,net);if(r.bj){S.bjs++;unlock('bj')}
     if(r.w){unlock('first');if(r.dw)unlock('dbl');if(r.sw)unlock('spl');if(r.five)unlock('five')}
