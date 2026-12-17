@@ -3,7 +3,7 @@
 // jadi benda dengan z besar tampak dekat (besar) dan "jatuh" ke meja saat z menuju 0.
 import {WebGLRenderer,Scene,PerspectiveCamera,AmbientLight,DirectionalLight,PointLight,CanvasTexture,SpriteMaterial,Sprite,AdditiveBlending,
   InstancedMesh,CylinderGeometry,MeshStandardMaterial,Object3D,IcosahedronGeometry,Mesh,RingGeometry,MeshBasicMaterial,DoubleSide,
-  CircleGeometry,ShaderMaterial,Vector3,CatmullRomCurve3,TubeGeometry,ConeGeometry,SphereGeometry,PlaneGeometry,MeshPhongMaterial,Color,BoxGeometry,Group} from 'three';
+  CircleGeometry,ShaderMaterial,Vector3,CatmullRomCurve3,TubeGeometry,ConeGeometry,SphereGeometry,BoxGeometry,Group} from 'three';
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
 let glowTex=null;
@@ -69,25 +69,6 @@ export function play(id,sx,sy,rect){
     const P=[];for(let i=0;i<160;i++){const s=spr([0xb06bff,0xff7ad9,0xffffff,0x7a5cff][i%4],rnd(8,16),.9);S.add(s);P.push({s,a:rnd(0,6.28),r:rnd(120,Math.max(240,tw*.6)),va:rnd(2,4)})}
     on((dt,T)=>{const k=T<.3?T/.3:T>1.5?Math.max(0,(1.9-T)/.4):1;grp.scale.setScalar(.2+.8*k);hole.scale.setScalar(.2+.8*k);ring.scale.setScalar(130*k+1);disk.material.uniforms.t.value=T;disk.material.uniforms.a.value=k;
       P.forEach(p=>{p.a+=p.va*dt*(1+T*2);p.r=Math.max(0,p.r-dt*(90+T*120));p.s.position.set(ix+Math.cos(p.a)*p.r,iy+Math.sin(p.a)*p.r*.45,40+p.r*.25);p.s.material.opacity=p.r<44?0:.9*k})});
-  }
-  else if(id==='tsunami'){// ombak 3D: punggung ombak naik ke arah kamera, puncak putih berbuih, menyapu meja kiri ke kanan
-    const L=tw*1.5,WW=170,HT=105,geo=new PlaneGeometry(WW,th*.95,40,30),base=geo.attributes.position.array.slice(),n=geo.attributes.position.count;
-    const col=new Float32Array(n*3);geo.setAttribute('color',new (geo.attributes.position.constructor)(col,3));
-    const mat=new MeshPhongMaterial({vertexColors:true,specular:0xffffff,shininess:90,transparent:true,opacity:.9,side:DoubleSide});
-    const wave=new Mesh(geo,mat);S.add(wave);const cA=new Color(0x0b3f86),cB=new Color(0x2fa6ff),cC=new Color(0xffffff),tmp=new Color();
-    const foam=[];for(let i=0;i<34;i++){const s=spr(0xffffff,rnd(16,30),.75);S.add(s);foam.push({s,y:rnd(-th*.46,th*.46),o:rnd(-6,6)})}
-    const dg=new SphereGeometry(4,10,8),dm=new MeshPhongMaterial({color:0xd8f2ff,specular:0xffffff,shininess:150,transparent:true,opacity:.9}),im=new InstancedMesh(dg,dm,110);S.add(im);
-    const drops=[];for(let i=0;i<110;i++)drops.push({x:0,y:0,z:-999,vx:0,vy:0,vz:0,s:rnd(.6,1.8),on:false});let di=0;
-    on((dt,T)=>{const k=Math.min(1,T/1.3),cx=tcx-L/2+L*k,fade=T<1.5?1:Math.max(0,(1.9-T)/.4);const p=geo.attributes.position,c=geo.attributes.color;
-      for(let i=0;i<n;i++){const bx=base[i*3],by=base[i*3+1];const u=(bx+WW/2)/WW;// 0 = punggung (belakang), 1 = muka ombak
-        const h=Math.pow(Math.sin(Math.min(1,u*1.15)*Math.PI*.5),1.6)*HT*fade*(1+.12*Math.sin(by*.04+T*7));// tinggi ombak
-        const curl=u>.82?(u-.82)/.18:0;// puncak melengkung ke depan
-        p.setXYZ(i,cx+bx+curl*26,tcy+by+Math.sin(by*.02+T*5)*8,h-curl*curl*40*fade);
-        const hh=Math.min(1,h/HT);tmp.copy(cA).lerp(cB,Math.min(1,hh*1.4));if(hh>.75)tmp.lerp(cC,(hh-.75)*3.2);c.setXYZ(i,tmp.r,tmp.g,tmp.b)}
-      p.needsUpdate=true;c.needsUpdate=true;geo.computeVertexNormals();mat.opacity=.9*fade;
-      foam.forEach(f=>{f.s.position.set(cx+WW/2+10+f.o,tcy+f.y,HT*.85*fade);f.s.material.opacity=.75*fade});
-      for(let j=0;j<4&&T<1.4;j++){const d=drops[di++%drops.length];Object.assign(d,{x:cx+WW/2+6,y:tcy+rnd(-th*.45,th*.45),z:HT*.8,vx:rnd(80,320),vy:rnd(-90,90),vz:rnd(60,380),on:true})}
-      drops.forEach((d,i)=>{if(d.on){d.vz-=1300*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;if(d.z<0)d.on=false}dummy.position.set(d.x,d.y,d.on?d.z:-9999);dummy.scale.setScalar(d.s);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix)});im.instanceMatrix.needsUpdate=true});
   }
   else if(id==='dragon'){// naga oriental 3D meliuk di atas meja, mata menyala, semburan api
     const N=34,segLen=16,body=[];const bodyMat=new MeshStandardMaterial({color:0xb3121a,roughness:.45,metalness:.3,emissive:0x3a0000,flatShading:true});

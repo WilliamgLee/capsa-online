@@ -723,8 +723,90 @@ a.btn{text-decoration:none;display:inline-flex;justify-content:center;align-item
 /* aura kursi pemilik efek Legenda */
 .ring .oseat.aura,.ring .bot.aura{animation:fxAura 2.4s ease-in-out infinite}
 @keyframes fxAura{0%,100%{box-shadow:0 0 0 1px #e8b93155,0 0 14px 2px var(--aura,#e8b93166)}50%{box-shadow:0 0 0 2px #e8b931aa,0 0 26px 6px var(--aura,#e8b931aa)}}
-.aura-bolt{--aura:#4aa8ffaa}.aura-goldrain{--aura:#e8b931cc}.aura-tsunami{--aura:#3fb0ffaa}.aura-dragon{--aura:#ff3d1faa}.aura-blackhole{--aura:#b06bffaa}.aura-meteor{--aura:#ff7a1aaa}
+.aura-bolt{--aura:#4aa8ffaa}.aura-goldrain{--aura:#e8b931cc}.aura-dragon{--aura:#ff3d1faa}.aura-blackhole{--aura:#b06bffaa}.aura-meteor{--aura:#ff7a1aaa}
 .tierlbl{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 7px;margin-bottom:2px}
 .tierlbl.t1{background:#ffffff1a;color:#cfe8da}.tierlbl.t2{background:#3fd2ff22;color:#7fdcff}.tierlbl.t3{background:#e8b931;color:#2a1d00}
 @media (prefers-reduced-motion:reduce){.fx3d-card,.fx3d-shadow,.fx3d-banner{animation-duration:.01s}#room.fx-shake{animation:none}}
 .fxgl-cv{position:fixed;inset:0;width:100vw!important;height:100vh!important;pointer-events:none;z-index:70}
+
+/* ===================== KURSI RINGKAS (label nama kecil) ===================== */
+/* kotak gelap dihapus; yang tersisa label pil avatar+nama, info kecil, dan kartu */
+.ring .oseat,.ring .bot{background:none!important;border:none!important;box-shadow:none!important;padding:0!important;gap:2px!important;max-width:none!important;align-items:center}
+.ring .oseat.empty{background:#0005!important;border:1px dashed #ffffff33!important;padding:3px 8px!important;border-radius:999px;font-size:10px}
+.ring .bn{background:linear-gradient(180deg,#121a16f2,#0a0e0cf2);border:1px solid #ffffff26;border-radius:999px;padding:2px 9px 2px 2px!important;font-size:11px!important;gap:5px!important;max-width:118px!important;box-shadow:0 3px 8px #0009;line-height:1.1}
+.ring .bn .av{width:22px!important;height:22px!important;font-size:14px!important}
+.ring .bn small{font-size:9px;opacity:.75}
+.ring .turn .bn,.ring .bot.turn .bn{border-color:var(--gold);box-shadow:0 0 0 2px #e8b93155,0 0 14px #e8b931aa}
+.ring .oseat>small,.ring .bot>small,.ring .oseat .stk{font-size:9.5px!important;line-height:1.2;color:#dfe8e3;background:#000a;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.ring .oseat.folded{opacity:.55}
+/* kartu lawan kecil */
+.ring .oseat:not(.me) .card,.ring .bot .card,.ring .oseat:not(.me) .pkc .card{width:22px!important;height:31px!important;border-radius:3px!important}
+.ring .oseat:not(.me) .card .mid,.ring .bot .card .mid{font-size:10px!important}
+.ring .oseat:not(.me) .card .c1,.ring .oseat:not(.me) .card .c2,.ring .bot .card .c1,.ring .bot .card .c2{font-size:7px!important;top:2px;left:2px}
+.ring .oseat:not(.me) .cards,.ring .bot .cards{min-height:31px!important;padding-left:12px!important}
+.ring .oseat:not(.me) .cards .card,.ring .bot .cards .card{margin-left:-12px!important}
+.ring .card.back{border-width:2px!important}
+/* kartu sendiri: tetap besar, duduk di atas kain, label nama di bawahnya */
+.ring .oseat.me{flex-direction:column}
+.ring[data-ring=all] .oseat.me .pkc,.ring[data-ring=all] .oseat.me .cards{order:-1}
+.ring .oseat.me .card,.ring .oseat.me .pkc .card{width:42px!important;height:60px!important;box-shadow:0 6px 14px #0009}
+.ring[data-ring=all]>.me{transform:translate(-50%,-66%)!important}
+.ring[data-ring=arc]>.me{transform:translate(-50%,-30%)!important}
+/* tombol daftar pemain (hanya landscape) */
+.pltoggle{display:none}
+@media (orientation:landscape) and (max-height:520px){
+  #room:not([hidden]){grid-template-columns:minmax(0,1fr) 210px!important}
+  .pltoggle{display:inline-flex;grid-column:2;grid-row:2;align-self:start;justify-self:start;min-height:34px;padding:0 12px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff26;color:#fff;font-weight:700;font-size:13px;align-items:center;gap:4px;position:relative;z-index:20}
+  #room>#seatList{display:none;position:absolute;z-index:30;right:12px;top:96px;width:230px;max-height:60vh;overflow:auto;flex-direction:column;align-items:stretch;background:#0d1411f5;border:1px solid #ffffff26;border-radius:14px;padding:8px;box-shadow:0 14px 30px #000c}
+  #room.plopen>#seatList{display:flex}
+  #room{position:relative}
+  #room>#emoBar{grid-row:3}#room>#qcBar{grid-column:2;grid-row:4}#room>.chat{grid-row:5}
+  .ptable.oval,.ptable.top,.ptable.half.online{max-height:78vh!important}
+  .ring .oseat.me .card,.ring .oseat.me .pkc .card{width:38px!important;height:54px!important}
+  .ptable.oval .pcenter{top:44%!important}
+}
+
+/* ===================== LANDSCAPE: MEJA SELEBAR LAYAR ===================== */
+.roomfab,#hdrBtn{display:none}
+@media (orientation:landscape) and (max-height:520px){
+  body:not(.showhdr):has(#room:not([hidden])) header,body:not(.showhdr):has(#room:not([hidden])) #menu{display:none}
+  body:has(#room:not([hidden])) .wrap{padding:0 4px 4px;max-width:none}
+  body:has(#room:not([hidden])) #onView{padding:0;border:0;background:none;box-shadow:none;margin:0;max-width:none}
+  #room:not([hidden]){display:block!important;position:relative}
+  #room .pltoggle{display:none!important}
+  /* bar meja: kode meja di pojok kiri atas, tombol lain masuk ke ⋯ */
+  #room .roombar{position:fixed;left:8px;top:6px;z-index:45;margin:0!important;padding:0;gap:6px;background:none;flex-wrap:nowrap}
+  #room .roombar .code{font-size:13px;padding:5px 10px;background:#0d1411e6;border:1px solid #ffffff26;border-radius:999px}
+  #room .roombar .autocd{font-size:11px}
+  #room .roombar>button{display:none}
+  #room.pop-rb .roombar{left:auto;right:8px;top:50px;flex-direction:column;align-items:stretch;background:#0d1411f7;border:1px solid #ffffff26;border-radius:14px;padding:8px;box-shadow:0 14px 30px #000c;min-width:190px}
+  #room.pop-rb .roombar>button{display:flex;justify-content:center;min-height:38px}
+  #room.pop-rb .roombar .code,#room.pop-rb .roombar .autocd{display:none}
+  #hdrBtn{display:none}#room.pop-rb #hdrBtn{display:flex}
+  /* tombol melayang kanan atas */
+  .roomfab{display:flex;position:fixed;right:8px;top:6px;z-index:46;gap:6px}
+  .roomfab button{position:relative;width:38px;height:38px;border-radius:50%;background:#0d1411e6;border:1px solid #ffffff2e;color:#fff;font-size:17px;display:grid;place-items:center;box-shadow:0 4px 12px #0008}
+  .roomfab button.on{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
+  .roomfab b{position:absolute;right:-3px;bottom:-3px;font-size:10px;background:#1f8a4c;color:#fff;border-radius:999px;padding:0 4px;line-height:15px}
+  .fabdot{position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:#e23b3b;box-shadow:0 0 0 2px #0d1411}
+  /* panel-panel: tersembunyi, muncul di kanan atas saat tombolnya ditekan */
+  #room>#seatList,#room>#emoBar,#room>#qcBar,#room>.chat{display:none!important}
+  #room.pop-pl>#seatList,#room.pop-emo>#emoBar,#room.pop-emo>#qcBar,#room.pop-chat>.chat{display:flex!important;position:fixed;right:8px;z-index:44;width:250px;background:#0d1411f7;border:1px solid #ffffff26;border-radius:14px;padding:8px;box-shadow:0 14px 30px #000c;margin:0}
+  #room.pop-pl>#seatList{top:50px;flex-direction:column;align-items:stretch;max-height:70vh;overflow:auto}
+  #room.pop-emo>#emoBar{top:50px;flex-wrap:wrap;justify-content:flex-start}
+  #room.pop-emo>#qcBar{top:150px;flex-wrap:wrap;overflow:visible}
+  #room.pop-chat>.chat{top:50px;flex-direction:column;width:300px}
+  #room.pop-chat>.chat .log{height:150px!important}
+  /* meja: penuh dari kiri ke kanan, tinggi menyesuaikan sisa layar untuk tombol aksi */
+  #room>#ocp,#room>#obj,#room>#ore,#room>#orm,#room>#ocb,#room>#opk{margin:0;padding:0}
+  #room .ptable{width:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;height:calc(100dvh - var(--ctl,120px));margin:0 0 4px!important;border-width:10px}
+  #opk{--ctl:112px}#obj{--ctl:118px}#ore{--ctl:64px}#orm{--ctl:150px}#ocb{--ctl:150px}#ocp{--ctl:170px}
+  #room [id$=Info].note,#room #pkInfo{display:none}
+  #room .pkctl{flex-direction:row;flex-wrap:wrap;align-items:center;max-width:none;padding:6px;gap:6px}
+  #room .pkctl #pkRaiseBox{flex:1 1 300px;display:flex;gap:6px;align-items:center}#room .pkctl .pkq{flex:0 0 auto}#room .pkctl .pkr{flex:1}
+  #room .pkctl .pkact{flex:1 1 260px}#room .pkact .btn{min-height:42px}
+  #room.pop-rb #bugBtn2::after{content:' Lapor bug';font-size:14px;font-weight:700}
+  #room .ptable.half.online .pdealer{top:2%!important}
+  #room .ptable.half.online .pdealer .card{width:40px;height:57px}
+  #room .ptable.half.online .pmsg{top:60%!important}
+}

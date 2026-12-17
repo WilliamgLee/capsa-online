@@ -25,6 +25,8 @@ try{const raw=localStorage.getItem('bj-malam');if(raw)S=Object.assign({},def,JSO
 // Dua dompet: S.on (online, dipakai di meja & leaderboard) dan S.off (solo). S.bank = dompet mode yang sedang dibuka.
 // Data lama (cuma punya bank) dipindah: bank lama -> online, solo mulai 1.000. Leaderboard online diisi dari total lama.
 function fixS(){
+  // Tsunami dihapus dari game (terlalu berat): yang sudah membeli dapat chip online-nya kembali
+  if(S.own&&S.own['fx:tsunami']){delete S.own['fx:tsunami'];S.on=(S.on||0)+180000;if(S.fx==='tsunami')S.fx='';setTimeout(()=>{try{toast('Efek <b>Tsunami</b> dihapus. 180.000 chip online dikembalikan.')}catch(e){}},1500)}
   if(S.on==null){S.on=typeof S.bank==='number'?S.bank:1000;S.off=1000}
   if(!S.ow){S.ow={bj:S.wins||0,cp:S.cpWins||0,re:S.reWins||0,rm:S.rmWins||0,cb:S.cbWins||0,pk:S.pkWins||0};S.oBest=Math.max(S.gBest||0,S.best||0);S.oStreak=S.gStreak||0;S.wkBaseO=S.wkBase||0}
   delete S.bank;Object.defineProperty(S,'bank',{get(){return S[wal()]},set(v){S[wal()]=v},enumerable:false,configurable:true})}
@@ -123,7 +125,7 @@ const SHOP=[['fr','fire','Api',5,5000],['fr','neon','Neon',8,15000],['fr','bolt'
   ['tbl','royal','Royal',6,8000],['tbl','velvet','Beludru',10,20000],['tbl','midnight','Tengah Malam',14,50000],['tbl','jade','Giok',18,120000],
   ['cb','dragon','Naga',7,10000],['cb','neon','Neon',11,25000],['cb','galaxy','Galaksi',16,75000],['cb','royal','Kerajaan',22,200000],
   ['fx','spark','Kilau',4,5000],['fx','fire','Api',9,20000],['fx','ice','Es',13,40000],['fx','confetti','Konfeti',15,60000],['fx','bolt','Petir',17,80000],
-  ['fx','goldrain','Hujan Emas',18,120000],['fx','tsunami','Tsunami',20,180000],['fx','dragon','Naga',22,250000],['fx','blackhole','Lubang Hitam',24,350000],['fx','meteor','Meteor',26,500000]];
+  ['fx','goldrain','Hujan Emas',18,120000],['fx','dragon','Naga',22,250000],['fx','blackhole','Lubang Hitam',24,350000],['fx','meteor','Meteor',26,500000]];
 // bingkai pencapaian chip online (tidak dijual) + bingkai Supporter (dipasang manual oleh developer lewat supporters/<uid>)
 // 30 bingkai bentuk (frames.js). Level & harga naik bertahap: Lv 2 · 3.000 chip sampai Lv 25 · ±290.000 chip.
 const SVGFR=window.SVGFR||{};
@@ -525,6 +527,17 @@ async function bugOpen(){$('bugNote').textContent=ACC?'':'Login dulu untuk mengi
   if(!ACC)return;try{const n=await getNet();const adm=await n.get('admins/'+ACC.uid);if(adm===true){$('bugAdmin').hidden=false;const all=await n.get('bugs')||{};
     $('bugCount').textContent=Object.values(all).reduce((a,u)=>a+Object.keys(u||{}).length,0)+' laporan tersimpan.'}}catch(e){}}
 $('fxSmallBtn').onclick=()=>{S.fxSmall=!S.fxSmall;save();render()};
+// landscape: meja selebar layar; tombol lain jadi tombol melayang (⋯ 👥 😀 💬) yang membuka panel kecil
+function roomPop(p){const r=$('room'),cur=['rb','pl','emo','chat'].find(x=>r.classList.contains('pop-'+x));['rb','pl','emo','chat'].forEach(x=>r.classList.remove('pop-'+x));
+  if(p&&p!==cur){r.classList.add('pop-'+p);if(p==='chat'){const b=r.querySelector('.chat .chatbody');if(b&&b.hidden)r.querySelector('.chat .chathead').click()}}
+  document.querySelectorAll('#roomFab [data-pop]').forEach(b=>b.classList.toggle('on',r.classList.contains('pop-'+b.dataset.pop)))}
+$('roomFab').addEventListener('click',e=>{const b=e.target.closest('[data-pop]');if(!b)return;e.stopPropagation();roomPop(b.dataset.pop)});
+document.addEventListener('click',e=>{if(!e.target.closest('#roomFab,.roombar,#seatList,#emoBar,#qcBar,#room>.chat'))roomPop(null)});
+$('hdrBtn').onclick=()=>{document.body.classList.toggle('showhdr');roomPop(null)};
+{const u=document.querySelector('#room>.chat .unread');if(u)new MutationObserver(()=>{$('fabDot').hidden=u.hidden}).observe(u,{attributes:true,attributeFilter:['hidden']})}
+
+$('plToggle').onclick=e=>{e.stopPropagation();const o=$('room').classList.toggle('plopen');$('plToggle').setAttribute('aria-expanded',String(o))};
+document.addEventListener('click',e=>{if($('room').classList.contains('plopen')&&!e.target.closest('#seatList,#plToggle')){$('room').classList.remove('plopen');$('plToggle').setAttribute('aria-expanded','false')}});
 $('bugBtn').onclick=()=>openPanel('bug');$('bugBtn2').onclick=()=>openPanel('bug');
 $('bugSend').onclick=async()=>{const t=$('bugTxt').value.trim();if(!ACC)return;if(t.length<5){$('bugNote').textContent='Tulis sedikit apa yang terjadi ya.';return}
   $('bugSend').disabled=true;$('bugNote').textContent='Mengirim…';
@@ -1048,6 +1061,8 @@ function renderRoom(){
   const seated=new Set(KEYS(st).map(k=>st.seats[k]&&st.seats[k].u));
   const spec=Object.entries(O.players).filter(([u,p])=>alive(p)&&!seated.has(u)&&!((st.kick||{})[u]>now())).map(([u,p])=>u===myId?`<span class="pl spec me" data-pid="${esc(u)}"><i></i>Kamu (menonton)${u===host?'<svg class="crown" aria-label="host"><use href="#i-crown"/></svg>':''}</span>`:`<button type="button" class="pl spec" data-pid="${esc(u)}"><i></i>${esc(p.name)} (menonton)${u===host?'<svg class="crown" aria-label="host"><use href="#i-crown"/></svg>':''}</button>`).join('');
   const nE=KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k==='e').length;
+  $('plCount2').textContent=Object.values(O.players||{}).filter(p=>alive(p)).length;
+  $('plCount').textContent='('+Object.values(O.players||{}).filter(p=>alive(p)).length+')';
   $('seatList').innerHTML=seatHTML+spec+(nE?`<span class="pl empty"><i></i>${nE} kursi kosong</span>`:'');
   if(game==='cp')renderOCP();else if(game==='re')renderORE();else if(game==='rm')renderORM();else if(game==='cb')renderOCB();else if(game==='pk')renderOPK();else renderOBJ();
   applyResult();onlineTimers()}

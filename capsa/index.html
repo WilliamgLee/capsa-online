@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BJ Malam">
-<link rel="stylesheet" href="/capsa/style.css?v=17">
+<link rel="stylesheet" href="/capsa/style.css?v=18">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -176,7 +176,9 @@
     </div>
   </section>
   <section id="room" hidden>
-    <div class="roombar"><span class="code" id="roomCode"></span><span class="autocd" id="autoCd" hidden></span><button class="btn ghost" id="copyLink">Salin link</button><button class="btn ghost" id="shareLink">Bagikan</button><button class="btn ghost" id="rulesBtn" data-rules="room">Aturan</button><button class="btn ghost" id="bugBtn2" aria-label="Lapor bug" title="Lapor bug">🐞</button><button class="btn ghost" id="leave">Keluar</button></div>
+    <div class="roombar"><span class="code" id="roomCode"></span><span class="autocd" id="autoCd" hidden></span><button class="btn ghost" id="copyLink">Salin link</button><button class="btn ghost" id="shareLink">Bagikan</button><button class="btn ghost" id="rulesBtn" data-rules="room">Aturan</button><button class="btn ghost" id="bugBtn2" aria-label="Lapor bug" title="Lapor bug">🐞</button><button class="btn ghost" id="hdrBtn">☰ Menu & saldo</button><button class="btn ghost" id="leave">Keluar</button></div>
+    <div class="roomfab" id="roomFab"><button type="button" data-pop="rb" aria-label="Menu meja">⋯</button><button type="button" data-pop="pl" aria-label="Daftar pemain">👥<b id="plCount2"></b></button><button type="button" data-pop="emo" aria-label="Emoji dan chat cepat">😀</button><button type="button" data-pop="chat" aria-label="Obrolan">💬<i class="fabdot" id="fabDot" hidden></i></button></div>
+    <button type="button" class="pltoggle" id="plToggle" aria-expanded="false" aria-controls="seatList">👥 Pemain <span id="plCount"></span> ▾</button>
     <div class="seatlist" id="seatList"></div>
     <div class="emobar" id="emoBar" aria-label="Kirim reaksi"><button data-e="😂">😂</button><button data-e="🔥">🔥</button><button data-e="😭">😭</button><button data-e="👏">👏</button><button data-e="😡">😡</button><button data-e="🤑">🤑</button><button data-e="🙏">🙏</button></div>
     <div class="qcbar" id="qcBar" aria-label="Chat cepat"><button data-q="0">Ayo cepetan!</button><button data-q="1">Hoki banget!</button><button data-q="2">GG, mantap!</button><button data-q="3">Yah... sial.</button><button data-q="4">Santai dulu, bro.</button><button data-q="5">All in nih!</button><button data-q="6">Hahaha!</button><button data-q="7">Waduh!</button></div>

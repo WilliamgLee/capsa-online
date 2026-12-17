@@ -6,9 +6,9 @@
 //  4. Banner nama + goyangan layar untuk efek Legenda.
 // FX3D.play(id,{big,from,table,name,cb}) — from: elemen kursi pemain, table: elemen .ptable yang sedang tampil.
 (()=>{
-  const TIER={spark:1,fire:2,ice:2,confetti:2,bolt:3,goldrain:3,tsunami:3,dragon:3,blackhole:3,meteor:3};
-  const NAME={spark:'Kilau',fire:'Api',ice:'Es',confetti:'Konfeti',bolt:'Petir',goldrain:'Hujan Emas',tsunami:'Tsunami',dragon:'Naga',blackhole:'Lubang Hitam',meteor:'Meteor'};
-  const ICON={spark:'✨',fire:'🔥',ice:'❄️',confetti:'🎉',bolt:'⚡',goldrain:'🪙',tsunami:'🌊',dragon:'🐉',blackhole:'🕳️',meteor:'☄️'};
+  const TIER={spark:1,fire:2,ice:2,confetti:2,bolt:3,goldrain:3,dragon:3,blackhole:3,meteor:3};
+  const NAME={spark:'Kilau',fire:'Api',ice:'Es',confetti:'Konfeti',bolt:'Petir',goldrain:'Hujan Emas',dragon:'Naga',blackhole:'Lubang Hitam',meteor:'Meteor'};
+  const ICON={spark:'✨',fire:'🔥',ice:'❄️',confetti:'🎉',bolt:'⚡',goldrain:'🪙',dragon:'🐉',blackhole:'🕳️',meteor:'☄️'};
   const TIERNAME=['','Biasa','Langka','Legenda'];
   const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -117,8 +117,6 @@
         case 'goldrain':{if(big)tableLayer(table,'gold',x,y,1800);if(gl){shake(3,250);break}const w=tr?tr.width*.9:300,top=tr?tr.top-y-40:-260;
           for(let i=0;i<(big?60:22);i++)P({kind:'coin',x:rnd(-w/2,w/2),y:top-rnd(0,big?400:120),vy:rnd(250,420),vz:rnd(-150,260),g:900,drag:.995,floor:tr?tr.height*.4:120,size:rnd(8,13),life:big?1.9:1.1,vs:rnd(6,14),vr:rnd(-1,1)});
           for(let i=0;i<16;i++){const a=rnd(0,7),v=rnd(100,240);P({kind:'spark',color:'#fff3b0',vx:Math.cos(a)*v,vy:Math.sin(a)*v,size:rnd(4,8),life:.7,glow:true})}if(big)shake(3,250);break}
-        case 'tsunami':{if(big){tableLayer(table,'wave',x,y,1700);shake(4,500)}if(gl)break;
-          const w=tr?tr.width:320;for(let i=0;i<(big?70:28);i++){const delay=big?rnd(0,.6):0;setTimeout(()=>P({kind:'drop',x:big?rnd(-w/2,w/2):0,y:rnd(-20,40),vx:rnd(-160,160),vy:-rnd(250,520),vz:rnd(-80,320),g:900,size:rnd(4,9),life:rnd(.8,1.2)}),delay*1000)}break}
         case 'dragon':{if(big){const L=tableLayer(table,'dragon',x,y,1800);if(L)L.innerHTML='<svg viewBox="0 0 400 200" class="drg"><path d="M10 110 C60 60 120 70 160 95 C190 40 240 10 300 30 C270 45 255 60 250 78 C290 60 340 62 390 90 C330 92 300 110 285 125 C320 135 350 160 360 190 C320 165 280 150 240 150 C210 170 170 175 130 160 C100 175 60 172 20 150 C50 145 70 135 80 125 C55 125 30 120 10 110 Z"/><circle cx="300" cy="45" r="5" fill="#ff3d1f"/></svg>';if(gl&&L)L.innerHTML='';shake(6,600);flash('radial-gradient(circle,#ff3d1f33,transparent 70%)',900,.9)}
           if(gl)break;for(let i=0;i<50*n;i++){const a=rnd(-.6,.6),v=rnd(200,480);P({kind:'ember',color:'#ff5a1f',vx:Math.cos(a)*v*(Math.random()<.5?-1:1),vy:Math.sin(a)*v-80,vz:rnd(-100,250),g:-60,drag:.97,size:rnd(4,10),life:rnd(.8,1.5),glow:true})}break}
         case 'blackhole':{if(big){tableLayer(table,'hole',x,y,1800);const t=table;if(t){t.classList.remove('fx-suck');void t.offsetWidth;t.classList.add('fx-suck');setTimeout(()=>t.classList.remove('fx-suck'),1800)}}
