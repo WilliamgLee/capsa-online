@@ -765,7 +765,7 @@ function bjTick(st,t){
     const all=hum.length&&hum.every(k=>st.bets&&st.bets[k]>0);
     if(all||t>=st.deadline){if(hum.some(k=>st.bets&&st.bets[k]>0))bjDeal(st,t);else{st.phase='idle';st.bets=null;st.note='Tidak ada yang bertaruh. Host bisa mulai ronde lagi.'}d=true}}
   else if(st.phase==='play'&&st.turn){const s=st.seats[st.turn.k];
-    if(!s||s.k==='b'||s.away){if(t>=st.turnAt+900){bjBot(st,t,s&&s.k==='h');d=true}}
+    if(!s||s.k==='b'||s.away){if(t>=st.turnAt+botWait(st)){bjBot(st,t,s&&s.k==='h');d=true}}
     else if(t>=st.deadline){bjAdvance(st,t);d=true}}
   else if(st.phase==='dealer'){if(t>=st.turnAt){const dc=decL(st.dealer);
       const live=order(st).some(k=>(st.hands[k]||[]).some(H=>{const cs=decL(H.c),v=val(cs).t;return v<=21&&!(cs.length===2&&v===21&&!H.sp)}));
@@ -1057,6 +1057,7 @@ $('oDeal').onclick=cpStart;
 function myBjHands(){const st=O.st,me=myKey();return me&&st.hands&&st.hands[me]?arr(st.hands[me]):[]}
 const committed=()=>{const st=O.st,me=myKey();if(!st||!me)return 0;if(st.phase==='bet')return(st.bets&&st.bets[me])||0;return myBjHands().reduce((a,h)=>a+h.b,0)};
 function renderOBJ(){
+  if(!O.st||!O.code)return;// sudah keluar meja: timer/tombol yang telat tidak boleh error
   const st=O.st,me=myKey(),ph=st.phase,t=now();
   if(L.bjRound!==st.round){L.bjRound=st.round;L.bjSeen={}}
   const ord=order(st),nA=ord.length,inDeal=st.dealAt&&t<st.dealAt+dealAnimMs(nA)&&(ph==='play'||ph==='dealer');
@@ -1173,10 +1174,12 @@ function reTick(st,t){if(st.phase!=='spin')return false;let d=false;const act=or
   if(act.every(k=>st.spins[k])&&t>=Math.max(...act.map(k=>st.spins[k].at))+RE_ANIM+300){reSettle(st,t);d=true}
   return d}
 function reSettle(st,t){const act=order(st),best=Math.max(...act.map(k=>rankOf(st.spins[k].n))),win=act.filter(k=>rankOf(st.spins[k].n)===best);
-  const stake=st.stake||10,pot=stake*act.length,share=pot/win.length;st.res={};
-  act.forEach(k=>{const w=win.includes(k);st.res[k]={net:(w?share:0)-stake,win:w?1:0}});st.pot=pot;st.phase='done';st.doneAt=t;O.react=true}
+  const stake=st.stake||10,pot=stake*act.length,share=Math.floor(pot/win.length),sisa=pot-share*win.length;st.res={};
+  // pot dibagi rata tanpa pecahan; sisa bagi diberikan ke pemenang pertama supaya total tetap sama
+  act.forEach(k=>{const w=win.includes(k);st.res[k]={net:(w?share+(k===win[0]?sisa:0):0)-stake,win:w?1:0}});st.pot=pot;st.phase='done';st.doneAt=t;O.react=true}
 // -- tampilan --
 function renderORE(){
+  if(!O.st||!O.code)return;// sudah keluar meja: timer/tombol yang telat tidak boleh error
   const st=O.st,me=myKey(),ph=st.phase,t=now(),act=order(st),sp=st.spins||{},res=st.res||{};
   const mine=me&&sp[me],focus=mine?me:act.find(k=>sp[k]);
   if(focus&&(ph==='spin'||ph==='done')){spinWheelTo(sp[focus].n,sp[focus].at);const left=RE_ANIM-(t-sp[focus].at);
@@ -1210,7 +1213,10 @@ $('reStakes').addEventListener('click',e=>{const b=e.target.closest('[data-rs]')
 // ===== REMI (kartu, 7 kartu) =====
 // Giliran: ambil 1 (dek / buangan teratas) lalu buang 1. Seri = 3+ berurutan satu jenis
 // (A bisa A-2-3 atau Q-K-A), kembar = 3–4 angka sama. Tutup = 7 kartu tersusun semua.
-const RM_TURN=30000,RM_DEAL=2200,RM_BOT=1000,RM_MAXT=160;// batas giliran → seri
+// Waktu "mikir" bot: acak 2–5 detik per giliran supaya terasa natural.
+// Dihitung dari waktu mulai giliran (turnAt), jadi host yang baru pun mendapat angka yang sama, tanpa perlu disimpan.
+const botWait=st=>{const x=Math.sin(((st.turnAt||0)%1e7)*12.9898+(st.round||0)*78.233)*43758.5453;return 2000+Math.floor((x-Math.floor(x))*3000)};
+const RM_TURN=30000,RM_DEAL=2200,RM_MAXT=160;// batas giliran → seri
 const rkv=c=>c.r==='A'?1:c.r==='J'?11:c.r==='Q'?12:c.r==='K'?13:+c.r;
 const pval=c=>Math.min(10,rkv(c));
 function meldsOf(cs){const out=[],byR={},byS={};
@@ -1256,13 +1262,14 @@ function rmAct(st,u,a,t){const k=seatOf(st,u);if(!k||st.phase!=='play'||st.turn!
   else if(a.t==='discard'&&st.step==='discard')rmDiscard(st,String(a.v),t);
   else if(a.t==='tutup'&&st.step==='discard')rmTutup(st,String(a.v),t)}
 function rmTick(st,t){if(st.phase!=='play'||!st.turn)return false;const s=st.seats[st.turn];
-  if(!s||s.k==='b'||s.away){if(t>=st.turnAt+RM_BOT){rmBot(st,t,s&&s.k==='h');return true}return false}
+  if(!s||s.k==='b'||s.away){if(t>=st.turnAt+botWait(st)){rmBot(st,t,s&&s.k==='h');return true}return false}
   if(t>=st.deadline){rmBot(st,t,true);return true}return false}
 // -- tampilan --
 let rmSel=null,rmSortBy='rank';
 function rmSorted(cs){return cs.slice().sort(rmSortBy==='rank'?(a,b)=>rkv(a)-rkv(b)||SO[a.s]-SO[b.s]:(a,b)=>SO[a.s]-SO[b.s]||rkv(a)-rkv(b))}
 const lastTxt=(st,k)=>{const l=st.last;if(!l||l.k!==k)return'';return l.a==='pile'?'ambil buangan '+l.c.replace(/[SHDC]$/,m=>LS[m]):l.a==='deck'?'ambil dari dek':l.a==='discard'?'buang '+l.c.replace(/[SHDC]$/,m=>LS[m]):'TUTUP!'};
 function renderORM(){
+  if(!O.st||!O.code)return;// sudah keluar meja: timer/tombol yang telat tidak boleh error
   const st=O.st,me=myKey(),ph=st.phase,t=now(),o=order(st),inR=ph==='play'||ph==='done';
   if(L.rmRound!==st.round){L.rmRound=st.round;L.rmSeen=new Set();rmSel=null}
   const others=me&&o.includes(me)?[...o.slice(o.indexOf(me)+1),...o.slice(0,o.indexOf(me))]:(inR?o:KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k!=='e'));
@@ -1371,11 +1378,12 @@ function cbBot(st,t,auto){const p=cbPick(st,auto);if(p)cbPlay(st,p.map(c=>c.id),
 function cbAct(st,u,a,t){const k=seatOf(st,u);if(!k||st.phase!=='play'||st.turn!==k||a.r!==st.round||t<st.turnAt-50)return;
   if(a.t==='play')cbPlay(st,String(a.v||'').split(',').filter(Boolean),t);else if(a.t==='pass')cbPass(st,t)}
 function cbTick(st,t){if(st.phase!=='play'||!st.turn)return false;const s=st.seats[st.turn];
-  if(!s||s.k==='b'||s.away){if(t>=st.turnAt+CB_BOT){cbBot(st,t,s&&s.k==='h');return true}return false}
+  if(!s||s.k==='b'||s.away){if(t>=st.turnAt+botWait(st)){cbBot(st,t,s&&s.k==='h');return true}return false}
   if(t>=st.deadline){cbBot(st,t,true);return true}return false}
 // -- tampilan --
 let cbSel=new Set(),cbSortBy='v';
 function renderOCB(){
+  if(!O.st||!O.code)return;// sudah keluar meja: timer/tombol yang telat tidak boleh error
   const st=O.st,me=myKey(),ph=st.phase,t=now(),o=order(st),inR=ph==='play'||ph==='done';
   if(L.cbRound!==st.round){L.cbRound=st.round;cbSel=new Set()}
   const others=me&&o.includes(me)?[...o.slice(o.indexOf(me)+1),...o.slice(0,o.indexOf(me))]:(inR?o:KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k!=='e'));
@@ -1489,10 +1497,11 @@ function pkBot0(st,t,human){const k=st.turn,p=st.p[k],toCall=st.cur-p.b,pot=pkPo
 function pkAct(st,u,a,t){const k=seatOf(st,u);if(!k||st.phase!=='play'||st.turn!==k||a.r!==st.round||t<st.turnAt-50)return;
   if(['fold','check','call','raise','allin'].includes(a.t))pkDo(st,k,a.t,a.v,t)}
 function pkTick(st,t){if(st.phase!=='play'||!st.turn)return false;const s=st.seats[st.turn];
-  if(!s||s.k==='b'||s.away){if(t>=st.turnAt+PK_BOT){pkBot(st,t,s&&s.k==='h');return true}return false}
+  if(!s||s.k==='b'||s.away){if(t>=st.turnAt+botWait(st)){pkBot(st,t,s&&s.k==='h');return true}return false}
   if(t>=st.deadline){pkBot(st,t,true);return true}return false}
 // -- tampilan --
 function renderOPK(){
+  if(!O.st||!O.code)return;// sudah keluar meja: timer/tombol yang telat tidak boleh error
   const st=O.st,me=myKey(),ph=st.phase,t=now(),o=order(st),inR=(ph==='play'||ph==='done')&&st.p;
   if(L.pkRound!==st.round){L.pkRound=st.round;L.pkSeen=0;$('pkAmt').value=''}
   const board=inR?decL(st.board):[];
