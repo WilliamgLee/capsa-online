@@ -1,7 +1,8 @@
 {
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.floor(n).toLocaleString('id-ID');
-const CHIPS=[{v:5,c:'#5b6b78',l:1},{v:25,c:'#1f8a4c',l:1},{v:100,c:'#1d1d1d',l:1},{v:500,c:'#7a2bbf',l:3},{v:1000,c:'#c9861a',l:6},{v:5000,c:'#c0263a',l:10}];
+const CHIPS=[{v:5,c:'#5b6b78',l:1},{v:25,c:'#1f8a4c',l:1},{v:100,c:'#1d1d1d',l:1},{v:500,c:'#7a2bbf',l:3},{v:1000,c:'#c9861a',l:6},{v:5000,c:'#c0263a',l:10},{v:25000,c:'#1a5fb4',l:12},{v:100000,c:'#0f8f8f',l:15},{v:500000,c:'#b8155f',l:18},{v:1000000,c:'#8a6a12',l:21},{v:10000000,c:'#2b2b2b',l:25}];
+const chipLbl=v=>v>=1e6?v/1e6+'M':v>=1000?v/1000+'K':v;
 const ACH=[
  ['first','Kemenangan pertama','Menangkan satu tangan'],
  ['bj','Natural','Dapat blackjack'],
@@ -217,11 +218,11 @@ function renderCards(){
 function render(){
   $('bank').textContent=fmt(S.bank);$('bankLbl').textContent=wal()==='on'?'Chip online':'Chip solo';$('hOn').textContent=fmt(S.on);$('hOff').textContent=fmt(S.off);
   $('streak').innerHTML=S.streak>=3?`<span class="fire">${S.streak}×</span>`:S.streak;
-  $('bet').textContent=fmt(bet);
+  $('bet').textContent=fmt(bet);if(document.activeElement!==$('sBetIn'))$('sBetIn').value=bet||'';
   const need=xpNeed(S.level);$('lvlTxt').textContent=`Level ${S.level} · ${fmt(S.xp)}/${fmt(need)} XP`;$('xpBar').style.width=Math.min(100,S.xp/need*100)+'%';
   const betting=phase!=='play';
   $('play').style.display=betting?'none':'flex';$('betting').style.display=betting?'flex':'none';
-  $('chips').innerHTML=CHIPS.map(c=>{const lock=S.level<c.l;return `<button class="chip${lock?' locked':''}" style="background:${c.c}" data-v="${c.v}" ${lock||c.v>S.bank-bet?'disabled':''} title="${lock?'Terbuka di level '+c.l:'Tambah '+c.v}">${c.v>=1000?c.v/1000+'K':c.v}</button>`}).join('');
+  $('chips').innerHTML=CHIPS.map(c=>{const lock=S.level<c.l;return `<button class="chip${lock?' locked':''}" style="background:${c.c}" data-v="${c.v}" ${lock||c.v>S.bank-bet?'disabled':''} title="${lock?'Terbuka di level '+c.l:'Tambah '+c.v}">${chipLbl(c.v)}</button>`}).join('');
   $('deal').disabled=bet<=0;$('allin').disabled=S.bank<1||bet>=S.bank;$('clear').disabled=bet<=0;
   $('rebet').disabled=!S.lastBet||S.lastBet>S.bank;
   if(phase==='play'){const h=hands[active];
@@ -1085,8 +1086,8 @@ function renderOBJ(){
     $('obSplit').disabled=wait||!(cs.length===2&&myBjHands().length<4&&cv(cs[0])===cv(cs[1])&&free>=h.b)}
   const cap=bkCap(st),canBet=ph==='bet'&&me&&me!==st.bk&&!(st.bets&&st.bets[me]);
   $('obBetting').hidden=!canBet;
-  if(canBet){if(L.bet>S.on)L.bet=0;$('obBet').textContent=fmt(L.bet);
-    $('obChips').innerHTML=CHIPS.map(c=>{const lock=S.level<c.l;return `<button class="chip${lock?' locked':''}" style="background:${c.c}" data-ov="${c.v}" ${lock||c.v>S.on-L.bet||L.bet+c.v>cap?'disabled':''} title="${lock?'Terbuka di level '+c.l:'Tambah '+c.v}">${c.v>=1000?c.v/1000+'K':c.v}</button>`}).join('');
+  if(canBet){if(L.bet>S.on)L.bet=0;$('obBet').textContent=fmt(L.bet);if(document.activeElement!==$('obBetIn'))$('obBetIn').value=L.bet||'';$('obBetIn').max=Math.min(S.on,cap);
+    $('obChips').innerHTML=CHIPS.map(c=>{const lock=S.level<c.l;return `<button class="chip${lock?' locked':''}" style="background:${c.c}" data-ov="${c.v}" ${lock||c.v>S.on-L.bet||L.bet+c.v>cap?'disabled':''} title="${lock?'Terbuka di level '+c.l:'Tambah '+c.v}">${chipLbl(c.v)}</button>`}).join('');
     $('obPlace').disabled=L.bet<=0||wait;$('obClear').disabled=L.bet<=0}
   const nK=KEYS(st).length,hum=KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k==='h').length,canCfg=O.isHost&&(ph==='idle'||ph==='done');
   $('obCfg').hidden=!canCfg;$('obNv').textContent=nK;$('obBots').textContent='Isi bot: '+(botsOn(st)?'nyala':'mati');$('obBots').setAttribute('aria-pressed',String(botsOn(st)));{const hk=KEYS(st).filter(k=>st.seats[k]&&st.seats[k].k==='h'&&!st.seats[k].away);$('obBkRow').hidden=hk.length<2;
@@ -1104,6 +1105,14 @@ function renderOBJ(){
   if(inDeal&&!O.dealTimer)O.dealTimer=setTimeout(()=>{O.dealTimer=0;renderRoom()},Math.max(50,st.dealAt+dealAnimMs(nA)-t+30))}
 $('obChips').addEventListener('click',e=>{const b=e.target.closest('[data-ov]');if(!b||b.disabled)return;const v=+b.dataset.ov;if(L.bet+v>S.on)return;L.bet+=v;sfx.chip();renderOBJ()});
 $('obClear').onclick=()=>{L.bet=0;renderOBJ()};
+// ketik jumlah taruhan langsung (dibatasi saldo & batas bandar), plus tombol ½ dan ×2
+function setBetSolo(v){if(phase==='done')reset();if(phase!=='bet')return;bet=Math.max(0,Math.min(Math.floor(+v||0),Math.floor(S.bank)));render()}
+function setBetOn(v){const st=O.st;if(!st)return;L.bet=Math.max(0,Math.min(Math.floor(+v||0),Math.floor(S.on),bkCap(st)));renderOBJ()}
+$('sBetIn').addEventListener('change',e=>setBetSolo(e.target.value));$('obBetIn').addEventListener('change',e=>setBetOn(e.target.value));
+$('sBetIn').addEventListener('keydown',e=>{if(e.key==='Enter'){setBetSolo(e.target.value);e.target.blur()}e.stopPropagation()});
+$('obBetIn').addEventListener('keydown',e=>{if(e.key==='Enter'){setBetOn(e.target.value);e.target.blur()}e.stopPropagation()});
+document.querySelectorAll('.betq').forEach(b=>b.onclick=()=>{const on=b.dataset.w==='ob',cur=on?L.bet:bet,last=on?L.lastBet||0:S.lastBet||0,base=cur||last||25;
+  const v=b.dataset.q==='dbl'?base*2:Math.floor(base/2);sfx.chip();on?setBetOn(v):setBetSolo(v)});
 $('obPlace').onclick=()=>{if(L.bet<=0||L.bet>S.on)return;L.lastBet=L.bet;L.pend=send('bet',L.bet);L.bet=0;renderOBJ()};
 const bjMv=m=>()=>{if($('obPlay').hidden)return;const b={hit:'obHit',stand:'obStand',dbl:'obDbl',split:'obSplit'}[m];if($(b).disabled)return;L.pend=send(m);renderOBJ()};
 $('obHit').onclick=bjMv('hit');$('obStand').onclick=bjMv('stand');$('obDbl').onclick=bjMv('dbl');$('obSplit').onclick=bjMv('split');

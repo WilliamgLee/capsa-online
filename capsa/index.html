@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BJ Malam">
-<link rel="stylesheet" href="/capsa/style.css?v=10">
+<link rel="stylesheet" href="/capsa/style.css?v=11">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -115,7 +115,7 @@
   </div>
   <div class="rail" id="betting">
     <div id="chips" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div>
-    <div class="betbox">Taruhan <b id="bet">0</b></div>
+    <div class="betbox"><label for="sBetIn">Taruhan</label><b id="bet" hidden>0</b><input id="sBetIn" class="betin" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Jumlah taruhan"><button type="button" class="btn ghost betq" data-q="half" data-w="s">½</button><button type="button" class="btn ghost betq" data-q="dbl" data-w="s">×2</button></div>
     <button class="btn ghost" id="clear">Hapus</button>
     <button class="btn ghost" id="allin" style="color:var(--gold)">All in<kbd>A</kbd></button>
     <button class="btn ghost" id="rebet">Ulang &amp; bagikan<kbd>R</kbd></button>
@@ -210,7 +210,7 @@
       </div>
       <div class="rail" id="obBetting">
         <div id="obChips" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div>
-        <div class="betbox">Taruhan <b id="obBet">0</b></div>
+        <div class="betbox"><label for="obBetIn">Taruhan</label><b id="obBet" hidden>0</b><input id="obBetIn" class="betin" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Jumlah taruhan"><button type="button" class="btn ghost betq" data-q="half" data-w="ob">½</button><button type="button" class="btn ghost betq" data-q="dbl" data-w="ob">×2</button></div>
         <button class="btn ghost" id="obClear">Hapus</button>
         <button class="btn gold" id="obPlace">Pasang</button>
       </div>
