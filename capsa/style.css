@@ -384,3 +384,7 @@ header{gap:10px 18px}
 .seg.rankg{flex-wrap:wrap}
 .seg.rankg button{flex:1 1 30%;min-height:38px;font-size:12.5px}
 .seg[hidden]{display:none}
+
+#rankTab{grid-template-columns:repeat(5,1fr)}
+#rankGame{display:grid;grid-template-columns:repeat(3,1fr)}
+#rankGame[hidden]{display:none}
