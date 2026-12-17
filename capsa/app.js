@@ -168,14 +168,14 @@ function shopBuy(id){const it=SHOP.find(x=>x[0]+':'+x[1]===id);if(!it||!ACC)retu
 function fxBurst(k,x,y){const e=FXE[k];if(!e)return;const d=document.createElement('div');d.className='fxb fx-'+k;d.style.left=x+'px';d.style.top=y+'px';
   let h='<i class="ring"></i>';for(let i=0;i<10;i++){const a=i*36+Math.random()*20,r=40+Math.random()*30;h+=`<span style="--dx:${(Math.cos(a*Math.PI/180)*r).toFixed(0)}px;--dy:${(Math.sin(a*Math.PI/180)*r).toFixed(0)}px;animation-delay:${(Math.random()*.08).toFixed(2)}s">${k==='confetti'?'':e}</span>`}
   d.innerHTML=h;document.body.appendChild(d);setTimeout(()=>d.remove(),1100)}
-function fxTry(k,el){setTimeout(()=>Snd.sample('fx_'+k,.85),260);if(window.FX3D)FX3D.play(k,{big:true,from:el,name:'Kamu',cb:myCb()});else{const r=el.getBoundingClientRect();fxBurst(k,r.left+r.width/2,r.top+r.height/2)}}
+async function fxTry(k,el){if(window.FX3D&&FX3D.isLegend(k))await Promise.race([FX3D.preload(),new Promise(r=>setTimeout(r,2500))]);setTimeout(()=>Snd.sample('fx_'+k,.85),260);if(window.FX3D)FX3D.play(k,{big:true,from:el,name:'Kamu',cb:myCb()});else{const r=el.getBoundingClientRect();fxBurst(k,r.left+r.width/2,r.top+r.height/2)}}
 // kursi lawan memakai belakang kartu miliknya sendiri (terlihat semua orang)
 function seatDeco(){if(!O.code||!O.st)return;const st=O.st;
   document.querySelectorAll('#room [data-k],#room [data-sk]').forEach(el=>{const k=el.dataset.k||el.dataset.sk,s=st.seats&&st.seats[k];let cb='red';
     if(s&&s.k==='h'){const p=O.players[s.u]||{};if(CBK.some(x=>x[0]===p.cb))cb=p.cb;supCheck(p.uid)}
     CBK.forEach(x=>el.classList.toggle('cb-'+x[0],x[0]===cb));
     const fx=s&&s.k==='h'?(O.players[s.u]||{}).fx:'',leg=!!(window.FX3D&&FX3D.isLegend(fx));el.classList.toggle('aura',leg);
-    Object.keys(FXE).forEach(f=>el.classList.toggle('aura-'+f,leg&&f===fx))})}
+    Object.keys(FXE).forEach(f=>el.classList.toggle('aura-'+f,leg&&f===fx));if(leg&&!S.fxSmall)FX3D.preload()})}
 function supCheck(uid){if(!uid||uid in SUP||!O.net)return;SUP[uid]=false;O.net.get('supporters/'+uid).then(v=>{if(v===true){SUP[uid]=true;renderRoom()}}).catch(()=>{})}
 function applyTheme(){const t=TBL.find(x=>x[0]===S.tbl&&tblOK(x))||TBL[0],r=document.documentElement.style;
   r.setProperty('--felt',t[3]);r.setProperty('--felt2',t[4]);r.setProperty('--felt3',t[5]);

@@ -79,6 +79,12 @@
       const p=document.createElementNS(ns,'path');p.setAttribute('d',d);p.setAttribute('stroke-width',w);s.appendChild(p)};
     const x0=x+rnd(-60,60);mk(x0,-10,x,y,7);mk(x0+rnd(-20,20),innerHeight*.15,x+rnd(-90,90),y-rnd(20,80),2.5);document.body.appendChild(s);kill(s,700)}
 
+  // ---------- Three.js untuk efek Legenda (diunduh saat dibutuhkan) ----------
+  let GL=null,glP=null;
+  function preload(){if(glP||reduce())return glP;const weak=(navigator.deviceMemory&&navigator.deviceMemory<3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<4);
+    if(weak)return glP=Promise.resolve(null);
+    glP=import('/capsa/vendor/fxgl.js').then(m=>{if(m.supported())GL=m;return GL}).catch(()=>null);return glP}
+
   // ---------- satu efek ----------
   function play(id,o){o=o||{};if(!TIER[id])return;const tier=TIER[id];const big=!!o.big&&tier>1&&!reduce();
     const table=o.table||null,tr=rectOf(table),fr=rectOf(o.from);
@@ -86,7 +92,10 @@
     const x=tr?tr.left+tr.width/2:fr?fr.left+fr.width/2:innerWidth/2,y=tr?tr.top+tr.height*.52:fr?fr.top+fr.height/2:innerHeight/2;
     const P=(o2)=>spawn(Object.assign({cx:x,cy:y},o2));
     const land=big?320:280;
-    if(!reduce())card3d(x,y,o.cb,{spin:id==='goldrain',meteor:id==='meteor'&&big});
+    // efek Legenda versi 3D kalau Three.js sudah siap dan HP kuat; kalau tidak, versi canvas di bawah
+    const gl=big&&tier===3&&GL&&!GL.slow?(id==='bolt'?(setTimeout(()=>GL.play(id,x,y,tr),land-60),true):GL.play(id,x,y,tr)):false;
+    if(big&&tier===3&&!GL)preload();
+    if(!reduce())card3d(x,y,o.cb,{spin:id==='goldrain',meteor:id==='meteor'&&big&&!gl});
     if(big&&tier===3)banner(table,id,o.name);
     setTimeout(()=>{
       const n=big?1:.45;// jumlah partikel versi kecil = 45%
@@ -102,18 +111,19 @@
           const sides=big?[-1,1]:[0];const cols=['#ffd23f','#3fd2ff','#ff4f8b','#7cff6b','#b06bff'];
           for(const sd of sides)for(let i=0;i<(big?70:30);i++){const ox=sd&&tr?sd*tr.width*.42:0,oy=sd&&tr?tr.height*.38:0;const a=sd?(-Math.PI/2+sd*-0.5+rnd(-.35,.35)):rnd(0,7),v=sd?rnd(420,720):rnd(140,320);
             P({kind:'conf',x:ox,y:oy,color:cols[i%5],vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:rnd(-200,350),g:520,drag:.975,size:rnd(7,12),life:rnd(1.1,1.7),vr:rnd(-8,8),vs:rnd(-12,12)})}break}
-        case 'bolt':{if(big){flash('#000',260,.75);setTimeout(()=>{lightning(x,y);flash('#ffffff',260,.85);shake(9,420);tableLayer(table,'bolt',x,y,1200)},170)}else{lightning(x,y)}
+        case 'bolt':{if(big){flash('#000',260,.75);setTimeout(()=>{if(!gl)lightning(x,y);flash('#ffffff',260,.85);shake(9,420);tableLayer(table,'bolt',x,y,1200)},170)}else{lightning(x,y)}
+          if(gl)break;
           setTimeout(()=>{for(let i=0;i<50*n;i++){const a=rnd(0,7),v=rnd(250,620);P({kind:'streak',color:i%3?'#9fd2ff':'#ffffff',vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:rnd(-50,250),drag:.93,size:rnd(3,6),life:rnd(.3,.6),glow:true})}},big?180:0);break}
-        case 'goldrain':{if(big)tableLayer(table,'gold',x,y,1800);const w=tr?tr.width*.9:300,top=tr?tr.top-y-40:-260;
+        case 'goldrain':{if(big)tableLayer(table,'gold',x,y,1800);if(gl){shake(3,250);break}const w=tr?tr.width*.9:300,top=tr?tr.top-y-40:-260;
           for(let i=0;i<(big?60:22);i++)P({kind:'coin',x:rnd(-w/2,w/2),y:top-rnd(0,big?400:120),vy:rnd(250,420),vz:rnd(-150,260),g:900,drag:.995,floor:tr?tr.height*.4:120,size:rnd(8,13),life:big?1.9:1.1,vs:rnd(6,14),vr:rnd(-1,1)});
           for(let i=0;i<16;i++){const a=rnd(0,7),v=rnd(100,240);P({kind:'spark',color:'#fff3b0',vx:Math.cos(a)*v,vy:Math.sin(a)*v,size:rnd(4,8),life:.7,glow:true})}if(big)shake(3,250);break}
-        case 'tsunami':{if(big){tableLayer(table,'wave',x,y,1700);shake(4,500)}
+        case 'tsunami':{if(big){tableLayer(table,'wave',x,y,1700);shake(4,500)}if(gl)break;
           const w=tr?tr.width:320;for(let i=0;i<(big?70:28);i++){const delay=big?rnd(0,.6):0;setTimeout(()=>P({kind:'drop',x:big?rnd(-w/2,w/2):0,y:rnd(-20,40),vx:rnd(-160,160),vy:-rnd(250,520),vz:rnd(-80,320),g:900,size:rnd(4,9),life:rnd(.8,1.2)}),delay*1000)}break}
-        case 'dragon':{if(big){const L=tableLayer(table,'dragon',x,y,1800);if(L)L.innerHTML='<svg viewBox="0 0 400 200" class="drg"><path d="M10 110 C60 60 120 70 160 95 C190 40 240 10 300 30 C270 45 255 60 250 78 C290 60 340 62 390 90 C330 92 300 110 285 125 C320 135 350 160 360 190 C320 165 280 150 240 150 C210 170 170 175 130 160 C100 175 60 172 20 150 C50 145 70 135 80 125 C55 125 30 120 10 110 Z"/><circle cx="300" cy="45" r="5" fill="#ff3d1f"/></svg>';shake(6,600);flash('radial-gradient(circle,#ff3d1f33,transparent 70%)',900,.9)}
-          for(let i=0;i<50*n;i++){const a=rnd(-.6,.6),v=rnd(200,480);P({kind:'ember',color:'#ff5a1f',vx:Math.cos(a)*v*(Math.random()<.5?-1:1),vy:Math.sin(a)*v-80,vz:rnd(-100,250),g:-60,drag:.97,size:rnd(4,10),life:rnd(.8,1.5),glow:true})}break}
+        case 'dragon':{if(big){const L=tableLayer(table,'dragon',x,y,1800);if(L)L.innerHTML='<svg viewBox="0 0 400 200" class="drg"><path d="M10 110 C60 60 120 70 160 95 C190 40 240 10 300 30 C270 45 255 60 250 78 C290 60 340 62 390 90 C330 92 300 110 285 125 C320 135 350 160 360 190 C320 165 280 150 240 150 C210 170 170 175 130 160 C100 175 60 172 20 150 C50 145 70 135 80 125 C55 125 30 120 10 110 Z"/><circle cx="300" cy="45" r="5" fill="#ff3d1f"/></svg>';if(gl&&L)L.innerHTML='';shake(6,600);flash('radial-gradient(circle,#ff3d1f33,transparent 70%)',900,.9)}
+          if(gl)break;for(let i=0;i<50*n;i++){const a=rnd(-.6,.6),v=rnd(200,480);P({kind:'ember',color:'#ff5a1f',vx:Math.cos(a)*v*(Math.random()<.5?-1:1),vy:Math.sin(a)*v-80,vz:rnd(-100,250),g:-60,drag:.97,size:rnd(4,10),life:rnd(.8,1.5),glow:true})}break}
         case 'blackhole':{if(big){tableLayer(table,'hole',x,y,1800);const t=table;if(t){t.classList.remove('fx-suck');void t.offsetWidth;t.classList.add('fx-suck');setTimeout(()=>t.classList.remove('fx-suck'),1800)}}
-          const cols=['#b06bff','#7a5cff','#ff7ad9','#ffffff'];for(let i=0;i<(big?110:40);i++)P({kind:'vortex',ang:rnd(0,7),rad:rnd(80,tr?tr.width*.55:200),va:rnd(2,4),vrad:rnd(60,140),color:cols[i%4],size:rnd(2,4.5),life:big?1.7:1,glow:true});break}
-        case 'meteor':{if(big){tableLayer(table,'crater',x,y,1700);flash('#ff7a1a',300,.6);shake(12,550)}
+          if(gl)break;const cols=['#b06bff','#7a5cff','#ff7ad9','#ffffff'];for(let i=0;i<(big?110:40);i++)P({kind:'vortex',ang:rnd(0,7),rad:rnd(80,tr?tr.width*.55:200),va:rnd(2,4),vrad:rnd(60,140),color:cols[i%4],size:rnd(2,4.5),life:big?1.7:1,glow:true});break}
+        case 'meteor':{if(big){setTimeout(()=>{tableLayer(table,'crater',x,y,1700);flash('#ff7a1a',300,.6);shake(12,550)},gl?140:0)}if(gl)break;
           for(let i=0;i<40*n;i++){const a=rnd(Math.PI,Math.PI*2),v=rnd(200,520);P({kind:'rock',seed:rnd(0,9),color:'#3a2a22',vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:rnd(-80,300),g:900,size:rnd(4,10),life:rnd(.8,1.3),vr:rnd(-6,6)})}
           for(let i=0;i<60*n;i++){const a=rnd(0,7),v=rnd(100,400);P({kind:'ember',vx:Math.cos(a)*v,vy:Math.sin(a)*v-100,vz:rnd(-80,300),g:-60,drag:.96,size:rnd(4,10),life:rnd(.6,1.2),glow:true})}break}
       }
@@ -122,5 +132,5 @@
     return {big,tier,dur:big?(tier===3?1900:1300):900}}
 
   // aura kursi untuk pemilik efek Legenda
-  window.FX3D={play,TIER,NAME,ICON,TIERNAME,isLegend:id=>TIER[id]===3};
+  window.FX3D={play,preload,TIER,NAME,ICON,TIERNAME,isLegend:id=>TIER[id]===3,gl:()=>GL};
 })();

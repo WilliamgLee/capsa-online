@@ -727,3 +727,4 @@ a.btn{text-decoration:none;display:inline-flex;justify-content:center;align-item
 .tierlbl{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 7px;margin-bottom:2px}
 .tierlbl.t1{background:#ffffff1a;color:#cfe8da}.tierlbl.t2{background:#3fd2ff22;color:#7fdcff}.tierlbl.t3{background:#e8b931;color:#2a1d00}
 @media (prefers-reduced-motion:reduce){.fx3d-card,.fx3d-shadow,.fx3d-banner{animation-duration:.01s}#room.fx-shake{animation:none}}
+.fxgl-cv{position:fixed;inset:0;width:100vw!important;height:100vh!important;pointer-events:none;z-index:70}
