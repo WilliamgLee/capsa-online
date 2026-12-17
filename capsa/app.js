@@ -648,8 +648,9 @@ async function createRoom(pub){
   if(!code)return lobbyErr('Gagal membuat kode, coba lagi.');
   const t=net.now(),seats={s0:{k:'h',u:myId,name:nick}};
   [1,2,3].forEach(i=>seats['s'+i]={k:'b',bi:i-1,name:BOTN[i-1]});
-  try{await net.set('rooms/'+code,{meta:{game:pickG,host:myId,created:t,expires:t+12*3600e3},state:{game:pickG,phase:'idle',round:0,stake:10,seats,...(pub?{pub:true}:{})}})}
-  catch(e){return lobbyErr('Gagal membuat meja: '+e.message)}
+  const room={meta:{game:pickG,host:myId,created:t,expires:t+12*3600e3},state:{game:pickG,phase:'idle',round:0,stake:10,seats,...(pub?{pub:true}:{})}};
+  try{if(ACC)await net.update('',{['rooms/'+code]:room,['roomrl/'+ACC.uid]:t});else await net.set('rooms/'+code,room)}
+  catch(e){return lobbyErr(/permission|denied|PERMISSION/i.test(e.message||'')?'Pelan-pelan, tunggu beberapa detik sebelum membuat meja lagi.':'Gagal membuat meja: '+e.message)}
   await enterRoom(code,nick);if(pub){O.lobbyAt=0;lobbySync(true)}}
 
 // ---------- MAIN CEPAT (matchmaking) ----------
@@ -1027,7 +1028,7 @@ function renderPl(){const p=O.players[plPid]||{},blk=isBlk(p.uid);
   $('plReport').disabled=!p.uid||!ACC;$('plGift').disabled=!p.uid||!ACC;
   $('plKick').hidden=!O.isHost;$('plNote').textContent=!ACC?'Login dulu untuk blokir, laporkan, atau kirim chip.':!p.uid?'Pemain ini belum memakai versi terbaru.':blk?'Avatar, chat, dan reaksinya disembunyikan dari layarmu.':'';
   $('plWhy').hidden=true}
-$('plGift').onclick=()=>{const p=O.players[plPid];if(!p||!p.uid)return;giftPid=plPid;$('giftTo').textContent=p.name;$('giftAmt').value='';$('giftErr').textContent='';openPanel('gift')};
+$('plGift').onclick=()=>{const p=O.players[plPid];if(!p||!p.uid)return;if((S.level||1)<2)return toast('Kirim chip terbuka di <b>Level 2</b>. Main dulu sebentar ya.');giftPid=plPid;$('giftTo').textContent=p.name;$('giftAmt').value='';$('giftErr').textContent='';openPanel('gift')};
 $('plBlock').onclick=()=>{const p=O.players[plPid];if(!p||!p.uid||!ACC)return;S.blk=S.blk||{};
   if(S.blk[p.uid]){delete S.blk[p.uid];toast('Blokir '+esc(p.name)+' dibuka')}else{S.blk[p.uid]=String(p.name||'?').slice(0,16);toast(esc(p.name)+' diblokir')}
   save();renderPl();renderRoom();renderBlk()};
@@ -1045,6 +1046,7 @@ $('blkList').addEventListener('click',e=>{const b=e.target.closest('[data-unblk]
 $('giftQ').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)$('giftAmt').value=b.dataset.g});
 $('giftSend').onclick=async()=>{
   const p=giftPid&&O.players[giftPid],amt=Math.floor(+$('giftAmt').value),er=$('giftErr');er.textContent='';
+  if((S.level||1)<2)return er.textContent='Kirim chip terbuka di Level 2.';
   if(!p||!p.uid)return er.textContent='Pemain sudah tidak ada di meja.';
   if(!(amt>=1))return er.textContent='Isi jumlah chip dulu.';
   if(amt>Math.floor(S.on))return er.textContent='Chipmu tidak cukup.';
