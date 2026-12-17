@@ -517,7 +517,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .ring .oseat.turn,.ring .bot.turn{border-color:var(--gold);box-shadow:0 0 0 2px #e8b93166,0 6px 16px #000a}
 .ring .oseat.me{background:linear-gradient(180deg,#2a2412f0,#16130bf5);border-color:#e8b93155}
 .ring .bn{font-size:12px;gap:5px;flex-wrap:nowrap;white-space:nowrap;flex-direction:row!important;justify-content:center;max-width:124px;overflow:hidden;text-overflow:ellipsis}
-.ring .bn .av{width:30px;height:30px;font-size:17px;margin:0;box-shadow:0 0 0 2px #0008}
+.ring .bn .av{width:30px;height:30px;font-size:17px;margin:0}
 .ring small{font-size:10.5px}
 .ring .cards{padding-left:16px;min-height:50px}.ring .card{width:34px;height:48px;margin-left:-16px;border-radius:5px}
 .ring .card .mid{font-size:15px}.ring .card .c1,.ring .card .c2{font-size:9.5px;top:3px;left:4px}.ring .card .c2{top:auto;left:auto;bottom:3px;right:4px}
@@ -576,3 +576,66 @@ input,textarea{-webkit-user-select:text;user-select:text}
 @media (min-width:760px),(orientation:landscape) and (min-width:560px){.ring .oseat:not(.me) .pkc .card{width:32px;height:46px}}
 .ring .pkc .card.back{margin-left:-14px!important}.ring .pkc .card.back:first-child{margin-left:0!important}
 .pkact .btn{white-space:nowrap;font-size:15px;padding:0 6px}
+
+/* ===================== TOKO ===================== */
+.shophead{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.shophead>div{display:flex;flex-direction:column}.shophead small{color:var(--mute);font-size:12px}.shophead b{font-size:20px;color:var(--gold)}
+.shophead .btn{margin-left:auto;display:inline-flex;gap:6px;align-items:center;color:#ff7aa8;border-color:#ff7aa855}
+.shophead .ic{width:18px;height:18px}
+.shoptabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#ffffff0d;border-radius:12px;padding:3px;margin-bottom:10px}
+.shoptabs button{min-height:36px;border-radius:9px;background:none;color:var(--mute);font-weight:700;font-size:13px}
+.shoptabs button.on{background:#ffffff1a;color:#fff}
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.sitem{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:14px;background:#0000002e;border:1px solid #ffffff14;text-align:center}
+.sitem.owned{border-color:#e8b93140}
+.sitem b{font-size:15px}.sitem small{color:var(--mute);font-size:12px;min-height:16px}
+.sitem .btn{width:100%;min-height:38px;font-size:14px;margin-top:2px}
+.sprev{height:64px;display:grid;place-items:center;cursor:default}.sprev[data-try]{cursor:pointer}
+.av.big{width:46px;height:46px;font-size:26px;margin:0}
+.sw.big{display:block;width:84px;height:50px;border-radius:999px;border:6px solid #3a2414}
+.tbl-royal{background:radial-gradient(ellipse at 50% 30%,#1f4a9a,#12306a 50%,#0a1d45)}.tbl-velvet{background:radial-gradient(ellipse at 50% 30%,#9a1c40,#74102c 50%,#470818)}
+.tbl-midnight{background:radial-gradient(ellipse at 50% 30%,#2a3370,#161b3d 50%,#0a0d22)}.tbl-jade{background:radial-gradient(ellipse at 50% 30%,#16917e,#0c6a5c 50%,#06433a)}
+.sitem .cbprev .card{width:40px;height:57px}
+.fxprev{font-size:40px;filter:drop-shadow(0 0 10px #fff6)}
+.sbar{width:100%;height:8px;border-radius:9px;background:#ffffff14;overflow:hidden;margin-top:6px}.sbar i{display:block;height:100%;background:var(--gold)}
+@media(max-width:520px){.menu{grid-template-columns:repeat(8,minmax(0,1fr))!important}.menu button{font-size:10px}}
+/* kartu belakang eksklusif (juga terlihat lawan di kursinya) */
+.cb-red{--cbbg:repeating-linear-gradient(45deg,#8e1d24 0 6px,#a8262e 6px 12px);--cbbd:#f3efe2}
+.cb-blue,.cb-gold,.cb-diamond{--cbbd:#f3efe2}
+.cb-dragon{--cbbg:radial-gradient(circle at 50% 100%,#ff4d2e 0 30%,transparent 31%) 0 0/10px 8px,radial-gradient(circle at 50% 100%,#6b0e0e 0 45%,transparent 46%) 0 0/10px 8px,#2a0505;--cbbd:#e8b931}
+.cb-neon{--cbbg:linear-gradient(90deg,transparent 47%,#ff3df2 48% 52%,transparent 53%),linear-gradient(0deg,transparent 47%,#2ef2ff 48% 52%,transparent 53%),radial-gradient(circle,#2a0f4a,#0b0418);--cbbd:#2ef2ff}
+.cb-galaxy{--cbbg:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 80%,#fff,transparent),radial-gradient(1px 1px at 85% 20%,#fff,transparent),radial-gradient(ellipse at 30% 40%,#7b3fd6,transparent 60%),radial-gradient(ellipse at 70% 70%,#d63f9a,transparent 55%),#0b0a24;--cbbd:#c9b6ff}
+.cb-royal{--cbbg:radial-gradient(circle at 50% 50%,#e8b931 0 14%,#0b1f4d 15% 22%,#e8b931 23% 26%,transparent 27%),repeating-linear-gradient(45deg,#0b1f4d 0 4px,#13307a 4px 8px);--cbbd:#e8b931}
+/* bingkai toko (animasi, terlihat pemain lain) */
+.av.fr-fire,.av.fr-neon,.av.fr-bolt,.av.fr-shine,.av.fr-crown,.av.fr-jutawan,.av.fr-sultan,.av.fr-miliarder,.av.fr-sup{overflow:visible;position:relative}
+.fr-fire{box-shadow:0 0 0 2px #ff7a1a,0 0 10px 2px #ff4d00;animation:frFire .7s ease-in-out infinite alternate}
+@keyframes frFire{to{box-shadow:0 0 0 2px #ffc21a,0 -3px 16px 4px #ff3d00}}
+.fr-neon{box-shadow:0 0 0 2px #2ef2ff,0 0 12px #2ef2ff;animation:frNeon 1.6s linear infinite}
+@keyframes frNeon{50%{box-shadow:0 0 0 2px #ff3df2,0 0 14px #ff3df2}}
+.fr-bolt{box-shadow:0 0 0 2px #8fd0ff,0 0 8px #4aa8ff;animation:frBolt 1.8s steps(1) infinite}
+@keyframes frBolt{0%,100%{box-shadow:0 0 0 2px #8fd0ff,0 0 8px #4aa8ff}10%{box-shadow:0 0 0 3px #fff,0 0 22px 4px #7fc4ff}14%{box-shadow:0 0 0 2px #8fd0ff,0 0 8px #4aa8ff}18%{box-shadow:0 0 0 3px #fff,0 0 18px 3px #7fc4ff}}
+.fr-shine{box-shadow:0 0 0 3px #e8b931,0 0 14px #ffd76a;animation:frShine 2.2s ease-in-out infinite}
+@keyframes frShine{50%{box-shadow:0 0 0 3px #fff3c4,0 0 22px 4px #ffd76a}}
+.fr-crown{box-shadow:0 0 0 3px #e8b931,0 0 12px #e8b931aa}
+.fr-crown::after{content:'👑';position:absolute;top:-.62em;left:50%;transform:translateX(-50%) rotate(-8deg);font-size:.62em;line-height:1;filter:drop-shadow(0 1px 2px #000)}
+.fr-jutawan{box-shadow:0 0 0 2px #3ad07a,0 0 0 4px #e8b931,0 0 10px #3ad07a}
+.fr-sultan{box-shadow:0 0 0 2px #e8b931,0 0 0 4px #7a2fd0,0 0 0 5px #e8b931,0 0 14px #b06bff}
+.fr-miliarder{box-shadow:0 0 0 3px #fff,0 0 16px #8fe9ff;animation:frMil 3s linear infinite}
+@keyframes frMil{0%{box-shadow:0 0 0 3px #ff5f8f,0 0 16px #ff5f8f}33%{box-shadow:0 0 0 3px #ffe15f,0 0 16px #ffe15f}66%{box-shadow:0 0 0 3px #5fe9ff,0 0 16px #5fe9ff}100%{box-shadow:0 0 0 3px #ff5f8f,0 0 16px #ff5f8f}}
+.fr-sup{box-shadow:0 0 0 2px #ff6fa5,0 0 12px #ff3d84;animation:frSup 1.4s ease-in-out infinite}
+@keyframes frSup{50%{box-shadow:0 0 0 3px #ffb3cf,0 0 18px #ff3d84}}
+.supb{font-style:normal;font-size:.8em;margin:0 2px}
+/* efek naruh kartu */
+.fxb{position:fixed;z-index:60;pointer-events:none;width:0;height:0}
+.fxb span{position:absolute;left:0;top:0;font-size:22px;transform:translate(-50%,-50%);animation:fxOut .9s cubic-bezier(.2,.7,.3,1) forwards}
+.fxb .ring{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:3px solid #fff;animation:fxRing .55s ease-out forwards}
+.fx-fire .ring{border-color:#ff7a1a;box-shadow:0 0 20px #ff4d00}.fx-ice .ring{border-color:#bdf0ff;box-shadow:0 0 20px #7fdcff}.fx-bolt .ring{border-color:#9fd2ff;box-shadow:0 0 26px #4aa8ff}.fx-spark .ring{border-color:#fff3c4;box-shadow:0 0 20px #ffd76a}
+.fx-confetti span{width:8px;height:12px;border-radius:2px;background:hsl(calc(var(--dx) * 7),90%,60%)}
+.fx-confetti span:nth-child(3n){background:#ffd23f}.fx-confetti span:nth-child(3n+1){background:#3fd2ff}.fx-confetti span:nth-child(3n+2){background:#ff4f8b}
+.fx-confetti .ring{border-color:#fff8}
+@keyframes fxOut{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}70%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1) rotate(40deg)}}
+@keyframes fxRing{from{transform:scale(.3);opacity:1}to{transform:scale(1.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fxb span{animation-duration:.01s}.fr-fire,.fr-neon,.fr-bolt,.fr-shine,.fr-miliarder,.fr-sup{animation:none}}
+a.btn{text-decoration:none;display:inline-flex;justify-content:center;align-items:center}
+.suphero{display:flex;gap:14px;align-items:center;margin-bottom:12px}.suphero .av{flex:none}
+.suplist{margin:0 0 14px;padding-left:20px;line-height:1.5;color:#d8e8dd}.suplist li{margin-bottom:6px}

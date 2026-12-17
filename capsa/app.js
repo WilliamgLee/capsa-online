@@ -33,8 +33,8 @@ fixS();
 // Sudah login: database users/<uid>/save (ikut ke perangkat mana pun) + salinan lokal.
 let ACC=null,cloudT=0;
 const save=()=>{
-  weekSync();
-  try{if(O.code&&O.net)O.net.update(O.rp+'/players/'+myId,{bank:Math.floor(S.on),av:S.av||'🙂',fr:S.fr||''}).catch(()=>{})}catch(e){}// stok poker dibaca host dari sini
+  weekSync();if(typeof S.on==='number')S.oPeak=Math.max(S.oPeak||0,S.on);
+  try{if(O.code&&O.net)O.net.update(O.rp+'/players/'+myId,{bank:Math.floor(S.on),av:S.av||'🙂',fr:myFr(),cb:myCb(),fx:myFx()}).catch(()=>{})}catch(e){}// stok poker dibaca host dari sini
   if(!ACC){try{localStorage.setItem('bj-malam',JSON.stringify(S))}catch(e){}return}
   try{localStorage.setItem('bj-malam:'+ACC.uid,JSON.stringify(S))}catch(e){}
   clearTimeout(cloudT);const acc=ACC,snap=JSON.parse(JSON.stringify(S));snap.bank=Math.floor(S.on);
@@ -113,11 +113,61 @@ const pidBlk=pid=>{const p=O.players&&O.players[pid];return!!(p&&isBlk(p.uid))};
 // isi lingkaran avatar: foto (kalau av==='pic' dan fotonya ada) atau emoji dari daftar resmi
 function avInner(av,uid){if(isBlk(uid))return'🙂';if(av==='pic'){const p=picOf(uid);return okPic(p)?`<img src="${p}" alt="">`:'🙂'}return AVS.some(a=>a[0]===av)?av:'🙂'}
 // ---- tema: warna meja & belakang kartu, terbuka per level, hanya tampilan di HP sendiri ----
-const TBL=[['green','Hijau',1,'#0f5a3a','#0a3d28','#177a50'],['red','Marun',3,'#6a1420','#450c15','#8a1e2c'],['blue','Biru',6,'#123a6b','#0b2547','#1b5294'],['purple','Ungu',9,'#3d1a63','#260f40','#55248a'],['black','Hitam',12,'#1d1d22','#0f0f12','#2e2e36']];
-const CBK=[['red','Merah',1],['blue','Biru',2],['gold','Emas',5],['black','Hitam',8],['diamond','Wajik',11]];
-function applyTheme(){const t=TBL.find(x=>x[0]===S.tbl&&S.level>=x[2])||TBL[0],r=document.documentElement.style;
+const TBL=[['green','Hijau',1,'#0f5a3a','#0a3d28','#177a50'],['red','Marun',3,'#6a1420','#450c15','#8a1e2c'],['blue','Biru',6,'#123a6b','#0b2547','#1b5294'],['purple','Ungu',9,'#3d1a63','#260f40','#55248a'],['black','Hitam',12,'#1d1d22','#0f0f12','#2e2e36'],['royal','Royal',0,'#12306a','#0a1d45','#1f4a9a'],['velvet','Beludru',0,'#74102c','#470818','#9a1c40'],['midnight','Tengah Malam',0,'#161b3d','#0a0d22','#2a3370'],['jade','Giok',0,'#0c6a5c','#06433a','#16917e']];
+const CBK=[['red','Merah',1],['blue','Biru',2],['gold','Emas',5],['black','Hitam',8],['diamond','Wajik',11],['dragon','Naga',0],['neon','Neon',0],['galaxy','Galaksi',0],['royal','Kerajaan',0]];
+// ---------- TOKO ----------
+// Item kosmetik dibeli pakai chip ONLINE + syarat level. Tidak ada yang bisa dibeli pakai uang sungguhan.
+// [jenis, id, nama, level minimal, harga chip]
+const SHOP=[['fr','fire','Api',5,5000],['fr','neon','Neon',8,15000],['fr','bolt','Petir',12,40000],['fr','shine','Emas Berkilau',15,100000],['fr','crown','Mahkota',20,250000],
+  ['tbl','royal','Royal',6,8000],['tbl','velvet','Beludru',10,20000],['tbl','midnight','Tengah Malam',14,50000],['tbl','jade','Giok',18,120000],
+  ['cb','dragon','Naga',7,10000],['cb','neon','Neon',11,25000],['cb','galaxy','Galaksi',16,75000],['cb','royal','Kerajaan',22,200000],
+  ['fx','spark','Kilau',4,5000],['fx','fire','Api',9,20000],['fx','ice','Es',13,40000],['fx','bolt','Petir',17,80000],['fx','confetti','Konfeti',20,150000]];
+// bingkai pencapaian chip online (tidak dijual) + bingkai Supporter (dipasang manual oleh developer lewat supporters/<uid>)
+const MS=[['jutawan','Jutawan',1e6],['sultan','Sultan',1e8],['miliarder','Miliarder',1e9]];
+const DON_URL='';// isi link donasi di sini nanti (mis. Saweria/Trakteer)
+const FXE={spark:'✨',fire:'🔥',ice:'❄️',bolt:'⚡',confetti:'🎉'};
+const isShop=(t,k)=>SHOP.some(x=>x[0]===t&&x[1]===k),own=(t,k)=>!!(S.own&&S.own[t+':'+k]);
+const tblOK=x=>isShop('tbl',x[0])?own('tbl',x[0]):S.level>=x[2],cbOK=x=>isShop('cb',x[0])?own('cb',x[0]):S.level>=x[2];
+const SUP={};// cache supporters/<uid>
+const msOK=k=>{const m=MS.find(x=>x[0]===k);return !!m&&(S.oPeak||0)>=m[2]};
+function frOK(f){if(!f)return true;if(f==='sup')return !!(ACC&&SUP[ACC.uid]);if(isShop('fr',f))return own('fr',f);if(MS.some(m=>m[0]===f))return msOK(f);const x=FRS.find(q=>q[0]===f);return !!x&&Object.keys(S.ach).length>=x[2]}
+let FRALL_=null;const FRALL={has:f=>(FRALL_=FRALL_||new Set([...FRS.map(f=>f[0]),...SHOP.filter(x=>x[0]==='fr').map(x=>x[1]),...MS.map(m=>m[0]),'sup'])).has(f)};
+const myCb=()=>{const c=CBK.find(x=>x[0]===S.cbk&&cbOK(x));return c?c[0]:''},myFx=()=>S.fx&&own('fx',S.fx)?S.fx:'',myFr=()=>frOK(S.fr)?S.fr||'':'';
+let shopTab='fr',shopAsk='';
+function renderShop(){if(!$('shopGrid'))return;$('shopBank').textContent=fmt(S.on);$('shopLvl').textContent=S.level;
+  document.querySelectorAll('#shopTabs [data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===shopTab));
+  $('shopNote').textContent=ACC?'Beli pakai chip online. Tiap item butuh level tertentu. Semua cuma tampilan, tidak bikin menang lebih sering.':'Login dulu supaya bisa belanja pakai chip online.';
+  const av=avInner(S.av||'🙂',ACC&&ACC.uid);
+  if(shopTab==='ms'){
+    $('shopGrid').innerHTML=MS.map(([k,n,need])=>{const ok=msOK(k);return `<div class="sitem${ok?' owned':''}"><span class="sprev"><span class="av big fr-${k}">${av}</span></span><b>${n}</b><small>${ok?'Terbuka':'Puncak chip online '+fmt(need)}</small>${ok?`<button type="button" class="btn ghost" data-use="fr:${k}">${S.fr===k?'Dipakai':'Pakai'}</button>`:`<div class="sbar"><i style="width:${Math.min(100,(S.oPeak||0)/need*100)}%"></i></div>`}</div>`}).join('')
+      +`<div class="sitem${frOK('sup')?' owned':''}"><span class="sprev"><span class="av big fr-sup">${av}</span></span><b>Supporter ❤️</b><small>${frOK('sup')?'Terima kasih sudah mendukung!':'Untuk donatur sukarela'}</small>${frOK('sup')?`<button type="button" class="btn ghost" data-use="fr:sup">${S.fr==='sup'?'Dipakai':'Pakai'}</button>`:'<button type="button" class="btn ghost" data-sup="1">Dukung</button>'}</div>`;
+    return}
+  $('shopGrid').innerHTML=SHOP.filter(x=>x[0]===shopTab).map(([t,k,n,lv,p])=>{const id=t+':'+k,has=own(t,k),cur=t==='fr'?S.fr===k:t==='tbl'?S.tbl===k:t==='cb'?S.cbk===k:S.fx===k;
+    const prev=t==='fr'?`<span class="av big fr-${k}">${av}</span>`:t==='tbl'?`<span class="sw big tbl-${k}"></span>`:t==='cb'?`<span class="cbprev cb-${k}"><span class="card back"></span></span>`:`<span class="fxprev">${FXE[k]}</span>`;
+    let btn;if(has)btn=`<button type="button" class="btn ${cur?'gold':'ghost'}" data-use="${id}">${cur?(t==='fx'?'Lepas':'Dipakai'):'Pakai'}</button>`;
+    else if(S.level<lv)btn=`<button type="button" class="btn ghost" disabled>Level ${lv}</button>`;
+    else btn=`<button type="button" class="btn ${shopAsk===id?'gold':'ghost'}" data-buy="${id}" ${!ACC||S.on<p?'disabled':''}>${shopAsk===id?'Yakin? '+fmt(p):fmt(p)+' chip'}</button>`;
+    return `<div class="sitem${has?' owned':''}"><span class="sprev"${t==='fx'?` data-try="${k}"`:''}>${prev}</span><b>${n}</b><small>${has?'Milikmu':'Lv '+lv+' · '+fmt(p)}${t==='fx'?' · ketuk untuk coba':''}</small>${btn}</div>`}).join('')}
+function shopUse(id){const [t,k]=id.split(':');
+  if(t==='fr'){if(!frOK(k))return;S.fr=k}else if(t==='tbl')S.tbl=k;else if(t==='cb')S.cbk=k;else if(t==='fx')S.fx=S.fx===k?'':k;
+  sfx.chip();save();render();if(O.code)renderRoom()}
+function shopBuy(id){const it=SHOP.find(x=>x[0]+':'+x[1]===id);if(!it||!ACC)return;const [t,k,n,lv,p]=it;
+  if(own(t,k)||S.level<lv)return;if(S.on<p)return toast('Chip online kurang untuk beli '+esc(n)+'.');
+  if(shopAsk!==id){shopAsk=id;renderShop();clearTimeout(shopBuy.t);shopBuy.t=setTimeout(()=>{shopAsk='';renderShop()},4000);return}
+  shopAsk='';S.on-=p;S.own=S.own||{};S.own[id]=1;Snd.sample('buy',.9);toast('<b>'+esc(n)+'</b> sudah jadi milikmu!');shopUse(id)}
+function fxBurst(k,x,y){const e=FXE[k];if(!e)return;const d=document.createElement('div');d.className='fxb fx-'+k;d.style.left=x+'px';d.style.top=y+'px';
+  let h='<i class="ring"></i>';for(let i=0;i<10;i++){const a=i*36+Math.random()*20,r=40+Math.random()*30;h+=`<span style="--dx:${(Math.cos(a*Math.PI/180)*r).toFixed(0)}px;--dy:${(Math.sin(a*Math.PI/180)*r).toFixed(0)}px;animation-delay:${(Math.random()*.08).toFixed(2)}s">${k==='confetti'?'':e}</span>`}
+  d.innerHTML=h;document.body.appendChild(d);setTimeout(()=>d.remove(),1100)}
+function fxTry(k,el){Snd.sample('fx_'+k,.8);const r=el.getBoundingClientRect();fxBurst(k,r.left+r.width/2,r.top+r.height/2)}
+// kursi lawan memakai belakang kartu miliknya sendiri (terlihat semua orang)
+function seatDeco(){if(!O.code||!O.st)return;const st=O.st;
+  document.querySelectorAll('#room [data-k],#room [data-sk]').forEach(el=>{const k=el.dataset.k||el.dataset.sk,s=st.seats&&st.seats[k];let cb='red';
+    if(s&&s.k==='h'){const p=O.players[s.u]||{};if(CBK.some(x=>x[0]===p.cb))cb=p.cb;supCheck(p.uid)}
+    CBK.forEach(x=>el.classList.toggle('cb-'+x[0],x[0]===cb))})}
+function supCheck(uid){if(!uid||uid in SUP||!O.net)return;SUP[uid]=false;O.net.get('supporters/'+uid).then(v=>{if(v===true){SUP[uid]=true;renderRoom()}}).catch(()=>{})}
+function applyTheme(){const t=TBL.find(x=>x[0]===S.tbl&&tblOK(x))||TBL[0],r=document.documentElement.style;
   r.setProperty('--felt',t[3]);r.setProperty('--felt2',t[4]);r.setProperty('--felt3',t[5]);
-  const c=CBK.find(x=>x[0]===S.cbk&&S.level>=x[2])||CBK[0];CBK.forEach(x=>document.body.classList.toggle('cb-'+x[0],x===c&&x[0]!=='red'));
+  const c=CBK.find(x=>x[0]===S.cbk&&cbOK(x))||CBK[0];CBK.forEach(x=>document.body.classList.toggle('cb-'+x[0],x===c&&x[0]!=='red'));
   try{document.querySelector('meta[name=theme-color]').content=t[4]}catch(e){}}
 const FRS=[['','Tanpa bingkai',0],['bronze','Perunggu',3],['silver','Perak',7],['gold','Emas',11],['legend','Legenda',15]];
 const BOTAV=['🧔','👩','🧑','👱‍♀️','👴','🧑‍🦱'];
@@ -182,11 +232,11 @@ function render(){
   $('dotBonus').hidden=!can;renderQuests();
   const nAch=Object.keys(S.ach).length;
   applyTheme();
-  $('tblGrid').innerHTML=TBL.map(([k,n,l,a,b,c])=>`<button type="button" data-tbl="${k}" class="${(S.tbl||'green')===k?'on':''}" ${S.level<l?'disabled':''}><span class="sw" style="background:radial-gradient(ellipse at 50% 30%,${c},${a} 50%,${b})"></span>${S.level<l?'Lv'+l:n}</button>`).join('');
-  $('cbGrid').innerHTML=CBK.map(([k,n,l])=>`<button type="button" data-cbk="${k}" class="${(S.cbk||'red')===k?'on':''}" ${S.level<l?'disabled':''}><span class="cbprev cb-${k}"><span class="card back"></span></span>${S.level<l?'Lv'+l:n}</button>`).join('');
+  $('tblGrid').innerHTML=TBL.filter(x=>!isShop('tbl',x[0])||own('tbl',x[0])).map(([k,n,l,a,b,c])=>`<button type="button" data-tbl="${k}" class="${(S.tbl||'green')===k?'on':''}" ${S.level<l?'disabled':''}><span class="sw" style="background:radial-gradient(ellipse at 50% 30%,${c},${a} 50%,${b})"></span>${S.level<l?'Lv'+l:n}</button>`).join('');
+  $('cbGrid').innerHTML=CBK.filter(x=>!isShop('cb',x[0])||own('cb',x[0])).map(([k,n,l])=>`<button type="button" data-cbk="${k}" class="${(S.cbk||'red')===k?'on':''}" ${S.level<l?'disabled':''}><span class="cbprev cb-${k}"><span class="card back"></span></span>${S.level<l?'Lv'+l:n}</button>`).join('');
   renderBlk();const myPic=ACC?picOf(ACC.uid):null;$('picDel').hidden=!okPic(myPic);
   $('avGrid').innerHTML=`<button data-av="pic" class="${S.av==='pic'?'on':''}" aria-label="${okPic(myPic)?'Pakai foto':'Upload foto'}">${okPic(myPic)?`<span class="av big"><img src="${myPic}" alt=""></span>`:'<b class="plus">+</b><small>Foto</small>'}</button>`+AVS.map(([a,l])=>`<button data-av="${a}" class="${(S.av||'🙂')===a?'on':''}" ${S.level<l?'disabled':''} aria-label="Avatar ${a}${S.level<l?', terbuka level '+l:''}">${S.level<l?`<svg class="lock"><use href="#i-lock"/></svg><small>Lv${l}</small>`:a}</button>`).join('');
-  $('frGrid').innerHTML=FRS.map(([f,nm,n])=>`<button data-fr="${f}" class="${(S.fr||'')===f?'on':''}" ${nAch<n?'disabled':''}><span class="av${f?' fr-'+f:''}">${avInner(S.av||'🙂',ACC&&ACC.uid)}</span>${nAch<n?n+' capaian':nm}</button>`).join('');
+  $('frGrid').innerHTML=[...FRS.map(f=>[f[0],f[1],f[2]]),...SHOP.filter(x=>x[0]==='fr'&&own('fr',x[1])).map(x=>[x[1],x[2],0]),...MS.filter(m=>msOK(m[0])).map(m=>[m[0],m[1],0]),...(frOK('sup')?[['sup','Supporter',0]]:[])].map(([f,nm,n])=>`<button data-fr="${f}" class="${(S.fr||'')===f?'on':''}" ${nAch<n?'disabled':''}><span class="av${f?' fr-'+f:''}">${avInner(S.av||'🙂',ACC&&ACC.uid)}</span>${nAch<n?n+' capaian':nm}</button>`).join('');renderShop();
   $('hist').innerHTML=(S.hist||[]).slice().reverse().map(h=>{const d=new Date(h.t);return `<div><small>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</small><span>${esc(h.g)}${h.d?` <small>${esc(h.d)}</small>`:''}</span><b class="${h.n>0?'up':h.n<0?'dn':''}">${h.n>0?'+':''}${fmt(h.n)}</b></div>`}).join('')||'<small>Belum ada ronde. Main dulu!</small>';
   $('dailyNote').textContent=`Beruntun ${S.dayStreak} hari. Datang tiap hari, bonusnya naik.`;
   const wr=S.hands?Math.round(S.wins/S.hands*100):0;
@@ -437,9 +487,15 @@ $('ambBtn').onclick=()=>{Snd.setAmb(!Snd.ambOn);ambUI();if(Snd.ambOn&&Snd.muted)
 $('avGrid').addEventListener('click',e=>{const b=e.target.closest('[data-av]');if(!b||b.disabled)return;
   if(b.dataset.av==='pic'){if(!ACC)return toast('Login dulu untuk pakai foto sendiri');if(!okPic(PIC[ACC.uid])||S.av==='pic')return $('picIn').click()}
   S.av=b.dataset.av;sfx.chip();save();render();if(O.code)renderRoom()});
+$('shopTabs').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;shopTab=b.dataset.st;shopAsk='';renderShop()});
+$('shopGrid').addEventListener('click',e=>{const b=e.target.closest('[data-buy],[data-use],[data-sup],[data-try]');if(!b||b.disabled)return;
+  if(b.dataset.buy)shopBuy(b.dataset.buy);else if(b.dataset.use)shopUse(b.dataset.use);else if(b.dataset.sup)openPanel('support');else if(b.dataset.try)fxTry(b.dataset.try,b)});
+$('supBtn').onclick=()=>openPanel('support');
+$('donLink').addEventListener('click',e=>{if(!DON_URL){e.preventDefault();toast('Link donasi belum tersedia. Nanti diumumkan di sini.')}});
+if(DON_URL){$('donLink').href=DON_URL;$('donLink').target='_blank';$('donLink').rel='noopener';$('donLink').textContent='Donasi sukarela';$('donLink').removeAttribute('aria-disabled')}
 $('tblGrid').addEventListener('click',e=>{const b=e.target.closest('[data-tbl]');if(!b||b.disabled)return;S.tbl=b.dataset.tbl;sfx.chip();save();render()});
 $('cbGrid').addEventListener('click',e=>{const b=e.target.closest('[data-cbk]');if(!b||b.disabled)return;S.cbk=b.dataset.cbk;sfx.chip();save();render()});
-$('frGrid').addEventListener('click',e=>{const b=e.target.closest('[data-fr]');if(!b||b.disabled)return;S.fr=b.dataset.fr;sfx.chip();save();render();if(O.code)renderRoom()});
+$('frGrid').addEventListener('click',e=>{const b=e.target.closest('[data-fr]');if(!b||b.disabled||!frOK(b.dataset.fr))return;S.fr=b.dataset.fr;sfx.chip();save();render();if(O.code)renderRoom()});
 let mode='bj';
 const HASH={bj:'blackjack',cp:'capsa',on:'online',home:''};
 function setMode(m){mode=m;$('homeView').hidden=m!=='home';$('homeBtn').hidden=m==='home';document.querySelector('.chipstat').hidden=m==='home';if(m==='home'){homeStep('hMain');$('hOn').textContent=fmt(S.on);$('hOff').textContent=fmt(S.off)}$('bjView').hidden=m!=='bj';$('cpView').hidden=m!=='cp';$('onView').hidden=m!=='on';$('streakBox').hidden=m!=='bj';
@@ -533,7 +589,7 @@ async function enterRoom(code,nick){
   const me=O.rp+'/players/'+myId;
   const prev=await net.get(me).catch(()=>null);
   O.joined=prev&&prev.joined||net.now();
-  const hello=()=>{if(O.code!==code)return;net.update(me,{name:nick,uid:ACC?ACC.uid:'',bank:Math.floor(S.bank),av:S.av||'🙂',fr:S.fr||'',online:true,seen:net.now(),joined:O.joined});net.onDisconnect(me+'/online',false)};
+  const hello=()=>{if(O.code!==code)return;net.update(me,{name:nick,uid:ACC?ACC.uid:'',bank:Math.floor(S.bank),av:S.av||'🙂',fr:myFr(),cb:myCb(),fx:myFx(),online:true,seen:net.now(),joined:O.joined});net.onDisconnect(me+'/online',false)};
   hello();
   O.unsub.push(net.on(O.rp+'/meta',v=>{if(O.meta&&v&&v.host!==O.meta.host){const p=O.players[v.host];addSys('Host meja sekarang: '+(v.host===myId?'kamu':(p&&p.name||'pemain lain'))+'.')}O.meta=v;if(!v){addSys('Meja sudah dihapus.');}changed()}));
   O.unsub.push(net.on(O.rp+'/players',v=>{O.players=v||{};O.plLoaded=true;presence();changed()}));
@@ -758,6 +814,7 @@ function showFx(v){
     document.body.appendChild(d);setTimeout(()=>d.remove(),1900);tone(1200,.05,'sine',.04)}
   if(O.isHost&&ent.length>20){const u={};ent.sort((a,b)=>(a[1].ts||0)-(b[1].ts||0)).slice(0,ent.length-10).forEach(([k])=>u[k]=null);O.net.update(O.rp+'/fx',u)}}
 
+{const _rr=renderRoom;renderRoom=function(){_rr();seatDeco()}}
 // ---------- MEJA KASINO: kursi melingkar ----------
 // Anak-anak elemen .ring diposisikan di sepanjang elips meja (dalam persen), jadi renderer tiap game tidak perlu diubah.
 // data-ring: all = semua kursi termasuk kamu (kamu di bawah) · top = lawan di busur atas · arc = busur bawah (meja blackjack)
@@ -778,11 +835,13 @@ addEventListener('resize',()=>document.querySelectorAll('.ring').forEach(ringLay
 // Suara + label singkat di atas kursi setiap ada aksi baru (dari kamu, pemain lain, maupun bot).
 const ACTS={fold:['Fold','a_fold'],check:['Check','a_check'],call:['Call','a_call'],raise:['Raise','a_raise'],allin:['All in!','a_allin'],
   hit:['Ambil','a_hit'],stand:['Berhenti','a_stand'],dbl:['Gandakan','a_double'],split:['Pisah','a_split'],pass:['Pass','a_pass'],tutup:['Tutup!','a_tutup']};
-function actFx(st){const x=st.lx;if(!x||!ACTS[x.t])return;if(O.lxN===null){O.lxN=x.n;return}if(!(x.n>O.lxN))return;O.lxN=x.n;
+function actFx(st){const x=st.lx;if(!x||!(ACTS[x.t]||x.t==='play'||x.t==='buang'))return;if(O.lxN===null){O.lxN=x.n;return}if(!(x.n>O.lxN))return;O.lxN=x.n;
   const s=st.seats&&st.seats[x.k];if(s&&s.k==='h'&&isBlk((O.players[s.u]||{}).uid))return;
-  Snd.sample(ACTS[x.t][1],.9);
+  const pl=s&&s.k==='h'?O.players[s.u]||{}:{},fx=FXE[pl.fx]?pl.fx:'';
+  if(ACTS[x.t])Snd.sample(ACTS[x.t][1],.9);if(fx)Snd.sample('fx_'+fx,ACTS[x.t]?.55:.8);
   requestAnimationFrame(()=>{const q=CSS.escape(x.k),el=document.querySelector(`#room [data-k="${q}"],#room [data-sk="${q}"]`)||(x.k===myKey()&&(document.querySelector('#room .rmhand:not(:empty)')||$('roomCode')));if(!el)return;const r=el.getBoundingClientRect();
-    const d=document.createElement('div');d.className='actb a-'+x.t;d.textContent=ACTS[x.t][0];d.style.left=(r.left+r.width/2)+'px';d.style.top=(r.top+4)+'px';
+    if(fx)fxBurst(fx,r.left+r.width/2,r.top+r.height/2);
+    if(!ACTS[x.t])return;const d=document.createElement('div');d.className='actb a-'+x.t;d.textContent=ACTS[x.t][0];d.style.left=(r.left+r.width/2)+'px';d.style.top=(r.top+4)+'px';
     document.body.appendChild(d);setTimeout(()=>d.remove(),1600)})}
 
 // ---------- CHAT CEPAT ----------
@@ -861,7 +920,7 @@ function watchGifts(net,uid){if(giftOff){try{giftOff()}catch(e){}giftOff=null}if
 const sName=s=>s?(s.k==='b'?s.name:s.name):'—';
 // avatar + bingkai di samping nama kursi (bot punya avatar tetap)
 function avHTML(st,k){const s=st&&st.seats&&st.seats[k];if(!s||s.k==='e')return'';let av,fr='';
-  if(s.k==='b')av=BOTAV[(s.bi||0)%BOTAV.length];else{const p=O.players[s.u]||{};av=avInner(p.av,p.uid);fr=FRS.some(f=>f[0]===p.fr)?p.fr:''}
+  if(s.k==='b')av=BOTAV[(s.bi||0)%BOTAV.length];else{const p=O.players[s.u]||{};av=avInner(p.av,p.uid);fr=FRALL.has(p.fr)?p.fr:'';if(p.uid&&SUP[p.uid])return `<span class="av${fr?' fr-'+fr:''}">${av}</span><i class="supb" title="Supporter">❤️</i>`}
   return `<span class="av${fr?' fr-'+fr:''}">${av}</span>`}
 function renderRoom(){
   if(O.st&&O.code){const mb=minBank(O.st),low=S.on<mb;if(low&&!O.lowWarn){O.lowWarn=1;toast('Chip online-mu kurang dari '+fmt(mb)+', jadi kamu menonton dulu. Ambil bonus harian, selesaikan quest, atau minta teman kirim chip')}if(!low)O.lowWarn=0}
@@ -1145,7 +1204,7 @@ function rmDraw(st,src,t){const k=st.turn;let c;
   else{let dk=st.deck?st.deck.split(','):[];if(!dk.length){const p=st.pile?st.pile.split(','):[];const top=p.pop();dk=shuffle(p);st.pile=top||''}
     if(!dk.length)return rmEnd(st,t,null);c=dk.pop();st.deck=dk.join(',');src='deck'}
   st.hands[k]=addC(st.hands[k],c);st.step='discard';st.took=src==='pile'?c:'';st.last={k,a:src,c:src==='pile'?c:''};st.turnAt=t;st.deadline=t+RM_TURN}
-function rmDiscard(st,c,t){const k=st.turn,h=st.hands[k].split(','),i=h.indexOf(c);if(i<0||c===st.took)return false;h.splice(i,1);st.hands[k]=h.join(',');st.pile=addC(st.pile,c);st.last={k,a:'discard',c};rmNext(st,t);return true}
+function rmDiscard(st,c,t){const k=st.turn,h=st.hands[k].split(','),i=h.indexOf(c);if(i<0||c===st.took)return false;h.splice(i,1);st.hands[k]=h.join(',');st.pile=addC(st.pile,c);st.last={k,a:'discard',c};lxSet(st,k,'buang');rmNext(st,t);return true}
 function rmTutup(st,c,t){const k=st.turn,h=decL(st.hands[k]),x=h.find(q=>q.id===c);if(!x||c===st.took)return false;const rest=h.filter(q=>q!==x);if(rest.length!==7||bestMelds(rest).cov!==7)return false;
   st.hands[k]=encL(rest);st.pile=addC(st.pile,c);st.last={k,a:'tutup',c};lxSet(st,k,'tutup');rmEnd(st,t,k);return true}
 function rmEnd(st,t,w){const o=order(st),stake=st.stake||10;st.res={};st.show={};
@@ -1257,7 +1316,7 @@ function cbNext(st,t){const o=order(st);st.turn=o[(o.indexOf(st.turn)+1)%o.lengt
 function cbPlay(st,ids,t){const k=st.turn,h=decL(st.hands[k]),cs=ids.map(id=>h.find(c=>c.id===id));
   if(!cs.length||cs.some(c=>!c)||new Set(ids).size!==ids.length)return false;const cb=cbCombo(cs);if(!cb)return false;
   if(st.must&&!ids.includes(st.must))return false;const top=cbTop(st);if(top&&!cbBeats(cb,top))return false;
-  st.hands[k]=encL(h.filter(c=>!ids.includes(c.id)));st.top={k,cs:encL(cbSort(cs))};st.must='';st.la=st.la||{};st.la[k]=st.top.cs;
+  st.hands[k]=encL(h.filter(c=>!ids.includes(c.id)));st.top={k,cs:encL(cbSort(cs))};st.must='';st.la=st.la||{};st.la[k]=st.top.cs;lxSet(st,k,'play');
   if(!st.hands[k]){cbEnd(st,t,k);return true}cbNext(st,t);return true}
 function cbPass(st,t){if(!st.top)return false;st.la=st.la||{};st.la[st.turn]='PASS';lxSet(st,st.turn,'pass');cbNext(st,t);return true}
 function cbEnd(st,t,w){const o=order(st),stake=st.stake||10;st.res={};st.show={};let pot=0;
@@ -1503,7 +1562,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rules]');i
   const r=RULES[g]||RULES.bj;$('rulesBody').innerHTML='<h3>'+r[0]+'</h3>'+r[1]+RULE_FOOT;PTITLE.rules='Aturan main';openPanel('rules')});
 
 // ===== NAVBAR MENU =====
-const PTITLE={pl:'Pemain',install:'Pasang ke layar utama',akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip',friends:'Teman'};
+const PTITLE={shop:'Toko',support:'Dukung Developer',pl:'Pemain',install:'Pasang ke layar utama',akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip',friends:'Teman'};
 // ===== PAPAN PERINGKAT (live) =====
 // Berlangganan leaderboard/ hanya saat panel Peringkat terbuka. Firebase mengirim ulang
 // data setiap ada perubahan, lalu kita urutkan di browser per kategori.
@@ -1530,7 +1589,7 @@ function openPanel(p){
   openP=p;lastFocus=document.activeElement;$('sheetTitle').textContent=PTITLE[p];
   document.querySelectorAll('#sheet section').forEach(x=>x.hidden=x.dataset.p!==p);
   document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();renderFriends();$('giftBank').textContent=fmt(S.on);if(p==='rank')rankOpen();else rankClose();setTimeout(()=>$('sheetClose').focus(),30)}
+  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();renderFriends();$('giftBank').textContent=fmt(S.on);if(p==='rank')rankOpen();else rankClose();if(p==='support')$('supState').textContent=frOK('sup')?'Kamu Supporter ❤️ Terima kasih! Bingkainya ada di Toko → Spesial.':'';setTimeout(()=>$('sheetClose').focus(),30)}
 function closePanel(){openP=null;rankClose();$('sheet').hidden=$('sheetBg').hidden=true;document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('on'));if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openPanel(b.dataset.p)});
 $('sheetClose').onclick=closePanel;$('sheetBg').onclick=closePanel;
@@ -1630,6 +1689,7 @@ async function onAuth(u){
   const net=await getNet();ACC={uid:u.uid,name:u.name,net};renderAcc();
   let doc=null;try{doc=await net.get('users/'+u.uid)}catch(e){console.warn(e)}
   if(doc&&doc.name){ACC.name=doc.name;ACC.fixed=1}
+  {const u=ACC.uid;getNet().then(n=>n.get('supporters/'+u)).then(v=>{SUP[u]=v===true;if(ACC&&ACC.uid===u)render()}).catch(()=>{})}
   if(doc&&doc.save){S=Object.assign({},def,doc.save,{ach:doc.save.ach||{}});fixS();if(!O.newAcct)toast('Halo <b>'+esc(ACC.name)+'</b>! Progres akunmu dimuat.')}
   else{toast(O.newAcct?'Akun <b>'+esc(ACC.name)+'</b> dibuat. Progres di perangkat ini dipindah ke akunmu.':'Halo <b>'+esc(ACC.name)+'</b>!')}
   O.newAcct=false;try{net.cleanup()}catch(e){}

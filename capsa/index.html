@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BJ Malam">
-<link rel="stylesheet" href="/capsa/style.css?v=9">
+<link rel="stylesheet" href="/capsa/style.css?v=10">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -23,7 +23,7 @@
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.2.6 3.5 2.6 3.5 5.7"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
-  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
   <symbol id="i-medal" viewBox="0 0 24 24"><circle cx="12" cy="15" r="6"/><path d="M8.5 10 6 3h4l2 5 2-5h4l-2.5 7"/></symbol>
   <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></symbol>
@@ -59,6 +59,7 @@
   <button data-p="stat"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span class="lg">Statistik</span><span class="sm">Stat</span></button>
   <button data-p="ach"><svg class="ic" aria-hidden="true"><use href="#i-medal"/></svg><span class="lg">Pencapaian</span><span class="sm">Capaian</span></button>
   <button data-p="rank"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><span class="lg">Peringkat</span><span class="sm">Top</span></button>
+  <button data-p="shop"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg>Toko</button>
 </nav>
 <div class="grid">
 <main class="table home" id="homeView" hidden>
@@ -400,6 +401,24 @@
   <section data-p="install">
     <div class="panel" id="instBody"></div>
     <div class="panel"><h2>Notifikasi undangan</h2><p class="note" style="text-align:left;margin:0 0 8px">Dapat kabar di HP saat teman mengajak main, walau web sedang ditutup.</p><button type="button" class="btn gold" id="pushBtn2">Nyalakan notifikasi</button><p class="note" id="pushNote2" style="text-align:left;margin:8px 0 0"></p></div>
+  </section>
+  <section data-p="shop">
+    <div class="panel shophead"><div><small>Chip online</small><b id="shopBank">0</b></div><div><small>Level</small><b id="shopLvl">1</b></div><button type="button" class="btn ghost" id="supBtn"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg>Dukung Developer</button></div>
+    <p class="note" id="shopNote" style="text-align:left;margin:0 0 10px">Beli pakai chip online. Item butuh level tertentu. Semua cuma tampilan, tidak bikin menang lebih sering.</p>
+    <div class="shoptabs" id="shopTabs" role="tablist"><button type="button" data-st="fr" class="on">Bingkai</button><button type="button" data-st="tbl">Meja</button><button type="button" data-st="cb">Kartu</button><button type="button" data-st="fx">Efek kartu</button><button type="button" data-st="ms">Spesial</button></div>
+    <div class="shopgrid" id="shopGrid"></div>
+  </section>
+  <section data-p="support">
+    <div class="panel supbox">
+      <div class="suphero"><span class="av big fr-sup">❤️</span><div><h2 style="margin:0">Dukung Developer</h2><p class="note" style="text-align:left;margin:4px 0 0">Blackjack Malam dibuat sendiri dan gratis dimainkan. Kalau kamu suka, kamu bisa traktir developer lewat donasi sukarela.</p></div></div>
+      <ul class="suplist">
+        <li>Donasi <b>tidak</b> memberi chip, item toko, atau keuntungan apa pun di meja.</li>
+        <li>Sebagai ucapan terima kasih, donatur bisa dapat <b>bingkai Supporter</b> dan lencana ❤️ di samping nama. Bingkai ini dipasang manual oleh developer.</li>
+        <li>Setelah donasi, kirim nama akunmu lewat pesan donasi supaya bisa dicek.</li>
+      </ul>
+      <a class="btn gold" id="donLink" href="#" aria-disabled="true" style="width:100%;text-align:center">Link donasi segera hadir</a>
+      <p class="note" id="supState" style="margin:10px 0 0"></p>
+    </div>
   </section>
   <section data-p="rules"><div class="rules" id="rulesBody"></div></section>
   <section data-p="gift">
