@@ -158,7 +158,7 @@
       signOut: () => U.signOut(fa),
       token: () => fa.currentUser ? fa.currentUser.getIdToken() : Promise.resolve(null)
     };
-    const R = p => D.ref(db, p);
+    const R = p => p ? D.ref(db, p) : D.ref(db); // '' = akar database (untuk update banyak lokasi sekaligus)
     let off = 0;
     D.onValue(R('.info/serverTimeOffset'), s => { off = s.val() || 0; });
     const clean = v => { const c = toFb(v); return c === undefined ? null : c; };

@@ -748,7 +748,7 @@ $('qcBar').addEventListener('click',async e=>{const b=e.target.closest('[data-q]
   const left=qcCool();if(left>0)return toast('Tunggu '+Math.ceil(left/1000)+' detik dulu ya (maks 2 pesan per 5 detik)');
   const i=+b.dataset.q,prev=await qcPrev(),ts=O.net.now()-300;qcState.sent.push(Date.now());qcCool();
   try{await O.net.update('',{['qcl/'+ACC.uid]:{ts,p:prev},[O.rp+'/qc/'+ACC.uid]:{i,n:O.nick,ts,pid:myId}});qcState.prev=ts}
-  catch(x){qcState.prev=null;toast('Pelan-pelan, maks 2 pesan per 5 detik')}});
+  catch(x){qcState.prev=null;qcState.sent.pop();qcCool();toast('Pesan belum terkirim, coba lagi sebentar')}});
 function showQc(v){for(const[u,m]of Object.entries(v||{})){if(!m||typeof m.i!=='number'||!QC[m.i]||!(m.ts>(qcState.shown[u]||0)))continue;qcState.shown[u]=m.ts;
   if(m.ts<O.enteredAt-3000)continue;const txt=QC[m.i],nm=String(m.n||'Pemain').slice(0,16);
   addSys(nm+': '+txt);
