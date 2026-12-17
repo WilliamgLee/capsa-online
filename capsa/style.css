@@ -480,3 +480,99 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .cb-diamond{--cbbg:repeating-conic-gradient(#7a1fa8 0 25%,#a040d0 0 50%) 0 0/12px 12px}
 .cb-red{--cbbg:repeating-linear-gradient(45deg,#8e1d24 0 6px,#a8262e 6px 12px);--cbbd:#f3efe2}
 .thgrid .cbprev{display:block}.thgrid .cbprev .card{display:block}
+
+/* label aksi di atas kursi */
+.actb{position:fixed;z-index:61;transform:translate(-50%,-100%);padding:4px 12px;border-radius:999px;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;background:#f3efe2;color:#14110c;box-shadow:0 4px 12px #0007;pointer-events:none;animation:actb 1.6s ease forwards}
+.actb.a-fold{background:#5a5f66;color:#fff}.actb.a-raise,.actb.a-allin{background:#d23b3b;color:#fff}.actb.a-call,.actb.a-check{background:#1f8a4c;color:#fff}.actb.a-tutup{background:var(--gold)}
+@keyframes actb{0%{opacity:0;margin-top:8px}12%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-12px}}
+@media(prefers-reduced-motion:reduce){.actb{animation:none}}
+
+/* ===================== MEJA KASINO (redesain) ===================== */
+/* ruangan gelap di sekitar meja; kain hijau pindah ke .ptable */
+.table{background:radial-gradient(ellipse 90% 60% at 50% 0%,#17261e 0,#0a120e 70%,#070d0a);border:1px solid #ffffff10;box-shadow:0 18px 40px #0008;animation:none}
+.ptable{position:relative;width:100%;margin:6px auto 12px;border:16px solid transparent;border-radius:999px;
+  background:radial-gradient(ellipse 55% 45% at 50% 42%,#ffffff12,transparent 70%) padding-box,
+    repeating-radial-gradient(circle at 30% 30%,#ffffff03 0 2px,transparent 2px 4px) padding-box,
+    radial-gradient(ellipse at 50% 38%,var(--felt3),var(--felt) 55%,var(--felt2)) padding-box,
+    linear-gradient(180deg,#5a3a24,#2b1a0e 45%,#140b05) border-box;
+  box-shadow:0 22px 44px #000c,0 0 0 2px #00000080,inset 0 0 0 2px #e8b93138,inset 0 0 60px #000a}
+.ptable::before{content:'';position:absolute;inset:7px;border-radius:inherit;border:1px dashed #e8b9312e;pointer-events:none}
+.ptable.oval{aspect-ratio:.72}
+.ptable.top{aspect-ratio:1.08}
+.ptable.half{border-radius:22px 22px 50% 50%/22px 22px 42% 42%}
+.ptable.half.online{aspect-ratio:.95}
+#bjView .ptable.half{padding:10px 8px 34px}
+.feltmark{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;font:800 12px/1.3 Manrope,sans-serif;letter-spacing:.18em;color:#e8b93140;pointer-events:none;white-space:nowrap}
+.feltmark small{display:block;font-weight:600;font-size:9px;letter-spacing:.12em;color:#ffffff26;margin-top:3px}
+.pcenter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:74%;min-height:0!important}
+.ptable.top .pcenter{top:60%}
+.ptable.half.online .pdealer{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:1;gap:2px}
+.ptable.half.online .pmsg{top:42%}
+.pcenter .omsg,.pcenter #cpMsg{font-size:15px!important;line-height:1.25;max-width:240px}
+/* kursi di sekeliling meja */
+.ring{position:absolute!important;inset:0;display:block!important;margin:0!important;padding:0!important;pointer-events:none;z-index:2;grid-template-columns:none!important}
+.ring>*{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;margin:0}
+.ring .oseat,.ring .bot{width:max-content;max-width:132px;min-height:0;padding:4px 8px 6px;gap:3px;border-radius:14px;
+  background:linear-gradient(180deg,#171d1aee,#0b0e0cf2);border:1px solid #ffffff1f;box-shadow:0 6px 16px #000a;flex-direction:column;flex-wrap:nowrap}
+.ring .oseat.turn,.ring .bot.turn{border-color:var(--gold);box-shadow:0 0 0 2px #e8b93166,0 6px 16px #000a}
+.ring .oseat.me{background:linear-gradient(180deg,#2a2412f0,#16130bf5);border-color:#e8b93155}
+.ring .bn{font-size:12px;gap:5px;flex-wrap:nowrap;white-space:nowrap;flex-direction:row!important;justify-content:center;max-width:124px;overflow:hidden;text-overflow:ellipsis}
+.ring .bn .av{width:30px;height:30px;font-size:17px;margin:0;box-shadow:0 0 0 2px #0008}
+.ring small{font-size:10.5px}
+.ring .cards{padding-left:16px;min-height:50px}.ring .card{width:34px;height:48px;margin-left:-16px;border-radius:5px}
+.ring .card .mid{font-size:15px}.ring .card .c1,.ring .card .c2{font-size:9.5px;top:3px;left:4px}.ring .card .c2{top:auto;left:auto;bottom:3px;right:4px}
+.ring .card.back{border-width:2px}
+.ring .oseat.me .cards{padding-left:14px;min-height:62px}.ring .oseat.me .card{width:44px;height:62px;margin-left:-14px}.ring .oseat.me .card .mid{font-size:20px}
+.ring .oseat.empty{padding:6px 10px;color:#ffffff66;border-style:dashed;background:#0005}
+.ring .hands{gap:4px}.ring .hand{padding:2px}
+.ring .mini,.ring .stack{transform:scale(.8);transform-origin:center}
+.ptable .wheelwrap{width:min(160px,40vw);margin:0}
+.ptable .pkboard .card,.ptable .pkboard .slot{width:44px;height:62px}
+.ptable .cbtable{background:#0000002a;margin:0;min-height:0;padding:6px 10px;max-width:none}
+.ptable .rmmid{margin:0}
+.pkpot{background:#0009;border:1px solid #e8b93155;color:var(--gold);font-weight:800;padding:3px 14px;border-radius:999px;font-size:14px}
+/* bar aksi poker */
+.pkctl{background:#0b0f0de6;border:1px solid #ffffff14;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;max-width:520px;margin:0 auto}
+.pkq{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#e8b93122;border-radius:999px;padding:3px}
+.pkq .btn{min-height:34px;border-radius:999px;font-weight:800;font-size:13px;border:none;background:transparent;color:var(--gold)}
+.pkq .btn:active,.pkq .btn:focus-visible{background:var(--gold);color:#2a1d00}
+.pkr{display:flex;gap:10px;align-items:center}.pkr input[type=number]{width:96px;min-height:38px;border-radius:10px;border:1px solid #ffffff30;background:#fff;color:#111;font:700 15px Manrope,sans-serif;text-align:center}
+.pkr input[type=range]{flex:1;accent-color:#d23b3b}
+.pkact{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pkact .btn{min-height:52px;border-radius:14px;font-weight:800;font-size:16px;letter-spacing:.04em;text-transform:uppercase;border:none;color:#fff;box-shadow:inset 0 -3px 0 #0005}
+.pkact .pfold{background:linear-gradient(180deg,#6b7078,#474b52)}.pkact .pcall{background:linear-gradient(180deg,#2ea463,#1b7343)}.pkact .praise{background:linear-gradient(180deg,#e2463f,#a8221d)}
+.pkact .btn[hidden]{display:none}
+/* layar lebar / HP dimiringkan: meja melebar */
+@media (min-width:760px),(orientation:landscape) and (min-width:560px){
+  .ptable.oval{aspect-ratio:1.9}.ptable.top{aspect-ratio:2.3}.ptable.half.online{aspect-ratio:2}
+  .ptable .pkboard .card,.ptable .pkboard .slot{width:52px;height:74px}
+  .ring .oseat,.ring .bot{max-width:150px}
+}
+@media (orientation:landscape) and (max-height:520px){.ptable{border-width:11px;margin:2px auto 6px}.ptable.oval,.ptable.top,.ptable.half.online{max-height:62vh;width:auto;margin-left:auto;margin-right:auto}}
+.pkpot:empty{display:none}
+.ring .oseat{min-height:0!important}
+.ring>.me{transform:translate(-50%,-62%)}
+/* kursi lebih ringkas: kartu tertutup lawan ditumpuk rapat */
+.ring .cards{flex-wrap:nowrap}
+.ring .oseat:not(.me) .card,.ring .bot .card{width:28px;height:40px;margin-left:-14px}
+.ring .oseat:not(.me) .cards,.ring .bot .cards{padding-left:14px;min-height:40px}
+.ring .card.back{margin-left:-24px!important}.ring .cards .card.back:first-child{margin-left:0!important}
+.ring .oseat:not(.me) .card .mid,.ring .bot .card .mid{font-size:12px}
+.ring .bot .bn small,.ring .oseat small{line-height:1.2}
+.ptable.top{aspect-ratio:.86}.ptable.top .pcenter{top:64%}
+.ptable.half.online{aspect-ratio:.78}
+.ptable.oval{aspect-ratio:.66}
+@media (min-width:760px),(orientation:landscape) and (min-width:560px){
+  .ptable.top{aspect-ratio:2.3}.ptable.top .pcenter{top:60%}.ptable.half.online{aspect-ratio:2}.ptable.oval{aspect-ratio:1.9}
+  .ring .oseat:not(.me) .card,.ring .bot .card{width:34px;height:48px;margin-left:-16px}
+}
+.ptable.oval .pcenter{top:56%}
+@media (min-width:760px),(orientation:landscape) and (min-width:560px){.ptable.oval .pcenter{top:50%}}
+.ring .pkc{display:flex;justify-content:center;gap:2px;min-height:0!important;margin:0}
+.ring .oseat:not(.me) .pkc .card{width:24px;height:34px;border-radius:4px}
+.ring .oseat:not(.me) .pkc .card .mid{font-size:11px}.ring .oseat:not(.me) .pkc .card .c1,.ring .oseat:not(.me) .pkc .card .c2{font-size:8px}
+.ring .me .pkc .card{width:42px;height:60px}
+.ring .oseat small{display:block;text-align:center}
+@media (min-width:760px),(orientation:landscape) and (min-width:560px){.ring .oseat:not(.me) .pkc .card{width:32px;height:46px}}
+.ring .pkc .card.back{margin-left:-14px!important}.ring .pkc .card.back:first-child{margin-left:0!important}
+.pkact .btn{white-space:nowrap;font-size:15px;padding:0 6px}

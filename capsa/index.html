@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BJ Malam">
-<link rel="stylesheet" href="/capsa/style.css?v=8">
+<link rel="stylesheet" href="/capsa/style.css?v=9">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -97,12 +97,15 @@
 </main>
 <main class="table" id="bjView">
   <button class="helpbtn" data-rules="bj" aria-label="Aturan main blackjack"><svg><use href="#i-help"/></svg></button>
+  <div class="ptable half">
+  <div class="feltmark">BLACKJACK PAYS 3 TO 2<small>Dealer must draw to 16 and stand on all 17s</small></div>
   <div class="zone">
     <div class="label">Dealer <b id="dVal"></b></div>
     <div class="cards" id="dealer"></div>
   </div>
   <div class="mid-row"><div id="msg">Pasang taruhan, lalu Bagikan</div></div>
   <div class="zone"><div class="hands" id="hands"></div></div>
+  </div>
   <div class="controls" id="play">
     <button class="btn" id="hit">Ambil<kbd>H</kbd></button>
     <button class="btn" id="stand">Berhenti<kbd>S</kbd></button>
@@ -120,8 +123,10 @@
 </main>
 <main class="table cp" id="cpView" hidden>
   <button class="helpbtn" data-rules="cps" aria-label="Aturan main capsa susun"><svg><use href="#i-help"/></svg></button>
-  <div class="bots" id="bots"></div>
-  <div class="mid-row"><div class="deckwrap"><div class="deck" id="deck" hidden><div class="card sm back" style="transform:translate(-3px,3px)"></div><div class="card sm back" style="transform:translate(-1.5px,1.5px)"></div><div class="card sm back"></div><small>Dealer</small></div><div id="cpMsg">Pilih nilai per poin, lalu Bagikan</div></div></div>
+  <div class="ptable top">
+  <div class="bots ring" data-ring="top" id="bots"></div>
+  <div class="mid-row pcenter"><div class="deckwrap"><div class="deck" id="deck" hidden><div class="card sm back" style="transform:translate(-3px,3px)"></div><div class="card sm back" style="transform:translate(-1.5px,1.5px)"></div><div class="card sm back"></div><small>Dealer</small></div><div id="cpMsg">Pilih nilai per poin, lalu Bagikan</div></div></div>
+  </div>
   <div class="prows" id="prows"></div>
   <div class="phand" id="phand"></div>
   <div class="controls" id="cpPlay">
@@ -173,8 +178,10 @@
     <div class="emobar" id="emoBar" aria-label="Kirim reaksi"><button data-e="😂">😂</button><button data-e="🔥">🔥</button><button data-e="😭">😭</button><button data-e="👏">👏</button><button data-e="😡">😡</button><button data-e="🤑">🤑</button><button data-e="🙏">🙏</button></div>
     <div class="qcbar" id="qcBar" aria-label="Chat cepat"><button data-q="0">Ayo cepetan!</button><button data-q="1">Hoki banget!</button><button data-q="2">GG, mantap!</button><button data-q="3">Yah... sial.</button><button data-q="4">Santai dulu, bro.</button><button data-q="5">All in nih!</button><button data-q="6">Hahaha!</button><button data-q="7">Waduh!</button></div>
     <div id="ocp" hidden>
-      <div class="bots" id="oBots"></div>
-      <div class="mid-row"><div class="deckwrap"><div class="deck" id="oDeck" hidden><div class="card sm back" style="transform:translate(-3px,3px)"></div><div class="card sm back" style="transform:translate(-1.5px,1.5px)"></div><div class="card sm back"></div><small>Dealer</small></div><div id="oMsg" class="omsg"></div><span class="timer" id="oTimer" hidden></span></div></div>
+      <div class="ptable top">
+      <div class="bots ring" data-ring="top" id="oBots"></div>
+      <div class="mid-row pcenter"><div class="deckwrap"><div class="deck" id="oDeck" hidden><div class="card sm back" style="transform:translate(-3px,3px)"></div><div class="card sm back" style="transform:translate(-1.5px,1.5px)"></div><div class="card sm back"></div><small>Dealer</small></div><div id="oMsg" class="omsg"></div><span class="timer" id="oTimer" hidden></span></div></div>
+      </div>
       <div class="prows" id="oRows"></div>
       <div class="phand" id="oHand"></div>
       <div class="controls" id="oPlay">
@@ -189,9 +196,11 @@
       </div>
     </div>
     <div id="obj" hidden>
-      <div class="zone" style="min-height:0"><div class="label">Dealer <b id="obDVal"></b></div><div class="cards" id="obDealer"></div></div>
-      <div style="text-align:center;margin:8px 0"><div id="obMsg" class="omsg"></div><span class="timer" id="obTimer" hidden></span></div>
-      <div class="obseats" id="obSeats"></div>
+      <div class="ptable half online">
+      <div class="zone pdealer" style="min-height:0"><div class="label">Dealer <b id="obDVal"></b></div><div class="cards" id="obDealer"></div></div>
+      <div class="pcenter pmsg"><div id="obMsg" class="omsg"></div><span class="timer" id="obTimer" hidden></span></div>
+      <div class="obseats ring" data-ring="arc" id="obSeats"></div>
+      </div>
       <div class="controls" id="obPlay">
         <button class="btn" id="obHit">Ambil<kbd>H</kbd></button>
         <button class="btn" id="obStand">Berhenti<kbd>S</kbd></button>
@@ -212,10 +221,12 @@
       <p class="note" id="obInfo" style="margin:6px 0 0"></p>
     </div>
     <div id="ore" hidden>
-      <div class="wheelwrap"><div class="wheelptr" aria-hidden="true">▼</div><svg class="wheel" id="reWheel" viewBox="-100 -100 200 200" role="img" aria-label="Roda reme 0 sampai 36"></svg><div class="wheelnum" id="reNum">?</div></div>
-      <div style="text-align:center;margin:8px 0"><div id="reMsg" class="omsg"></div><span class="timer" id="reTimer" hidden></span></div>
+      <div class="ptable oval">
+      <div class="pcenter"><div class="wheelwrap"><div class="wheelptr" aria-hidden="true">▼</div><svg class="wheel" id="reWheel" viewBox="-100 -100 200 200" role="img" aria-label="Roda reme 0 sampai 36"></svg><div class="wheelnum" id="reNum">?</div></div>
+      <div style="text-align:center"><div id="reMsg" class="omsg"></div><span class="timer" id="reTimer" hidden></span></div></div>
+      <div class="obseats ring" data-ring="all" id="reSeats"></div>
+      </div>
       <div class="controls"><button class="btn gold" id="reSpin" hidden style="min-width:200px;font-size:18px">Putar roda</button></div>
-      <div class="obseats" id="reSeats"></div>
       <div class="hostrow" id="reCfg" hidden>
         <div class="stepper" id="reN" aria-label="Jumlah kursi"><span>Kursi</span><button class="btn ghost" data-d="-1" aria-label="Kurangi kursi">−</button><b id="reNv">4</b><button class="btn ghost" data-d="1" aria-label="Tambah kursi">+</button></div>
         <button class="btn ghost" id="reBots" aria-pressed="true">Isi bot: nyala</button>
@@ -228,12 +239,14 @@
       <p class="note" id="reInfo" style="margin:6px 0 0"></p>
     </div>
     <div id="orm" hidden>
-      <div class="bots" id="rmOpp"></div>
-      <div class="rmmid">
+      <div class="ptable top">
+      <div class="bots ring" data-ring="top" id="rmOpp"></div>
+      <div class="pcenter"><div class="rmmid">
         <button class="rmdeck" id="rmDeck" aria-label="Ambil dari dek"><div class="card sm back"></div><small id="rmDeckN">52</small></button>
         <button class="rmpile" id="rmPile" aria-label="Ambil kartu buangan"></button>
       </div>
-      <div style="text-align:center;margin:6px 0"><div id="rmMsg" class="omsg"></div><span class="timer" id="rmTimer" hidden></span></div>
+      <div style="text-align:center"><div id="rmMsg" class="omsg"></div><span class="timer" id="rmTimer" hidden></span></div></div>
+      </div>
       <div class="rmhand" id="rmHand"></div>
       <div class="controls" id="rmCtl">
         <button class="btn" id="rmSort">Urut: angka</button>
@@ -253,9 +266,11 @@
       <p class="note" id="rmInfo" style="margin:6px 0 0"></p>
     </div>
     <div id="ocb" hidden>
-      <div class="bots" id="cbOpp"></div>
-      <div class="cbtable" id="cbTable"></div>
-      <div style="text-align:center;margin:6px 0"><div id="cbMsg" class="omsg"></div><span class="timer" id="cbTimer" hidden></span></div>
+      <div class="ptable top">
+      <div class="bots ring" data-ring="top" id="cbOpp"></div>
+      <div class="pcenter"><div class="cbtable" id="cbTable"></div>
+      <div style="text-align:center"><div id="cbMsg" class="omsg"></div><span class="timer" id="cbTimer" hidden></span></div></div>
+      </div>
       <div class="rmhand" id="cbHand"></div>
       <div class="controls" id="cbCtl">
         <button class="btn" id="cbSort">Urut: angka</button>
@@ -275,16 +290,18 @@
       <p class="note" id="cbInfo" style="margin:6px 0 0"></p>
     </div>
     <div id="opk" hidden>
-      <div class="pkboard"><div class="phand" id="pkBoard" style="margin:0"></div><div class="pkpot" id="pkPot"></div></div>
-      <div style="text-align:center;margin:6px 0"><div id="pkMsg" class="omsg"></div><span class="timer" id="pkTimer" hidden></span></div>
-      <div class="pkctl" id="pkCtl" hidden>
-        <div class="controls" style="margin-top:0"><button class="btn" id="pkFold">Fold</button><button class="btn gold" id="pkCall">Check</button></div>
-        <div id="pkRaiseBox">
-          <div class="pkq"><button class="btn ghost" id="pkHalf">½ pot</button><button class="btn ghost" id="pkFull">Pot</button><button class="btn ghost" id="pkAll">All-in</button></div>
-          <div class="pkr"><input type="range" id="pkRange" aria-label="Jumlah raise"><input type="number" id="pkAmt" inputmode="numeric" aria-label="Raise ke"><button class="btn" id="pkRaise">Raise</button></div>
-        </div>
+      <div class="ptable oval">
+      <div class="pcenter"><div class="pkpot" id="pkPot"></div><div class="pkboard"><div class="phand" id="pkBoard" style="margin:0"></div></div>
+      <div style="text-align:center"><div id="pkMsg" class="omsg"></div><span class="timer" id="pkTimer" hidden></span></div></div>
+      <div class="obseats ring" data-ring="all" id="pkSeats"></div>
       </div>
-      <div class="obseats" id="pkSeats"></div>
+      <div class="pkctl" id="pkCtl" hidden>
+        <div id="pkRaiseBox">
+          <div class="pkq"><button class="btn ghost" id="pkMin">MIN</button><button class="btn ghost" id="pkHalf">½</button><button class="btn ghost" id="pkFull">POT</button><button class="btn ghost" id="pkAll">MAX</button></div>
+          <div class="pkr"><input type="number" id="pkAmt" inputmode="numeric" aria-label="Raise ke"><input type="range" id="pkRange" aria-label="Jumlah raise"></div>
+        </div>
+        <div class="pkact"><button class="btn pfold" id="pkFold">Fold</button><button class="btn pcall" id="pkCall">Check</button><button class="btn praise" id="pkRaise">Raise</button></div>
+      </div>
       <div class="hostrow" id="pkCfg" hidden>
         <div class="stepper" id="pkN" aria-label="Jumlah kursi"><span>Kursi</span><button class="btn ghost" data-d="-1" aria-label="Kurangi kursi">−</button><b id="pkNv">4</b><button class="btn ghost" data-d="1" aria-label="Tambah kursi">+</button></div>
         <button class="btn ghost" id="pkBots" aria-pressed="true">Isi bot: nyala</button>
