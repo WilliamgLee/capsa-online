@@ -650,3 +650,4 @@ a.btn{text-decoration:none;display:inline-flex;justify-content:center;align-item
 .bugtxt:focus{outline:none;border-color:var(--gold)}
 #bugBtn2{min-width:44px;padding:0 10px}
 #roomCode.pub::after{content:" · Publik";color:#7fe0a8;font-size:.8em;font-weight:700}
+.autocd{font-size:12px;font-weight:700;color:#7fe0a8;background:#7fe0a81a;border:1px solid #7fe0a840;border-radius:999px;padding:3px 10px;white-space:nowrap}

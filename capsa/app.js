@@ -611,7 +611,19 @@ async function createRoom(pub){
 // Tanpa server: meja publik mendaftarkan diri di lobby/<game>/<kode> (diperbarui host tiap 15 dtk).
 // Pemain yang menekan Main cepat membaca daftar itu dan masuk ke meja paling ramai yang masih ada kursi.
 // Data yang tidak diperbarui > 45 dtk dianggap mati dan diabaikan.
-const LOBBY_FRESH=45000;
+const LOBBY_FRESH=45000,PUB_WAIT=10000;
+// Meja publik: ronde berikutnya mulai otomatis 10 dtk setelah ronde selesai (atau setelah meja dibuat),
+// supaya pemain tidak tergantung host yang diam. Host tetap bisa menekan Mulai lebih cepat.
+function pubWaitFrom(st){const t=now();
+  if(st.phase==='idle'){if(O.idleKey!==O.code+':'+st.round){O.idleKey=O.code+':'+st.round;O.idleAt=t}return O.idleAt}
+  if(st.game==='cp')return st.phase==='show'?st.showAt||t:null;
+  if(st.game==='bj')return null;// blackjack sudah lanjut sendiri dari 'done'
+  return st.phase==='done'?st.doneAt||t:null}
+function pubAuto(){const st=O.st;const el=$('autoCd');if(!st||!st.pub){el.hidden=true;return}
+  const from=pubWaitFrom(st);if(from==null){el.hidden=true;return}
+  const left=Math.max(0,Math.ceil((from+PUB_WAIT-now())/1000));el.hidden=false;el.textContent='Ronde baru otomatis dalam '+left+' dtk';
+  if(left>0||!O.isHost)return;if(now()-(O.autoTry||0)<PUB_WAIT)return;O.autoTry=now();
+  try{({cp:cpStart,bj:bjStart,re:reStart,rm:rmStart,cb:cbStart,pk:pkStart})[st.game]()}catch(e){console.error(e)}}
 function lobbyInfo(st){const ks=KEYS(st),hum=ks.filter(k=>st.seats[k]&&st.seats[k].k==='h'&&!st.seats[k].away).length;
   const wait=Object.entries(O.players||{}).filter(([u,p])=>alive(p)&&!ks.some(k=>st.seats[k]&&st.seats[k].u===u)).length;
   return {n:Math.min(hum+wait,ks.length),cap:ks.length,ph:String(st.phase||'').slice(0,10),stake:st.stake||10}}
@@ -684,7 +696,7 @@ $('shareLink').onclick=async()=>{const u=roomLink();if(navigator.share){try{awai
 
 // ---------- siklus ----------
 function changed(){elect();hostStep();renderRoom()}
-function tick(){if(!O.code)return;presence();elect();hostStep();onlineTimers();cpAutoSubmit();lobbySync();
+function tick(){if(!O.code)return;presence();elect();hostStep();onlineTimers();cpAutoSubmit();lobbySync();pubAuto();
   const m=O.meta;if(O.isHost&&m&&m.expires-now()<6*3600e3&&!O.ext){O.ext=1;O.net.set(O.rp+'/meta/expires',now()+12*3600e3).finally(()=>O.ext=0)}}
 function presence(){if(!O.plLoaded)return;
   for(const[u,p]of Object.entries(O.players)){const a=alive(p),was=O.pres[u];
