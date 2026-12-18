@@ -28,7 +28,8 @@ try{const raw=localStorage.getItem('bj-malam');if(raw)S=Object.assign({},def,JSO
 // Saldo chip online yang dianggap benar ada di database, bukan di browser. Aturan database (rules) mengecek tiap perubahan:
 // turun selalu boleh; naik dihitung per 24 jam (inc) dan maksimal 1.000.000 + saldo di AWAL periode 24 jam (b). Akun lama: saldo dipindah maks 1.000.000.
 const W={c:null,inc:0,ws:0,b:0,busy:false};
-async function walletLoad(){if(!ACC)return;const n=await getNet();let w=await n.get('wallet/'+ACC.uid).catch(()=>null);
+async function walletLoad(){if(!ACC)return;const n=await getNet();let w,rf=false;try{w=await n.get('wallet/'+ACC.uid)}catch(e){rf=true}
+  if(rf){ACC.ro=true;toast('Gagal membaca dompet chip. Chip tidak diubah. Refresh halaman.');return}
   if(!w||typeof w.c!=='number'){const t=n.now(),c=Math.min(Math.max(0,Math.floor(S.on||0)),1e6);w={c,inc:0,ws:t,ts:t,b:c};
     try{await n.set('wallet/'+ACC.uid,w)}catch(e){console.warn('wallet',e);return}}
   Object.assign(W,{c:w.c,inc:w.inc||0,ws:w.ws||0,b:w.b!=null?w.b:w.c});S.on=w.c;render()}
@@ -54,6 +55,7 @@ fixS();
 // Sudah login: database users/<uid>/save (ikut ke perangkat mana pun) + salinan lokal.
 let ACC=null,cloudT=0;
 const save=()=>{
+  if(ACC&&ACC.ro)return;// baca database gagal: jangan timpa data akun dengan data lokal
   weekSync();if(typeof S.on==='number')S.oPeak=Math.max(S.oPeak||0,S.on);
   try{if(O.code&&O.net)O.net.update(O.rp+'/players/'+myId,{bank:Math.floor(W.c==null?S.on:Math.min(S.on,W.c)),av:S.av||'🙂',fr:myFr(),cb:myCb(),fx:myFx()}).catch(()=>{})}catch(e){}// stok poker dibaca host dari sini
   if(!ACC){try{localStorage.setItem('bj-malam',JSON.stringify(S))}catch(e){}return}
@@ -1863,7 +1865,8 @@ async function onAuth(u){
   if(!u){watchGifts(null,null);socStop();W.c=null;if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};fixS();toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
   if(prev===u.uid){if(u.name&&ACC.name!==u.name&&!ACC.fixed){ACC.name=u.name;renderAcc()}return}
   const net=await getNet();ACC={uid:u.uid,name:u.name,net};renderAcc();
-  let doc=null;try{doc=await net.get('users/'+u.uid)}catch(e){console.warn(e)}
+  let doc=null,readFail=false;try{doc=await net.get('users/'+u.uid)}catch(e){console.warn(e);readFail=true}
+  if(readFail){ACC.ro=true;toast('Gagal membaca datamu dari database. <b>Chip & progres tidak diubah.</b> Refresh halaman lalu login lagi.');renderAcc();return}
   if(doc&&doc.name){ACC.name=doc.name;ACC.fixed=1}
   {const u=ACC.uid;getNet().then(n=>n.get('supporters/'+u)).then(v=>{SUP[u]=v===true;if(ACC&&ACC.uid===u)render()}).catch(()=>{})}
   if(doc&&doc.save){S=Object.assign({},def,doc.save,{ach:doc.save.ach||{}});fixS();if(!O.newAcct)toast('Halo <b>'+esc(ACC.name)+'</b>! Progres akunmu dimuat.')}
