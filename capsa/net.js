@@ -141,6 +141,14 @@
     // Hanya di domain asli: key reCAPTCHA cuma terdaftar untuk capsa-online.vercel.app.
     if (window.APPCHECK_SITE_KEY && location.hostname === 'capsa-online.vercel.app') {
       try {
+        // Firebase menyimpan token + "tahan dulu" (backoff) App Check di IndexedDB browser. Yang sempat gagal saat peluncuran
+        // (mis. CSP lama) bisa tertahan sampai 1 hari -> login gagal di browser biasa tapi bisa di incognito. Bersihkan sekali.
+        try {
+          if (!localStorage.getItem('ac-wipe1')) {
+            await new Promise(r => { const q = indexedDB.deleteDatabase('firebase-app-check-database'); q.onsuccess = q.onerror = q.onblocked = () => r(); setTimeout(r, 1500); });
+            localStorage.setItem('ac-wipe1', '1');
+          }
+        } catch (e) {}
         const C = await import(base + 'firebase-app-check.js');
         const ac = C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(window.APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
         // simpan hasil pengambilan token, supaya kalau login gagal, penyebabnya bisa ditampilkan
