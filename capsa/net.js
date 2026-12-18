@@ -142,7 +142,9 @@
     if (window.APPCHECK_SITE_KEY && location.hostname === 'capsa-online.vercel.app') {
       try {
         const C = await import(base + 'firebase-app-check.js');
-        C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(window.APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+        const ac = C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(window.APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+        // simpan hasil pengambilan token, supaya kalau login gagal, penyebabnya bisa ditampilkan
+        window.__acCheck = () => C.getToken(ac, false).then(() => 'ok', e => (e && (e.code || e.message)) || String(e));
       } catch (e) { console.warn('App Check gagal dimuat', e); }
     }
     const db = D.getDatabase(app);

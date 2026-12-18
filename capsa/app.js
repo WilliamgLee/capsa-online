@@ -1851,7 +1851,8 @@ $('authF').addEventListener('submit',async e=>{e.preventDefault();const u=$('aUs
   if(authMode==='up'&&p!==$('aPass2').value)return er.textContent='Ulangi password tidak sama.';
   const net=await getNet();$('aSubmit').disabled=true;
   try{if(authMode==='up'){O.newAcct=true;await net.auth.signUp(u,p)}else await net.auth.signIn(u,p);$('aPass').value=$('aPass2').value=''}
-  catch(x){O.newAcct=false;er.textContent=AUTHERR[x.code]||('Gagal: '+(x.code||x.message))}
+  catch(x){O.newAcct=false;er.textContent=AUTHERR[x.code]||('Gagal: '+(x.code||x.message));
+    if(/app-check|network/.test(x.code||'')&&window.__acCheck){const r=await window.__acCheck();er.textContent+=' [cek keamanan: '+String(r).slice(0,90)+']'}}
   finally{$('aSubmit').disabled=false}});
 $('logoutBtn').onclick=$('accBtn').onclick=async()=>{
   if(!ACC){closePanel();setMode('on');try{history.replaceState(null,'',location.pathname+location.search+'#online')}catch(x){}setTimeout(()=>$('aUser').focus(),50);return}
