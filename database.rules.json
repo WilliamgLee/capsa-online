@@ -480,6 +480,13 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid && newData.isNumber() && newData.val() <= now + 5000 && newData.val() >= now - 60000 && (!data.exists() || newData.val() >= data.val() + 6000)"
       }
+    },
+    "noc": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['n','inc','ws','ts']) && newData.child('n').isNumber() && newData.child('n').val() >= 0 && newData.child('n').val() <= 10000000 && newData.child('inc').isNumber() && newData.child('ws').isNumber() && newData.child('ts').isNumber() && newData.child('ts').val() <= now + 5000 && newData.child('ts').val() >= now - 60000 && ((!data.exists() && newData.child('n').val() <= 2000 && newData.child('inc').val() === 0 && newData.child('ws').val() <= now + 5000 && newData.child('ws').val() >= now - 60000) || (data.exists() && newData.child('n').val() <= data.child('n').val() && newData.child('inc').val() === data.child('inc').val() && newData.child('ws').val() === data.child('ws').val()) || (data.exists() && newData.child('n').val() > data.child('n').val() && now - data.child('ws').val() < 86400000 && newData.child('ws').val() === data.child('ws').val() && newData.child('inc').val() === data.child('inc').val() + newData.child('n').val() - data.child('n').val() && newData.child('inc').val() <= 500) || (data.exists() && newData.child('n').val() > data.child('n').val() && now - data.child('ws').val() >= 86400000 && newData.child('ws').val() <= now + 5000 && newData.child('ws').val() >= now - 60000 && newData.child('inc').val() === newData.child('n').val() - data.child('n').val() && newData.child('inc').val() <= 500))"
+      }
     }
   }
 }
