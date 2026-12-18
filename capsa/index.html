@@ -338,6 +338,7 @@
     <div class="panel">
       <p class="note" id="accNote" style="text-align:left;margin:0 0 10px"></p>
       <button class="btn ghost" id="accBtn" style="width:100%"></button>
+      <button class="btn gold" id="admBtn" style="width:100%;margin-top:8px" hidden>Panel admin</button>
     </div>
     <div class="panel">
       <h2>Suara</h2>
@@ -440,6 +441,10 @@
       <p class="note" id="bugCount" style="text-align:left;margin:4px 0 10px"></p>
       <button type="button" class="btn ghost" id="bugDl" style="width:100%">Unduh semua laporan (.txt)</button>
     </div>
+  </section>
+  <section data-p="admin">
+    <div class="panel"><p class="note" style="text-align:left;margin:0 0 10px">Hanya lihat. Admin tidak bisa mengubah chip, Nocta, atau data pemain.</p><div class="admlist" id="admList"></div></div>
+    <div class="panel" id="admBody"></div>
   </section>
   <section data-p="rules"><div class="rules" id="rulesBody"></div></section>
   <section data-p="gift">

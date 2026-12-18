@@ -1742,7 +1742,11 @@ function applyResult(){
     addXP(10+r.w*15+r.bj*25+Math.round(Math.sqrt(r.tb||0)));save();render();
     roundFx('obMsg',net,r.tb||10,'bj')}}
 // efek akhir ronde online: chip terbang ke/dari saldo, BIG WIN, catat riwayat
-function roundFx(id,net,unit,g,desc){logHist({bj:'Blackjack online',cp:'Capsa susun online',re:'Reme',rm:'Remi',cb:'Capsa banting',pk:'Poker'}[g]||g,net,desc||'');save();
+// Riwayat ronde online di database (hist/<uid>/<id>): hanya bisa ditambah, tidak bisa diubah/dihapus pemain. Admin bisa baca.
+function histLog(g,net,desc){if(!ACC||ACC.ro)return;getNet().then(n=>{if(n.kind!=='firebase'&&n.kind!=='local')return;
+  const e={t:n.now(),g:String(g).slice(0,3),n:Math.round(net)||0,c:Math.floor(S.on||0)};if(O.code)e.r=String(O.code).slice(0,20);
+  if(O.st&&typeof O.st.round==='number')e.rd=O.st.round;if(desc)e.d=String(desc).slice(0,80);return n.add('hist/'+ACC.uid,e)}).catch(e=>console.warn('hist',e))}
+function roundFx(id,net,unit,g,desc){histLog(g,net,desc);logHist({bj:'Blackjack online',cp:'Capsa susun online',re:'Reme',rm:'Remi',cb:'Capsa banting',pk:'Poker'}[g]||g,net,desc||'');save();
   if(net>0){sfx.win();floatAt(id,'+'+fmt(net));flyChips($(id),$('bank'),8);if(isBig(net,unit))setTimeout(()=>bigWin(net),500)}
   else if(net<0){loseParty();flyChips($('bank'),$(id),5)}}
 function floatAt(id,t){const f=document.createElement('div');f.className='float';f.textContent=t;const r=$(id).getBoundingClientRect();f.style.left=(r.left+r.width/2-40)+'px';f.style.top=(r.top-10)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1300)}
@@ -1763,7 +1767,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rules]');i
   const r=RULES[g]||RULES.bj;$('rulesBody').innerHTML='<h3>'+r[0]+'</h3>'+r[1]+RULE_FOOT;PTITLE.rules='Aturan main';openPanel('rules')});
 
 // ===== NAVBAR MENU =====
-const PTITLE={bug:'Lapor bug',shop:'Toko',support:'Dukung Developer',pl:'Pemain',install:'Pasang ke layar utama',akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip',friends:'Teman'};
+const PTITLE={admin:'Panel admin',bug:'Lapor bug',shop:'Toko',support:'Dukung Developer',pl:'Pemain',install:'Pasang ke layar utama',akun:'Akun',quest:'Quest harian',bonus:'Bonus harian',stat:'Statistik',ach:'Pencapaian',rank:'Papan peringkat',gift:'Kirim chip',friends:'Teman'};
 // ===== PAPAN PERINGKAT (live) =====
 // Berlangganan leaderboard/ hanya saat panel Peringkat terbuka. Firebase mengirim ulang
 // data setiap ada perubahan, lalu kita urutkan di browser per kategori.
@@ -1785,12 +1789,37 @@ function rankClose(){if(rankOff){try{rankOff()}catch(e){}rankOff=null}}
 $('rankTab').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;rankKey=b.dataset.r;renderRank()});
 $('rankGame').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;rankG=b.dataset.g;renderRank()});
 let openP=null,lastFocus=null;
+// ===== PANEL ADMIN (hanya baca) =====
+// Akun di admins/<uid> bisa melihat daftar pemain, saldo, statistik, dan riwayat ronde. Tidak ada tombol ubah:
+// aturan database tidak memberi admin hak tulis ke wallet/noc/users/hist.
+let IS_ADM=false,admSel=null;
+async function admCheck(){IS_ADM=false;if(ACC){try{IS_ADM=(await(await getNet()).get('admins/'+ACC.uid))===true}catch(e){}}$('admBtn').hidden=!IS_ADM}
+const GNAME={bj:'Blackjack',cp:'Capsa susun',re:'Reme',rm:'Remi',cb:'Capsa banting',pk:'Poker'};
+const tstr=t=>{const d=new Date(t);return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short'})+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+async function admOpen(){if(!IS_ADM)return;const n=await getNet();$('admBody').innerHTML='<small>Memuat…</small>';
+  try{const u=await n.get('unames')||{};const list=Object.entries(u).sort((a,b)=>a[0].localeCompare(b[0]));
+    $('admList').innerHTML=list.map(([nm,uid])=>`<button type="button" class="btn ghost${admSel===uid?' gold':''}" data-adm="${esc(uid)}">${esc(nm)}</button>`).join('');
+    $('admBody').innerHTML=admSel?'':'<small>Pilih pemain di atas.</small>';if(admSel)admShow(admSel)}
+  catch(e){$('admBody').innerHTML='<small>Gagal memuat: '+esc(e.code||e.message)+'</small>'}}
+async function admShow(uid){admSel=uid;document.querySelectorAll('#admList [data-adm]').forEach(b=>b.classList.toggle('gold',b.dataset.adm===uid));
+  const n=await getNet();$('admBody').innerHTML='<small>Memuat…</small>';
+  const g=p=>n.get(p).catch(e=>({__err:e.code||e.message}));
+  const [usr,w,nc,h]=await Promise.all([g('users/'+uid),g('wallet/'+uid),g('noc/'+uid),n.last('hist/'+uid,100).catch(e=>({__err:e.code||e.message}))]);
+  if(admSel!==uid)return;const sv=(usr&&usr.save)||{};const row=(a,b)=>`<span>${a}</span><b>${b}</b>`;
+  const rows=[['Nama',esc((usr&&usr.name)||'?')],['Daftar',usr&&usr.created?tstr(usr.created):'–'],['Terakhir online',usr&&usr.seen?tstr(usr.seen):'–'],
+    ['Chip online (dompet)',w&&typeof w.c==='number'?fmt(w.c):'–'],['Naik chip 24 jam',w&&typeof w.inc==='number'?fmt(w.inc):'–'],['🔮 Nocta',nc&&typeof nc.n==='number'?fmt(nc.n):'–'],
+    ['Level',sv.level||'–'],['Tangan blackjack',sv.hands||0],['Menang / Kalah',(sv.wins||0)+' / '+(sv.losses||0)],['Chip tertinggi',fmt(sv.oPeak||sv.peak||0)],
+    ['Capsa main/menang',(sv.cpPlayed||0)+' / '+(sv.cpWins||0)],['Reme main/menang',(sv.rePlayed||0)+' / '+(sv.reWins||0)],['Poker menang',sv.pkWins||0],['Pencapaian',Object.keys(sv.ach||{}).length]];
+  const hs=h&&!h.__err?Object.values(h).sort((a,b)=>b.t-a.t):[];
+  $('admBody').innerHTML=`<div class="rows">${rows.map(r=>row(r[0],r[1])).join('')}</div><h2 style="margin-top:14px">Riwayat ronde online (${hs.length} terakhir)</h2>`
+    +(h&&h.__err?'<small>Gagal: '+esc(h.__err)+'</small>':'')
+    +`<div class="hist admhist">${hs.map(x=>`<div><small>${tstr(x.t)}</small><span>${esc(GNAME[x.g]||x.g)}${x.r?` <small>meja ${esc(x.r)}${x.rd!=null?' · ronde '+x.rd:''}</small>`:''}${x.d?` <small>${esc(x.d)}</small>`:''}<small> · saldo ${fmt(x.c)}</small></span><b class="${x.n>0?'up':x.n<0?'dn':''}">${x.n>0?'+':''}${fmt(x.n)}</b></div>`).join('')||'<small>Belum ada ronde tercatat (pencatatan mulai 18 Des 2026).</small>'}</div>`}
 function openPanel(p){
   if(openP===p)return closePanel();
   openP=p;lastFocus=document.activeElement;$('sheetTitle').textContent=PTITLE[p];
   document.querySelectorAll('#sheet section').forEach(x=>x.hidden=x.dataset.p!==p);
   document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();renderFriends();$('giftBank').textContent=fmt(S.on);if(p==='rank')rankOpen();else rankClose();if(p==='bug')bugOpen();if(p==='support')$('supState').textContent=frOK('sup')?'Kamu Supporter ❤️ Terima kasih! Bingkainya ada di Toko → Spesial.':'';setTimeout(()=>$('sheetClose').focus(),30)}
+  $('sheet').hidden=$('sheetBg').hidden=false;render();renderAcc();renderFriends();$('giftBank').textContent=fmt(S.on);if(p==='rank')rankOpen();else rankClose();if(p==='bug')bugOpen();if(p==='admin')admOpen();if(p==='support')$('supState').textContent=frOK('sup')?'Kamu Supporter ❤️ Terima kasih! Bingkainya ada di Toko → Spesial.':'';setTimeout(()=>$('sheetClose').focus(),30)}
 function closePanel(){openP=null;rankClose();$('sheet').hidden=$('sheetBg').hidden=true;document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('on'));if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openPanel(b.dataset.p)});
 $('sheetClose').onclick=closePanel;$('sheetBg').onclick=closePanel;
@@ -1862,7 +1891,7 @@ $('invNo').onclick=()=>{if(!invCur)return;SOC.net.remove('invites/'+SOC.uid+'/'+
 // ===== AKUN (username + password lewat Firebase Authentication) =====
 let authMode='in';
 const UNAME=/^[A-Za-z0-9_]{3,16}$/;
-function renderAcc(){
+function renderAcc(){if($('admBtn'))$('admBtn').hidden=!IS_ADM;
   $('authBox').hidden=!!ACC;$('lobbyMain').hidden=!ACC;if(ACC)$('accName').textContent=ACC.name;
   $('accNote').textContent=ACC?'Masuk sebagai '+ACC.name+'. Chip, level, dan pencapaian tersimpan di akun.':'Belum masuk. Chip hanya tersimpan di perangkat ini. Login wajib untuk main online.';
   $('accBtn').textContent=ACC?'Keluar akun':'Masuk / daftar akun';
@@ -1886,7 +1915,7 @@ $('logoutBtn').onclick=$('accBtn').onclick=async()=>{
 // Saat status login berubah: muat progres akun dari database (atau pindahkan progres perangkat ke akun baru).
 async function onAuth(u){
   const prev=ACC&&ACC.uid;
-  if(!u){watchGifts(null,null);socStop();W.c=null;N.n=null;N.add=0;if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};fixS();toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
+  if(!u){watchGifts(null,null);socStop();W.c=null;N.n=null;N.add=0;IS_ADM=false;admSel=null;if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};fixS();toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
   if(prev===u.uid){if(u.name&&ACC.name!==u.name&&!ACC.fixed){ACC.name=u.name;renderAcc()}return}
   const net=await getNet();ACC={uid:u.uid,name:u.name,net};renderAcc();
   let doc=null,readFail=false;try{doc=await net.get('users/'+u.uid)}catch(e){console.warn(e);readFail=true}
@@ -1895,7 +1924,7 @@ async function onAuth(u){
   {const u=ACC.uid;getNet().then(n=>n.get('supporters/'+u)).then(v=>{SUP[u]=v===true;if(ACC&&ACC.uid===u)render()}).catch(()=>{})}
   if(doc&&doc.save){S=Object.assign({},def,doc.save,{ach:doc.save.ach||{}});fixS();if(!O.newAcct)toast('Halo <b>'+esc(ACC.name)+'</b>! Progres akunmu dimuat.')}
   else{toast(O.newAcct?'Akun <b>'+esc(ACC.name)+'</b> dibuat. Progres di perangkat ini dipindah ke akunmu.':'Halo <b>'+esc(ACC.name)+'</b>!')}
-  await walletLoad();await nocLoad();
+  await walletLoad();await nocLoad();admCheck();
   O.newAcct=false;try{net.cleanup()}catch(e){}
   try{await net.update('users/'+u.uid,{name:ACC.name,seen:net.now(),...(doc&&doc.created?{}:{created:net.now()})})}catch(e){}
   save();render();renderAcc();if(openP==='rank')renderRank();watchGifts(net,u.uid);socStart(net,u.uid);pushUI();
@@ -2024,6 +2053,8 @@ $('tutNext').onclick=()=>{const st=TUT[tutG][2];if(tutI<st.length-1){tutI++;tutR
   if(tutG==='bj'||tutG==='cp')return goMode(tutG);
   goMode('on');const b=document.querySelector('#gamePick [data-g="'+tutG+'"]');if(b)b.click();toast('Buat meja, bot akan menemani latihan')};
 $('tutBack').onclick=()=>homeStep('hTut');
+$('admBtn').onclick=()=>openPanel('admin');$('admList').addEventListener('click',e=>{const b=e.target.closest('[data-adm]');if(b)admShow(b.dataset.adm)});
 setMode(modeFromURL());
 render();
 }
+

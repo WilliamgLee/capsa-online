@@ -113,6 +113,7 @@
       kind: 'local', auth,
       now: () => Date.now(),
       get: p => ready.then(() => fromFb(getAt(p))),
+      last: (p, n) => ready.then(() => { const v = fromFb(getAt(p)) || {}; const ks = Object.keys(v).sort().slice(-n); const o = {}; ks.forEach(k => o[k] = v[k]); return o; }),
       set: (p, v) => { write([[p, v]]); return Promise.resolve(); },
       update: (p, o) => { write(Object.entries(o).map(([k, v]) => [p + '/' + k, v])); return Promise.resolve(); },
       remove: p => { write([[p, null]]); return Promise.resolve(); },
@@ -186,6 +187,7 @@
       kind: 'firebase', auth,
       now: () => Date.now() + off, // jam server, supaya batas waktu sama di semua HP
       get: p => D.get(R(p)).then(s => s.val()),
+      last: (p, n) => D.get(D.query(R(p), D.limitToLast(n))).then(s => s.val()), // n data terakhir (kunci push urut waktu)
       set: (p, v) => D.set(R(p), clean(v)),
       update: (p, o) => { const c = {}; for (const k in o) c[k] = clean(o[k]); return D.update(R(p), c); },
       remove: p => D.remove(R(p)),

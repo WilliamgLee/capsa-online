@@ -139,7 +139,7 @@
     },
     "users": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
         ".write": "auth != null && auth.uid === $uid",
         "name": {
           ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_]+$/) && newData.val().length >= 3 && newData.val().length <= 16"
@@ -253,7 +253,8 @@
         ".read": "auth != null",
         ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
         ".validate": "newData.isString() && $name.matches(/^[a-z0-9_]+$/) && $name.length >= 3 && $name.length <= 16"
-      }
+      },
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true"
     },
     "status": {
       "$uid": {
@@ -462,7 +463,7 @@
     },
     "wallet": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
         ".write": "auth != null && auth.uid === $uid && newData.exists()",
         ".validate": "newData.hasChildren(['c','inc','ws','ts','b']) && newData.child('c').isNumber() && newData.child('c').val() >= 0 && newData.child('c').val() <= 10000000000000 && newData.child('inc').isNumber() && newData.child('ws').isNumber() && newData.child('b').isNumber() && newData.child('ts').isNumber() && newData.child('ts').val() <= now + 5000 && newData.child('ts').val() >= now - 60000 && ((!data.exists() && newData.child('c').val() <= 1000000 && newData.child('inc').val() === 0 && newData.child('b').val() === newData.child('c').val() && newData.child('ws').val() <= now + 5000 && newData.child('ws').val() >= now - 60000) || (data.exists() && newData.child('c').val() <= data.child('c').val() && newData.child('inc').val() === data.child('inc').val() && newData.child('ws').val() === data.child('ws').val() && newData.child('b').val() === data.child('b').val()) || (data.exists() && newData.child('c').val() > data.child('c').val() && now - data.child('ws').val() < 86400000 && newData.child('ws').val() === data.child('ws').val() && newData.child('b').val() === data.child('b').val() && newData.child('inc').val() === data.child('inc').val() + newData.child('c').val() - data.child('c').val() && newData.child('inc').val() <= 1000000 + data.child('b').val()) || (data.exists() && newData.child('c').val() > data.child('c').val() && now - data.child('ws').val() >= 86400000 && newData.child('ws').val() <= now + 5000 && newData.child('ws').val() >= now - 60000 && newData.child('b').val() === data.child('c').val() && newData.child('inc').val() === newData.child('c').val() - data.child('c').val() && newData.child('inc').val() <= 1000000 + data.child('c').val()))",
         "c": {},
@@ -483,9 +484,21 @@
     },
     "noc": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
         ".write": "auth != null && auth.uid === $uid && newData.exists()",
         ".validate": "newData.hasChildren(['n','inc','ws','ts']) && newData.child('n').isNumber() && newData.child('n').val() >= 0 && newData.child('n').val() <= 10000000 && newData.child('inc').isNumber() && newData.child('ws').isNumber() && newData.child('ts').isNumber() && newData.child('ts').val() <= now + 5000 && newData.child('ts').val() >= now - 60000 && ((!data.exists() && newData.child('n').val() <= 2000 && newData.child('inc').val() === 0 && newData.child('ws').val() <= now + 5000 && newData.child('ws').val() >= now - 60000) || (data.exists() && newData.child('n').val() <= data.child('n').val() && newData.child('inc').val() === data.child('inc').val() && newData.child('ws').val() === data.child('ws').val()) || (data.exists() && newData.child('n').val() > data.child('n').val() && now - data.child('ws').val() < 86400000 && newData.child('ws').val() === data.child('ws').val() && newData.child('inc').val() === data.child('inc').val() + newData.child('n').val() - data.child('n').val() && newData.child('inc').val() <= 500) || (data.exists() && newData.child('n').val() > data.child('n').val() && now - data.child('ws').val() >= 86400000 && newData.child('ws').val() <= now + 5000 && newData.child('ws').val() >= now - 60000 && newData.child('inc').val() === newData.child('n').val() - data.child('n').val() && newData.child('inc').val() <= 500))"
+      }
+    },
+    "hist": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".indexOn": [
+          "t"
+        ],
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && $id.length <= 24",
+          ".validate": "newData.hasChildren(['t','g','n','c']) && newData.child('t').isNumber() && newData.child('t').val() <= now + 5000 && newData.child('t').val() >= now - 60000 && newData.child('g').isString() && newData.child('g').val().length <= 3 && newData.child('n').isNumber() && newData.child('c').isNumber() && (!newData.hasChild('r') || (newData.child('r').isString() && newData.child('r').val().length <= 20)) && (!newData.hasChild('rd') || newData.child('rd').isNumber()) && (!newData.hasChild('d') || (newData.child('d').isString() && newData.child('d').val().length <= 80))"
+        }
       }
     }
   }
