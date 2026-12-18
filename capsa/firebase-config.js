@@ -10,3 +10,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "748038075960",
   appId: "1:748038075960:web:7748bafec73d99475098cd"
 };
+
+// Site key reCAPTCHA Enterprise untuk App Check (publik, aman terlihat di browser).
+window.APPCHECK_SITE_KEY = "6LdnqkouAAAAAL29Na-z-LiEK9dW6EooMmQusBjr";

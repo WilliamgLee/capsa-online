@@ -136,6 +136,15 @@
     const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
     const [A, D, U] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js'), import(base + 'firebase-auth.js')]);
     const app = A.initializeApp(cfg);
+    // App Check: reCAPTCHA Enterprise menilai pengunjung diam-diam, lalu Firebase memberi token.
+    // Kalau enforcement dinyalakan, permintaan daftar/login/database tanpa token ditolak (script bot langsung ke API mentok).
+    // Hanya di domain asli: key reCAPTCHA cuma terdaftar untuk capsa-online.vercel.app.
+    if (window.APPCHECK_SITE_KEY && location.hostname === 'capsa-online.vercel.app') {
+      try {
+        const C = await import(base + 'firebase-app-check.js');
+        C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(window.APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+      } catch (e) { console.warn('App Check gagal dimuat', e); }
+    }
     const db = D.getDatabase(app);
     const fa = U.getAuth(app); // sesi login disimpan browser (IndexedDB), tetap masuk walau web ditutup
     const toUser = u => u && { uid: u.uid, name: u.displayName || (u.email || '').split('@')[0] };
