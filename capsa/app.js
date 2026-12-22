@@ -24,56 +24,39 @@ let S=Object.assign({},def);
 try{const raw=localStorage.getItem('bj-malam');if(raw)S=Object.assign({},def,JSON.parse(raw))}catch(e){}
 // Dua dompet: S.on (online, dipakai di meja & leaderboard) dan S.off (solo). S.bank = dompet mode yang sedang dibuka.
 // Data lama (cuma punya bank) dipindah: bank lama -> online, solo mulai 1.000. Leaderboard online diisi dari total lama.
-// ---------- DOMPET CHIP ONLINE (wallet/<uid>) ----------
-// Saldo chip online yang dianggap benar ada di database, bukan di browser. Aturan database (rules) mengecek tiap perubahan:
-// turun selalu boleh; naik dihitung per 24 jam (inc) dan maksimal 1.000.000 + saldo di AWAL periode 24 jam (b). Akun lama: saldo dipindah maks 1.000.000.
-const W={c:null,inc:0,ws:0,b:0,busy:false};
-async function walletLoad(){if(!ACC)return;const n=await getNet();let w,rf=false;try{w=await n.get('wallet/'+ACC.uid)}catch(e){rf=true}
-  if(rf){ACC.ro=true;gate('Dompet gagal dimuat','Koneksi ke server bermasalah. Chipmu aman, tidak ada yang diubah.','Coba lagi');return}
-  if(!w||typeof w.c!=='number'){const t=n.now(),c=Math.min(Math.max(0,Math.floor(S.on||0)),1e6);w={c,inc:0,ws:t,ts:t,b:c};
-    try{await n.set('wallet/'+ACC.uid,w)}catch(e){console.warn('wallet',e);return}}
-  Object.assign(W,{c:w.c,inc:w.inc||0,ws:w.ws||0,b:w.b!=null?w.b:w.c});S.on=w.c;render()}
-async function walletSync(){if(!ACC||ACC.ro||W.c==null||W.busy)return;const want=Math.max(0,Math.floor(S.on||0));if(want===W.c)return;W.busy=true;
-  const n=await getNet(),t=n.now(),fresh=t-W.ws<864e5;let w;
-  if(want<W.c)w={c:want,inc:W.inc,ws:W.ws,ts:t,b:W.b};
-  else{const base=fresh?W.inc:0,b=fresh?W.b:W.c,d=Math.min(want-W.c,Math.max(0,1e6+b-base));
-    if(d<want-W.c){S.on=W.c+d;toast('Batas kenaikan chip harian tercapai. Sisa kemenangan tidak masuk ke saldo hari ini.')}
-    w={c:W.c+d,inc:base+d,ws:fresh?W.ws:t,ts:t,b}}
-  try{if(w.c!==W.c)await n.set('wallet/'+ACC.uid,w);Object.assign(W,{c:w.c,inc:w.inc,ws:w.ws,b:w.b})}
-  catch(e){// ditolak database (mis. data di perangkat lain lebih baru): ambil saldo yang benar dari database
-    const s2=await n.get('wallet/'+ACC.uid).catch(()=>null);if(s2&&typeof s2.c==='number'){Object.assign(W,{c:s2.c,inc:s2.inc||0,ws:s2.ws||0,b:s2.b!=null?s2.b:s2.c});S.on=s2.c;render()}}
-  W.busy=false;if(Math.floor(S.on||0)!==W.c)setTimeout(walletSync,400)}
-// Ubah saldo sebesar d bersamaan dengan tulisan lain (hadiah chip) dalam SATU paket: berhasil semua atau gagal semua.
-async function walletTx(d,mark,extra){const uid=ACC&&ACC.uid;if(!uid||ACC.ro||W.c==null)throw new Error('dompet belum siap');
-  for(let i=0;i<30&&(W.busy||Math.floor(S.on||0)!==W.c);i++){walletSync();await new Promise(r=>setTimeout(r,200))}
-  if(W.busy||!ACC||ACC.uid!==uid||ACC.ro)throw new Error('dompet sibuk, coba lagi');if(W.c+d<0)throw new Error('chip tidak cukup');
-  W.busy=true;try{const n=await getNet(),w={c:W.c+d,inc:W.inc,ws:W.ws,ts:n.now(),b:W.b};
-    await n.update('',{['wallet/'+uid]:{...w,...mark},...extra});W.c=w.c;S.on+=d}finally{W.busy=false}
-  save();render()}
-// ---------- 🔮 NOCTA: mata uang Toko (noc/<uid>) ----------
-// Didapat gratis (bonus harian, quest, naik level, pencapaian), hanya untuk beli kosmetik di Toko. Tidak bisa dibeli
-// pakai uang, tidak bisa ditukar ke chip atau sebaliknya. Rules: turun selalu boleh, naik maks 500 Nocta per 24 jam.
-const NCAP=500,N={n:null,inc:0,ws:0,busy:false,add:0};
+// ---------- AKUN DI SERVER (acct/<uid>) ----------
+// Chip online, Nocta, level, XP, pencapaian, kosmetik, quest, dan peringkat dihitung server Vercel (/api/game, otaknya game.js).
+// Web ini cuma meminta lewat srvAct({a:'...'}) lalu menampilkan hasilnya. Browser tidak punya izin menulis acct/.
+const W={c:null},N={n:null};
 const nocPrice=p=>Math.max(5,Math.round(p/500));// harga lama (chip) -> Nocta
-async function nocLoad(){N.n=null;N.add=0;if(!ACC||ACC.ro)return;const n=await getNet();let w;
-  try{w=await n.get('noc/'+ACC.uid)}catch(e){return}
-  if(!w||typeof w.n!=='number'){// akun baru di sistem Nocta: modal awal + penghargaan progres lama
-    const t=n.now(),g=Math.min(2000,100+20*Object.keys(S.ach||{}).length+10*Math.max(0,(S.level||1)-1));w={n:g,inc:0,ws:t,ts:t};
-    try{await n.set('noc/'+ACC.uid,w);setTimeout(()=>toast(`Kamu dapat <b>${fmt(g)} 🔮 Nocta</b> untuk belanja di Toko!`),1800)}catch(e){console.warn('noc',e);return}}
-  Object.assign(N,{n:w.n,inc:w.inc||0,ws:w.ws||0});renderNoc()}
-function nocGive(k,why){k=Math.floor(k);if(!ACC||!(k>0))return;N.add+=k;setTimeout(()=>toast(`+${fmt(k)} 🔮 Nocta${why?' · '+why:''}`),600);nocFlush()}
-async function nocFlush(){if(!ACC||ACC.ro||N.n==null||N.busy||!N.add)return;N.busy=true;
-  const n=await getNet(),t=n.now(),fresh=t-N.ws<864e5,base=fresh?N.inc:0,d=Math.min(N.add,Math.max(0,NCAP-base));
-  if(d<N.add)toast('Batas Nocta harian (500) tercapai. Sisanya tidak masuk hari ini.');N.add=0;
-  if(d>0){const w={n:N.n+d,inc:base+d,ws:fresh?N.ws:t,ts:t};try{await n.set('noc/'+ACC.uid,w);Object.assign(N,w)}catch(e){await nocReload()}}
-  N.busy=false;renderNoc();if(N.add)nocFlush()}
-async function nocSpend(k,extra){if(!ACC||N.n==null||N.busy||N.n<k)return false;N.busy=true;const n=await getNet(),w={n:N.n-k,inc:N.inc,ws:N.ws,ts:n.now()};
-  let ok=true;try{if(extra)await n.update('',{['noc/'+ACC.uid]:w,...extra});else await n.set('noc/'+ACC.uid,w);Object.assign(N,w)}catch(e){ok=false;await nocReload()}N.busy=false;renderNoc();if(N.add)nocFlush();return ok}
-async function nocReload(){try{const w=await(await getNet()).get('noc/'+ACC.uid);if(w&&typeof w.n==='number')Object.assign(N,{n:w.n,inc:w.inc||0,ws:w.ws||0})}catch(e){}}
-function renderNoc(){const v=N.n==null?'–':fmt(N.n);if($('shopNoc'))$('shopNoc').textContent=v;if(openP==='shop')renderShop()}
+function acctApply(a){if(!a||!ACC||typeof a.c!=='number')return;W.c=a.c;N.n=a.n||0;
+  Object.assign(S,{on:a.c,xp:a.xp||0,level:a.level||1,ach:a.ach||{},own:a.own||{},day:a.day||'',dayStreak:a.ds||0,ow:a.ow||{},oBest:a.oBest||0,oStreak:a.oStreak||0,oPeak:a.oPeak||0,wk:a.wk||'',wkBaseO:a.wkB||0});
+  if(a.q&&a.q.list)S.q={day:a.q.day,list:Object.values(a.q.list).map(q=>({id:q.id,p:q.p||0,done:q.done||0,got:q.got||0}))}}
+async function srvAct(b){const uid=ACC&&ACC.uid;if(!uid||ACC.ro)return{ok:false,e:'ro',ev:[]};const net=await getNet();
+  const r=await net.api({...b,av:S.av||'🙂'});if(ACC&&ACC.uid===uid&&!ACC.ro&&r&&r.a){acctApply(r.a);render()}return r||{ok:false,e:'server'}}
+const SRVERR={load:'Muat ulang halaman dulu.',server:'Server sedang bermasalah. Coba lagi sebentar.',auth:'Login-mu kedaluwarsa. Masuk lagi ya.',sudah:'Ini sudah pernah diambil.',kurang:'Saldomu tidak cukup.',level:'Levelmu belum cukup.',penerima:'Penerima belum membuka web versi baru.',coba:'Gagal, chipmu dikembalikan. Coba lagi.',slow:'Pelan-pelan, coba lagi sebentar.'};
+// tampilkan kejadian dari server. solo=true: chip hadiah level/pencapaian masuk saldo solo
+function showEv(ev,solo){let nc=0,why='';for(const e of ev||[]){
+  if(e.t==='noc'){nc+=e.n;why=e.why}
+  else if(e.t==='lvl'){if(solo)S.off+=e.c;const u=CHIPS.find(c=>c.l===e.l);sfx.lvl();toast(`<b>Naik ke level ${e.l}!</b> Hadiah ${fmt(e.c)} chip${u?` · chip ${fmt(u.v)} terbuka`:''}`)}
+  else if(e.t==='ach'){if(solo)S.off+=e.c;const a=ACH.find(x=>x[0]===e.k);sfx.lvl();if(a)toast(`Pencapaian terbuka: <b>${a[1]}</b> · +${fmt(e.c)} chip`)}
+  else if(e.t==='qdone'){const q=QPOOL[e.id];if(q)setTimeout(()=>toast(`Quest selesai: <b>${q.t}</b>. Klaim hadiahnya di menu Quest`),900)}
+  else if(e.t==='cap')toast('Batas kenaikan chip harian tercapai. Sisa kemenangan tidak masuk ke saldo hari ini.');
+  else if(e.t==='ncap')toast('Batas Nocta harian (500) tercapai. Sisanya tidak masuk hari ini.')}
+  if(nc)setTimeout(()=>toast(`+${fmt(nc)} 🔮 Nocta${why?' · '+why:''}`),600);if(solo&&ev&&ev.length){save();render()}}
+let acctOff=null;
+async function acctLoad(){W.c=null;N.n=null;if(!ACC)return;const uid=ACC.uid;let r=null;
+  for(let i=0;i<3&&!(r&&r.ok);i++){if(i)await new Promise(x=>setTimeout(x,1200*i));try{r=await srvAct({a:'load'})}catch(e){console.warn('akun',e)}if(!ACC||ACC.uid!==uid)return}
+  if(!r||!r.ok){ACC.ro=true;gate('Server game tidak menjawab','Chip dan progresmu aman, tidak ada yang diubah.','Coba lagi');return}
+  if(acctOff)acctOff();acctOff=(await getNet()).on('acct/'+uid,a=>{if(ACC&&ACC.uid===uid&&!ACC.ro&&a){acctApply(a);render()}})}
+// hadiah main solo dikumpulkan, dikirim satu per satu (server membatasi jumlahnya per hari)
+let soloQ=[],soloBusy=false,soloAch=[];
+async function soloSend(x){if(!ACC)return;soloQ.push({...x,ach:soloAch.splice(0)});if(soloQ.length>20)soloQ.shift();if(soloBusy)return;soloBusy=true;
+  while(soloQ.length&&ACC){const q=soloQ.shift();try{const r=await srvAct({a:'solo',...q});if(r.ok)showEv(r.ev,true)}catch(e){console.warn('solo',e)}await new Promise(r=>setTimeout(r,1300))}soloBusy=false}
+const ACCX=()=>{try{return ACC}catch(e){return null}};
 function fixS(){
   // Tsunami dihapus dari game (terlalu berat): yang sudah membeli dapat chip online-nya kembali
-  if(S.own&&S.own['fx:tsunami']){delete S.own['fx:tsunami'];S.on=(S.on||0)+180000;if(S.fx==='tsunami')S.fx='';setTimeout(()=>{try{toast('Efek <b>Tsunami</b> dihapus. 180.000 chip online dikembalikan.')}catch(e){}},1500)}
+  if(!ACCX()&&S.own&&S.own['fx:tsunami']){delete S.own['fx:tsunami'];S.on=(S.on||0)+180000;if(S.fx==='tsunami')S.fx='';setTimeout(()=>{try{toast('Efek <b>Tsunami</b> dihapus. 180.000 chip online dikembalikan.')}catch(e){}},1500)}
   if(S.on==null){S.on=typeof S.bank==='number'?S.bank:1000;S.off=1000}
   if(!S.ow){S.ow={bj:S.wins||0,cp:S.cpWins||0,re:S.reWins||0,rm:S.rmWins||0,cb:S.cbWins||0,pk:S.pkWins||0};S.oBest=Math.max(S.gBest||0,S.best||0);S.oStreak=S.gStreak||0;S.wkBaseO=S.wkBase||0}
   delete S.bank;Object.defineProperty(S,'bank',{get(){return S[wal()]},set(v){S[wal()]=v},enumerable:false,configurable:true})}
@@ -84,16 +67,14 @@ fixS();
 let ACC=null,cloudT=0,cloudFn=null;const SID=Math.random().toString(36).slice(2,10)+Date.now().toString(36);// id sesi web ini (1 akun aktif di 1 tempat)
 const save=()=>{
   if(ACC&&ACC.ro)return;// baca database gagal: jangan timpa data akun dengan data lokal
-  weekSync();if(typeof S.on==='number')S.oPeak=Math.max(S.oPeak||0,S.on);
-  try{if(O.code&&O.net)O.net.update(O.rp+'/players/'+myId,{bank:Math.floor(W.c==null?S.on:Math.min(S.on,W.c)),av:S.av||'🙂',fr:myFr(),cb:myCb(),fx:myFx()}).catch(()=>{})}catch(e){}// stok poker dibaca host dari sini
+  weekSync();
+  try{if(O.code&&O.net)O.net.update(O.rp+'/players/'+myId,{bank:Math.floor(W.c==null?0:W.c),av:S.av||'🙂',fr:myFr(),cb:myCb(),fx:myFx()}).catch(()=>{})}catch(e){}// stok poker dibaca host dari sini
   if(!ACC){try{localStorage.setItem('bj-malam',JSON.stringify(S))}catch(e){}return}
   try{localStorage.setItem('bj-malam:'+ACC.uid,JSON.stringify(S))}catch(e){}
-  walletSync();
   clearTimeout(cloudT);S.sid=SID;const acc=ACC,snap=JSON.parse(JSON.stringify(S));snap.bank=Math.floor(S.on);
   cloudFn=()=>{clearTimeout(cloudT);cloudFn=null;if(ACC!==acc||!ACC.net||ACC.ro)return;
     ACC.net.set('users/'+acc.uid+'/save',snap).catch(e=>console.warn('simpan akun gagal',e));
-    // ringkasan publik untuk papan peringkat (siapa pun yang login bisa baca)
-    ACC.net.set('leaderboard/'+acc.uid,{name:acc.name,wins:oTot(snap),av:snap.av||'🙂',wk:snap.wk||'',ww:Math.max(0,oTot(snap)-(snap.wkBaseO||0)),best:snap.oBest||0,cur:snap.oStreak||0,bj:snap.ow.bj||0,cp:snap.ow.cp||0,re:snap.ow.re||0,rm:snap.ow.rm||0,cb:snap.ow.cb||0,pk:snap.ow.pk||0,chips:Math.floor(W.c==null?0:Math.min(snap.on||0,W.c)),ts:ACC.net.now()}).catch(e=>console.warn('peringkat gagal',e))};cloudT=setTimeout(cloudFn,700)};
+};cloudT=setTimeout(cloudFn,700)};
 // Web ditutup / pindah aplikasi: kirim simpanan yang masih tertunda sekarang juga
 const cloudFlush=()=>{if(cloudFn)cloudFn()};addEventListener('pagehide',cloudFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudFlush()});
 
@@ -118,10 +99,11 @@ function ensureQ(){
   let h=0;for(const c of d)h=(h*31+c.charCodeAt(0))>>>0;
   const ids=Object.keys(QPOOL).map(k=>[k,(h=(h*1103515245+12345)>>>0)]).sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>x[0]);
   S.q={day:d,list:ids.map(id=>({id,p:0,done:0,got:0}))};return S.q}
-function qEv(ev,n=1){if(!n)return;const Q=ensureQ();
+function qEv(ev,n=1){if(!n||ACC)return;const Q=ensureQ();
   for(const q of Q.list){const P=QPOOL[q.id];if(!P||P.ev!==ev||q.done)continue;q.p=Math.min(P.n,q.p+n);
     if(q.p>=P.n){q.done=1;setTimeout(()=>toast(`Quest selesai: <b>${P.t}</b>. Klaim hadiahnya di menu Quest`),900)}}}
-function claimQ(id){const q=ensureQ().list.find(x=>x.id===id);if(!q||!q.done||q.got)return;q.got=1;const r=QPOOL[id].r;S.bank+=r;S.peak=Math.max(S.peak,S.bank);sfx.win();toast(`Hadiah quest <b>+${fmt(r)}</b> chip`);nocGive(Math.round(r/50),'quest');save();render()}
+async function claimSrv(b,btn){if(btn)btn.disabled=true;try{const r=await srvAct(b);if(!r.ok){toast(SRVERR[r.e]||'Gagal. Coba lagi.');return null}showEv(r.ev);save();render();return r.ev}catch(e){toast(SRVERR.server);render();return null}}
+function claimQ(id){if(ACC){claimSrv({a:'quest',id}).then(ev=>{const e=ev&&ev.find(x=>x.t==='quest');if(e){sfx.win();toast(`Hadiah quest <b>+${fmt(e.c)}</b> chip online`)}});return}const q=ensureQ().list.find(x=>x.id===id);if(!q||!q.done||q.got)return;q.got=1;const r=QPOOL[id].r;S.bank+=r;S.peak=Math.max(S.peak,S.bank);sfx.win();toast(`Hadiah quest <b>+${fmt(r)}</b> chip`);save();render()}
 function renderQuests(){const Q=ensureQ();
   $('quests').innerHTML=Q.list.map(q=>{const P=QPOOL[q.id];return `<div class="quest${q.got?' claimed':''}"><div><b>${P.t}</b><br><small>${q.p}/${P.n} · hadiah ${fmt(P.r)} chip${ACC?' + '+Math.round(P.r/50)+' 🔮':''}</small></div>${q.got?'<small>✓︎ diklaim</small>':`<button class="btn ${q.done?'gold':'ghost'}" data-q="${q.id}" ${q.done?'':'disabled'}>Klaim</button>`}<div class="bar"><i style="width:${q.p/P.n*100}%"></i></div></div>`}).join('');
   const left=Q.list.filter(q=>!q.got).length;$('questNote').textContent=left?`${left} quest tersisa hari ini. Misi baru tiap tengah malam.`:'Semua quest hari ini beres. Datang lagi besok!';
@@ -224,7 +206,7 @@ function shopUse(id){const [t,k]=id.split(':');
 async function shopBuy(id){const it=SHOP.find(x=>x[0]+':'+x[1]===id);if(!it||!ACC)return;const [t,k,n,lv,p0]=it,p=nocPrice(p0);
   if(own(t,k)||S.level<lv)return;if(N.n==null||N.n<p)return toast('🔮 Nocta kurang untuk beli '+esc(n)+'.');
   if(shopAsk!==id){shopAsk=id;renderShop();clearTimeout(shopBuy.t);shopBuy.t=setTimeout(()=>{shopAsk='';renderShop()},4000);return}
-  shopAsk='';if(!await nocSpend(p,{['users/'+ACC.uid+'/save/own/'+id]:1}))return toast('Gagal membayar. Coba lagi.');S.own=S.own||{};S.own[id]=1;Snd.sample('buy',.9);toast('<b>'+esc(n)+'</b> sudah jadi milikmu!');shopUse(id)}
+  shopAsk='';{let r;try{r=await srvAct({a:'buy',id})}catch(e){r={e:'server'}}if(!r.ok)return toast(SRVERR[r.e]||'Gagal membayar. Coba lagi.')}Snd.sample('buy',.9);toast('<b>'+esc(n)+'</b> sudah jadi milikmu!');shopUse(id)}
 function fxBurst(k,x,y){const e=FXE[k];if(!e)return;const d=document.createElement('div');d.className='fxb fx-'+k;d.style.left=x+'px';d.style.top=y+'px';
   let h='<i class="ring"></i>';for(let i=0;i<10;i++){const a=i*36+Math.random()*20,r=40+Math.random()*30;h+=`<span style="--dx:${(Math.cos(a*Math.PI/180)*r).toFixed(0)}px;--dy:${(Math.sin(a*Math.PI/180)*r).toFixed(0)}px;animation-delay:${(Math.random()*.08).toFixed(2)}s">${k==='confetti'?'':e}</span>`}
   d.innerHTML=h;document.body.appendChild(d);setTimeout(()=>d.remove(),1100)}
@@ -248,10 +230,10 @@ function weekId(){const d=new Date(srv()+7*36e5),t=new Date(Date.UTC(d.getUTCFul
 // streak menang lintas semua game: menang +1, kalah reset, seri tidak mengubah
 function gRes(n){if(n>0){S.gStreak=(S.gStreak||0)+1;S.gBest=Math.max(S.gBest||0,S.gStreak,S.best||0)}else if(n<0)S.gStreak=0}
 // leaderboard cuma hitung main online
-function oRes(g,w,n){S.ow=S.ow||{};S.ow[g]=(S.ow[g]||0)+w;if(n>0){S.oStreak=(S.oStreak||0)+1;S.oBest=Math.max(S.oBest||0,S.oStreak)}else if(n<0)S.oStreak=0}
+function oRes(g,w,n){if(ACC)return;S.ow=S.ow||{};S.ow[g]=(S.ow[g]||0)+w;if(n>0){S.oStreak=(S.oStreak||0)+1;S.oBest=Math.max(S.oBest||0,S.oStreak)}else if(n<0)S.oStreak=0}
 const oTot=x=>Object.values(x.ow||{}).reduce((a,b)=>a+b,0);
 const totWins=x=>(x.wins||0)+(x.cpWins||0)+(x.reWins||0)+(x.rmWins||0)+(x.cbWins||0)+(x.pkWins||0);
-function weekSync(){const w=weekId();if(S.wk!==w){S.wk=w;S.wkBase=totWins(S);S.wkBaseO=oTot(S)}return totWins(S)-(S.wkBase||0)}
+function weekSync(){const w=weekId();if(!ACC&&S.wk!==w){S.wk=w;S.wkBase=totWins(S);S.wkBaseO=oTot(S)}return totWins(S)-(S.wkBase||0)}
 
 let shoe=[],dealer=[],hands=[],active=0,phase='bet',bet=0;
 const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
@@ -336,8 +318,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!
 function msg(t,big){const m=$('msg');m.textContent=t;m.className=big?'big':'';void m.offsetWidth}
 function toast(h){const t=document.createElement('div');t.className='toast';t.innerHTML=h;$('toasts').appendChild(t);setTimeout(()=>t.remove(),3200)}
 function floatTxt(t){const f=document.createElement('div');f.className='float';f.textContent=t;const r=$('msg').getBoundingClientRect();f.style.left=(r.left+r.width/2-40)+'px';f.style.top=(r.top-10)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1300)}
-function unlock(k){if(S.ach[k])return;S.ach[k]=1;const a=ACH.find(x=>x[0]===k);toast(`Pencapaian terbuka: <b>${a[1]}</b> · +250 chip`);S.bank+=250;sfx.lvl();nocGive(20,'pencapaian')}
-function addXP(n){S.xp+=n;while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;const r=300*S.level;S.bank+=r;sfx.lvl();nocGive(5*S.level,'naik level');
+function unlock(k){if(S.ach[k])return;if(ACC){if(mode!=='on'&&!soloAch.includes(k))soloAch.push(k);return}S.ach[k]=1;const a=ACH.find(x=>x[0]===k);toast(`Pencapaian terbuka: <b>${a[1]}</b> · +250 chip`);S.bank+=250;sfx.lvl()}
+function addXP(n){if(ACC)return;S.xp+=n;while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;const r=300*S.level;S.bank+=r;sfx.lvl();
   const u=CHIPS.find(c=>c.l===S.level);toast(`<b>Naik ke level ${S.level}!</b> Hadiah ${fmt(r)} chip${u?` · chip ${fmt(u.v)} terbuka`:''}`)}
   if(S.level>=5)unlock('l5');if(S.level>=10)unlock('l10')}
 
@@ -388,6 +370,7 @@ function settle(){
   S.best=Math.max(S.best,S.streak);S.peak=Math.max(S.peak,S.bank);
   if(won)unlock('first');if(S.streak>=5)unlock('s5');if(S.streak>=10)unlock('s10');if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');if(S.hands>=100)unlock('h100');
   addXP(10+won*15+bj*25+Math.round(Math.sqrt(hands.reduce((a,h)=>a+h.bet,0))));
+  soloSend({g:'bj',h:hands.length,w:won,bj:bj?1:0,dw:hands.some(h=>h.dbl&&h.res&&h.res[0]==='win')?1:0,s3:S.streak>=3?1:0,bet:hands.reduce((a,h)=>a+h.bet,0)});
   phase='done';
   const tb=hands.reduce((a,h)=>a+h.bet,0);logHist('Blackjack',net,bj?'Blackjack!':hands.map(h=>h.res[1]).join(', '));
   if(net>0){sfx.win();msg((bj?'Blackjack! ':'Menang ')+'+'+fmt(net)+(bonus?` (bonus streak +${fmt(bonus)})`:''),true);floatTxt('+'+fmt(net));flyChips($('dealer'),$('bank'),8);if(isBig(net,tb))setTimeout(()=>bigWin(net),450)}
@@ -401,7 +384,7 @@ $('allin').onclick=()=>{if(phase==='done')reset();if(phase!=='bet'||S.bank<1)ret
 $('clear').onclick=()=>{bet=0;render()};
 $('deal').onclick=deal;$('hit').onclick=hit;$('stand').onclick=stand;$('dbl').onclick=dbl;$('split').onclick=split;
 $('rebet').onclick=()=>{if(phase==='done')reset();bet=S.lastBet;deal()};
-$('daily').onclick=()=>{if(ACC&&ACC.ro)return;const td=today();if(S.day===td)return;S.dayStreak=nextStreak();S.day=td;const a=dailyAmt();S.bank+=a;sfx.win();toast(`Bonus harian <b>+${fmt(a)}</b> chip`);nocGive(nocDaily(),'bonus harian');save();render()};
+$('daily').onclick=()=>{if(ACC){claimSrv({a:'daily'},$('daily')).then(ev=>{const e=ev&&ev.find(x=>x.t==='daily');if(e){sfx.win();toast(`Bonus harian <b>+${fmt(e.c)}</b> chip online`)}});return}const td=today();if(S.day===td)return;S.dayStreak=nextStreak();S.day=td;const a=dailyAmt();S.bank+=a;sfx.win();toast(`Bonus harian <b>+${fmt(a)}</b> chip`);save();render()};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||mode!=='bj'||openP)return;const k=e.key.toLowerCase();
   if(k===' '){e.preventDefault();if(phase!=='play')deal()}
   else if(phase==='play'){if(k==='h')hit();else if(k==='s')stand();else if(k==='d')dbl();else if(k==='p')split()}
@@ -500,7 +483,7 @@ function cpOpen(){
   S.cpPlayed++;gRes(pts);if(pts>0){S.cpWins++;unlock('cwin')}qEv('cpplay');if(pts>0)qEv('cpwin');
   const sw=cp.res.filter(r=>r.sweep===1).length;if(sw)unlock('sweep');if(sw===3)unlock('grand');
   S.peak=Math.max(S.peak,S.bank);if(S.peak>=10000)unlock('k10');if(S.peak>=100000)unlock('k100');
-  addXP(15+Math.max(0,pts)*4);cp.phase='show';cp.showId=Date.now();logHist('Capsa susun',chips,(pts>0?'+':'')+pts+' poin');
+  addXP(15+Math.max(0,pts)*4);soloSend({g:'cp',pts});cp.phase='show';cp.showId=Date.now();logHist('Capsa susun',chips,(pts>0?'+':'')+pts+' poin');
   if(pts>0){sfx.win();cpMsg(`Menang ${sg(pts)} poin · +${fmt(chips)} chip`,true);floatTxt('+'+fmt(chips));flyChips($('bots'),$('bank'),8);if(isBig(chips,cp.stake))setTimeout(()=>bigWin(chips),450)}
   else if(pts<0){flyChips($('bank'),$('bots'),5);loseParty();cpMsg(`Selamat, kamu kalah ${-pts} poin (${fmt(chips)} chip)!`,true)}
   else cpMsg('Imbang, chip tetap');
@@ -523,7 +506,7 @@ $('cpBack').onclick=()=>{cp.hand=sortH([...cp.hand,...cp.rows.top,...cp.rows.mid
 $('cpAuto').onclick=()=>{const all=[...cp.hand,...cp.rows.top,...cp.rows.mid,...cp.rows.back];const a=bestArr(all);cp.rows={top:sortH(a.top),mid:sortH(a.mid),back:sortH(a.back)};cp.hand=[];sfx.chip();cpRender()};
 $('resetBtn').onclick=()=>{$('resetBtn').hidden=true;$('resetAsk').hidden=false;$('resetNo').focus()};
 $('resetNo').onclick=()=>{$('resetBtn').hidden=false;$('resetAsk').hidden=true};
-$('resetYes').onclick=()=>{const {day,q,own,dk,onKey,pend}=S;S=JSON.parse(JSON.stringify(def));Object.assign(S,{day});if(q)S.q=q;if(own)S.own=own;if(dk)S.dk=dk;if(onKey)S.onKey=onKey;if(pend)S.pend=pend;fixS();
+$('resetYes').onclick=()=>{const {day,q,own,dk,onKey,pend}=S;S=JSON.parse(JSON.stringify(def));Object.assign(S,{day});if(q)S.q=q;if(own)S.own=own;if(ACC)srvAct({a:'reset'}).catch(()=>{});if(dk)S.dk=dk;if(onKey)S.onKey=onKey;if(pend)S.pend=pend;fixS();
   reset();bet=0;cp={phase:'idle',hand:[],rows:{top:[],mid:[],back:[]},target:'back',bots:[],stake:10,res:null};
   msg('Pasang taruhan, lalu Bagikan');cpMsg('Pilih nilai per poin, lalu Bagikan');
   $('resetBtn').hidden=false;$('resetAsk').hidden=true;save();render();cpRender();toast('Progres direset. Chip kembali <b>1.000</b>')};
@@ -569,7 +552,7 @@ $('supBtn').onclick=()=>openPanel('support');
 // ---------- LAPOR BUG ----------
 // Laporan disimpan di bugs/<uid>/<id> sebagai teks biasa (field txt) + jam kirim. Hanya admin (admins/<uid>=true) yang bisa membaca.
 // Batas: 1 laporan per menit per akun (dijaga aturan database lewat bugrl/<uid>).
-const APP_VER='2026-12-23';
+const APP_VER='2026-12-23b';
 const ERRS=[];const errPush=m=>{ERRS.push(new Date().toTimeString().slice(0,8)+' '+String(m).slice(0,300));if(ERRS.length>15)ERRS.shift()};
 addEventListener('error',e=>errPush((e.message||'error')+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
 addEventListener('unhandledrejection',e=>errPush('promise: '+((e.reason&&e.reason.message)||e.reason)));
@@ -753,7 +736,7 @@ async function enterRoom(code,nick){
   // id kursi ini pernah dipakai akun lain di perangkat yang sama: buat id baru (aturan database mengunci kursi per akun)
   if(prev&&prev.uid&&ACC&&prev.uid!==ACC.uid){newMyId();me=O.rp+'/players/'+myId;prev=null}
   O.joined=prev&&prev.joined||net.now();
-  const hello=()=>{if(O.code!==code)return;net.update(me,{name:nick,uid:ACC?ACC.uid:'',bank:Math.floor(S.bank),av:S.av||'🙂',fr:myFr(),cb:myCb(),fx:myFx(),online:true,seen:net.now(),joined:O.joined}).catch(e=>console.warn('masuk meja',e));net.onDisconnect(me+'/online',false)};
+  const hello=()=>{if(O.code!==code)return;net.update(me,{name:nick,uid:ACC?ACC.uid:'',bank:Math.floor(W.c||0),av:S.av||'🙂',fr:myFr(),cb:myCb(),fx:myFx(),online:true,seen:net.now(),joined:O.joined}).catch(e=>console.warn('masuk meja',e));net.onDisconnect(me+'/online',false)};
   hello();
   O.unsub.push(net.on(O.rp+'/meta',v=>{v=safe(v);if(O.meta&&v&&v.host!==O.meta.host){const p=O.players[v.host];addSys('Host meja sekarang: '+(v.host===myId?'kamu':(p&&p.name||'pemain lain'))+'.')}O.meta=v;if(!v){addSys('Meja sudah dihapus.');}changed()}));
   O.unsub.push(net.on(O.rp+'/players',v=>{O.players=safe(v)||{};O.plLoaded=true;presence();changed()}));
@@ -1106,8 +1089,7 @@ $('giftSend').onclick=async()=>{
   if(amt>10000000)return er.textContent='Maksimal 10 juta sekali kirim.';
   if(p.uid===ACC.uid)return er.textContent='Itu akunmu sendiri.';
   $('giftSend').disabled=true;
-  const gid='g'+Date.now().toString(36)+rid(8);
-  try{await walletTx(-amt,{gf:p.uid+'/'+gid},{['gifts/'+p.uid+'/'+gid]:{from:ACC.name,fromUid:ACC.uid,amt,ts:now()}})}
+  try{const r=await srvAct({a:'gift',to:p.uid,amt});if(!r.ok)throw new Error(SRVERR[r.e]||'coba lagi')}
   catch(x){$('giftSend').disabled=false;return er.textContent='Gagal mengirim: '+(x.message||x)}
   $('giftSend').disabled=false;sfx.chip();closePanel();
   toast(`<b>${fmt(amt)}</b> chip terkirim ke <b>${esc(p.name)}</b>`);
@@ -1115,9 +1097,10 @@ $('giftSend').onclick=async()=>{
 let giftOff=null;const giftBusy=new Set();
 function watchGifts(net,uid){if(giftOff){try{giftOff()}catch(e){}giftOff=null}if(!uid)return;
   giftOff=net.on('gifts/'+uid,async v=>{for(const id of Object.keys(v||{})){if(giftBusy.has(id))continue;giftBusy.add(id);
-    const g=v[id];let ok=false;// hadiah dihapus + saldo naik dalam satu paket; tidak memakan batas kenaikan harian
-    if(g&&g.amt>0&&ACC&&ACC.uid===uid){try{await walletTx(g.amt,{g:id},{['gifts/'+uid+'/'+id]:null});ok=true}catch(e){console.warn('hadiah',e);setTimeout(()=>giftBusy.delete(id),15000)}}
-    if(ok){S.peak=Math.max(S.peak,S.on);save();render();sfx.win(false);toast(`<b>${esc(g.from||'Teman')}</b> mengirim <b>${fmt(g.amt)}</b> chip`)}}})}
+    const g=v[id];let ok=false;if(!g||!ACC||ACC.uid!==uid)continue;
+    try{if(g.p){await net.remove('gifts/'+uid+'/'+id);ok=true}// server sudah menambah saldo; ini cuma pemberitahuan
+      else{const r=await srvAct({a:'claim',id});ok=r.ok}}catch(e){console.warn('hadiah',e);setTimeout(()=>giftBusy.delete(id),15000)}
+    if(ok){save();render();sfx.win(false);toast(`<b>${esc(g.from||'Teman')}</b> mengirim <b>${fmt(g.amt)}</b> chip`)}}})}
 
 // ---------- tampilan ----------
 const sName=s=>s?(s.k==='b'?s.name:s.name):'—';
@@ -1740,23 +1723,24 @@ function hostCfgUI(px,st,maxN){const ph=st.phase,canCfg=O.isHost&&(ph==='idle'||
 
 // -- hasil ronde → chip di perangkat sendiri (localStorage) --
 // tiap ronde hanya boleh dihitung sekali, walau pindah meja lalu balik
-function once(key){const a=Array.isArray(S.dk)?S.dk:[];if(S.onKey===key||a.includes(key))return false;S.onKey=key;S.dk=[...a,key].slice(-30);if(S.pend)delete S.pend[key];return true}
+function once(key){const a=Array.isArray(S.dk)?S.dk:[];if(S.onKey===key||a.includes(key))return false;S.onKey=key;S.dk=[...a,key].slice(-30);if(ACC){const[c,r]=key.split(':');const p=S.pend&&S.pend[key];srvRound(key,{c,r:+r,id:p&&p.id||myId,g:p&&p.g})}return true}
+// Minta server menghitung ronde: server membaca hasil di database meja, lalu mengubah saldo, XP, quest, history, dan peringkat.
+const rndBusy=new Set();
+async function srvRound(key,p,left){if(rndBusy.has(key))return;rndBusy.add(key);const uid=ACC&&ACC.uid;
+  try{for(let i=0;i<7;i++){if(!ACC||ACC.uid!==uid||ACC.ro)return;let r;try{r=await srvAct({a:'round',c:p.c,r:p.r,id:p.id})}catch(e){r={e:'server'}}
+      if(r.ok||r.e==='gone'){if(S.pend&&S.pend[key]){delete S.pend[key];save()}
+        if(r.ok){showEv(r.ev);const e=(r.ev||[]).find(x=>x.t==='net');if(left&&e&&e.n)toast(`Hasil ronde yang kamu tinggalkan di <b>${esc(p.c)}</b>: <b>${e.n>0?'+':''}${fmt(e.n)}</b> chip`)}return}
+      if(left&&r.e==='wait')return;await new Promise(x=>setTimeout(x,900+i*700))}}
+  finally{rndBusy.delete(key)}}
 // Ronde yang sedang kuikuti dicatat di akun (S.pend). Kalau aku keluar sebelum selesai, settleAll menagih hasilnya nanti.
 function markPend(){const st=O.st,me=myKey();if(!ACC||ACC.ro||!st||!me||!O.code||!(st.round>0))return;const ph=st.phase;
   if(ph==='idle'||isRes(st))return;if(st.game==='bj'?!((st.bets&&st.bets[me])||(ph!=='bet'&&st.bk===me)):st.game!=='cp'&&!order(st).includes(me))return;
   const key=O.code+':'+st.round;S.pend=S.pend||{};if(S.pend[key]||S.onKey===key||(S.dk||[]).includes(key))return;
   S.pend[key]={c:O.code,r:st.round,id:myId,t:now(),g:st.game};const ks=Object.keys(S.pend);if(ks.length>5)delete S.pend[ks.sort((a,b)=>S.pend[a].t-S.pend[b].t)[0]];save()}
 let settling=false;
-async function settleAll(){if(settling||!ACC||ACC.ro||W.c==null||!S.pend||!Object.keys(S.pend).length)return;settling=true;const uid=ACC.uid;
-  try{const net=await getNet();for(const [key,p] of Object.entries(S.pend)){
-    const here=O.code===p.c;if(here&&(!O.st||!(O.st.round>p.r)))continue;
-    let st=here?O.st:null;if(!here){try{const m=await net.get('rooms/'+p.c+'/meta');st=m&&m.expires>net.now()?await net.get('rooms/'+p.c+'/state'):null}catch(e){continue}}
-    if(!ACC||ACC.uid!==uid||ACC.ro)return;if(!S.pend||!S.pend[key])continue;
-    const d=st&&st.due&&st.due[p.id];
-    if(!d||d.r!==p.r){if(!st||st.round>p.r||isRes(st)){delete S.pend[key];save()}continue}// belum selesai: cek lagi nanti
-    if(!once(key))continue;let n=Math.round(+d.n)||0;if(n<0)n=-Math.min(-n,S.on);S.on+=n;S.peak=Math.max(S.peak,S.on);gRes(n);oRes(p.g,n>0?1:0,n);
-    histLog(p.g,n,'Keluar sebelum ronde selesai',{c:p.c,r:p.r});save();render();
-    if(n)toast(`Hasil ronde yang kamu tinggalkan di <b>${esc(p.c)}</b>: <b>${n>0?'+':''}${fmt(n)}</b> chip`)}}
+async function settleAll(){if(settling||!ACC||ACC.ro||W.c==null||!S.pend)return;settling=true;
+  try{for(const [key,p] of Object.entries(S.pend)){if(O.code===p.c&&(!O.st||!(O.st.round>p.r)))continue;
+    if(now()-(p.t||0)>13*36e5){delete S.pend[key];save();continue}await srvRound(key,p,true)}}
   finally{settling=false}}
 setInterval(settleAll,7000);
 function applyResult(){markPend();
@@ -1790,15 +1774,7 @@ function applyResult(){markPend();
     addXP(10+r.w*15+r.bj*25+Math.round(Math.sqrt(r.tb||0)));save();render();
     roundFx('obMsg',net,r.tb||10,'bj')}}
 // efek akhir ronde online: chip terbang ke/dari saldo, BIG WIN, catat riwayat
-// Riwayat ronde online di database (hist/<uid>/<id>): hanya bisa ditambah, tidak bisa diubah/dihapus pemain. Admin bisa baca.
-// v:true = "terverifikasi": database mencocokkan entri dengan hasil di meja (rooms/<kode>/state/res). Kalau tidak cocok, dicatat tanpa v.
-async function histLog(g,net,desc,at){if(!ACC||ACC.ro)return;const uid=ACC.uid,st=O.st,k=myKey();
-  const e={g:String(g).slice(0,3),n:Math.round(net)||0,c:Math.floor(S.on||0)};
-  if(at){e.r=at.c;e.rd=at.r}else{if(O.code)e.r=O.code;if(st&&typeof st.round==='number')e.rd=st.round}if(desc)e.d=String(desc).slice(0,80);
-  try{const n=await getNet(),put=(id,x)=>{const t=n.now();return n.update('',{['hist/'+uid+'/'+id]:{...x,t},['histrl/'+uid]:{t,id}})};
-    if(!at&&k&&e.r&&e.rd){try{return await put(e.r+'-'+e.rd+'-'+k,{...e,k,v:true})}catch(x){}}
-    await put('x'+Date.now().toString(36)+rid(6),e)}catch(x){console.warn('hist',x)}}
-function roundFx(id,net,unit,g,desc){histLog(g,net,desc);logHist({bj:'Blackjack online',cp:'Capsa susun online',re:'Reme',rm:'Remi',cb:'Capsa banting',pk:'Poker'}[g]||g,net,desc||'');save();
+function roundFx(id,net,unit,g,desc){logHist({bj:'Blackjack online',cp:'Capsa susun online',re:'Reme',rm:'Remi',cb:'Capsa banting',pk:'Poker'}[g]||g,net,desc||'');save();
   if(net>0){sfx.win();floatAt(id,'+'+fmt(net));flyChips($(id),$('bank'),8);if(isBig(net,unit))setTimeout(()=>bigWin(net),500)}
   else if(net<0){loseParty();flyChips($('bank'),$(id),5)}}
 function floatAt(id,t){const f=document.createElement('div');f.className='float';f.textContent=t;const r=$(id).getBoundingClientRect();f.style.left=(r.left+r.width/2-40)+'px';f.style.top=(r.top-10)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1300)}
@@ -1856,8 +1832,8 @@ async function admOpen(){if(!IS_ADM)return;const n=await getNet();$('admBody').i
 async function admShow(uid){admSel=uid;document.querySelectorAll('#admList [data-adm]').forEach(b=>b.classList.toggle('gold',b.dataset.adm===uid));
   const n=await getNet();$('admBody').innerHTML='<small>Memuat…</small>';
   const g=p=>n.get(p).catch(e=>({__err:e.code||e.message}));
-  const [usr,w,nc,h]=await Promise.all([g('users/'+uid),g('wallet/'+uid),g('noc/'+uid),n.last('hist/'+uid,100).catch(e=>({__err:e.code||e.message}))]);
-  if(admSel!==uid)return;const sv=(usr&&usr.save)||{},num=x=>fmt(Number(x)||0);const row=(a,b)=>`<span>${a}</span><b>${esc(b)}</b>`;
+  const [usr,ac,h]=await Promise.all([g('users/'+uid),g('acct/'+uid),n.last('hist/'+uid,100).catch(e=>({__err:e.code||e.message}))]);
+  if(admSel!==uid)return;const w=ac,nc=ac,sv={...((usr&&usr.save)||{}),...(ac&&typeof ac.c==='number'?{level:ac.level,oPeak:ac.oPeak,ach:ac.ach||{},hands:ac.hands}:{})},num=x=>fmt(Number(x)||0);const row=(a,b)=>`<span>${a}</span><b>${esc(b)}</b>`;
   const rows=[['Nama',(usr&&usr.name)||'?'],['Daftar',usr&&usr.created?tstr(usr.created):'–'],['Terakhir online',usr&&usr.seen?tstr(usr.seen):'–'],
     ['Chip online (dompet)',w&&typeof w.c==='number'?fmt(w.c):'–'],['Naik chip 24 jam',w&&typeof w.inc==='number'?fmt(w.inc):'–'],['🔮 Nocta',nc&&typeof nc.n==='number'?fmt(nc.n):'–'],
     ['Level',num(sv.level)],['Tangan blackjack',num(sv.hands)],['Menang / Kalah',num(sv.wins)+' / '+num(sv.losses)],['Chip tertinggi',num(sv.oPeak||sv.peak)],
@@ -1968,13 +1944,11 @@ $('logoutBtn').onclick=$('accBtn').onclick=async()=>{
 let sidOff=null;
 function gate(h,t,b){$('gateH').textContent=h;$('gateT').textContent=t;$('gateB').textContent=b;$('gate').hidden=false;$('gateB').focus()}
 $('gateB').onclick=()=>location.reload();
-async function otherDevice(){ACC.ro=true;watchGifts(null,null);if(O.code)try{await leaveRoom()}catch(e){}socStop();
+async function otherDevice(){ACC.ro=true;if(acctOff){acctOff();acctOff=null}watchGifts(null,null);if(O.code)try{await leaveRoom()}catch(e){}socStop();
   gate('Akunmu dibuka di tempat lain','Satu akun hanya aktif di satu HP atau tab, supaya chip dan kosmetik tidak saling timpa.','Pakai di sini')}
-// history lebih dari 30 hari dihapus sedikit-sedikit tiap login (database gratis cuma 1 GB)
-async function histTrim(net,uid){try{const o=await net.before('hist/'+uid,'t',net.now()-30*864e5-60000,50);const ks=Object.keys(o||{});if(ks.length)await net.update('hist/'+uid,Object.fromEntries(ks.map(k=>[k,null])))}catch(e){}}
 async function onAuth(u){
   const prev=ACC&&ACC.uid;
-  if(!u){if(sidOff){sidOff();sidOff=null}watchGifts(null,null);socStop();W.c=null;N.n=null;N.add=0;IS_ADM=false;admSel=null;if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};fixS();toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
+  if(!u){if(sidOff){sidOff();sidOff=null}watchGifts(null,null);socStop();W.c=null;N.n=null;if(acctOff){acctOff();acctOff=null}soloQ=[];soloAch=[];IS_ADM=false;admSel=null;if(prev){ACC=null;S=Object.assign({},def);try{const r=localStorage.getItem('bj-malam');if(r)S=Object.assign({},def,JSON.parse(r))}catch(e){};fixS();toast('Kamu keluar dari akun.');render()}ACC=null;renderAcc();return}
   if(prev===u.uid){if(u.name&&ACC.name!==u.name&&!ACC.fixed){ACC.name=u.name;renderAcc()}return}
   const net=await getNet();ACC={uid:u.uid,name:u.name,net};renderAcc();
   let doc=null,readFail=false;try{doc=await net.get('users/'+u.uid)}catch(e){console.warn(e);readFail=true}
@@ -1985,11 +1959,11 @@ async function onAuth(u){
   if(doc&&doc.name){ACC.name=doc.name;ACC.fixed=1}
   {const u=ACC.uid;getNet().then(n=>n.get('supporters/'+u)).then(v=>{SUP[u]=v===true;if(ACC&&ACC.uid===u)render()}).catch(()=>{})}
   if(doc&&doc.save){S=Object.assign({},def,doc.save,{ach:doc.save.ach||{}});fixS();if(!O.newAcct)toast('Halo <b>'+esc(ACC.name)+'</b>! Progres akunmu dimuat.')}
-  else{toast(O.newAcct?'Akun <b>'+esc(ACC.name)+'</b> dibuat. Progres di perangkat ini dipindah ke akunmu.':'Halo <b>'+esc(ACC.name)+'</b>!')}
-  await walletLoad();if(!ACC||ACC.uid!==u.uid||ACC.ro)return;await nocLoad();admCheck();
+  else{toast(O.newAcct?'Akun <b>'+esc(ACC.name)+'</b> dibuat. Kamu mulai dengan <b>1.000 chip</b> online.':'Halo <b>'+esc(ACC.name)+'</b>!')}
+  await acctLoad();if(!ACC||ACC.uid!==u.uid||ACC.ro)return;admCheck();
   O.newAcct=false;try{net.cleanup()}catch(e){}
   try{await net.update('users/'+u.uid,{name:ACC.name,seen:net.now(),...(doc&&doc.created?{}:{created:net.now()})})}catch(e){}
-  save();render();renderAcc();if(openP==='rank')renderRank();watchGifts(net,u.uid);socStart(net,u.uid);pushUI();settleAll();histTrim(net,u.uid);
+  save();render();renderAcc();if(openP==='rank')renderRank();watchGifts(net,u.uid);socStart(net,u.uid);pushUI();settleAll();
   if(sidOff)sidOff();sidOff=net.on('users/'+u.uid+'/save/sid',v=>{if(v&&v!==SID&&ACC&&ACC.uid===u.uid&&!ACC.ro)otherDevice()});
   if(mode==='on'&&!O.code){O.auto=false;onEnter()}
   autoRejoin()}

@@ -38,6 +38,7 @@
   const emailOf = n => n.toLowerCase() + '@pemain.capsa-online.app';
   const pushId = () => Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 8);
 
+  const nap = ms => new Promise(r => setTimeout(r, ms));
   // ---------- mesin lokal ----------
   function Local() {
     const KEY = 'capsa-localdb';
@@ -116,6 +117,17 @@
     };
     return {
       kind: 'local', auth,
+      // tiruan server /api/game: logika yang sama (game.js), satu per satu antar-tab
+      api: b => navigator.locks.request('capsa-api', async () => {
+        await ready; await nap(60); const srv = f => { window.__srv = true; try { return f(); } finally { window.__srv = false; } };
+        const db = {
+          get: async p => fromFb(getAt(p)),
+          old: async (p, t) => Object.fromEntries(Object.entries(fromFb(getAt(p)) || {}).filter(e => e[1].t <= t)),
+          tx: async (p, fn) => { const cur = fromFb(getAt(p)), v = fn(cur); if (v === undefined) return { ok: false, val: cur }; srv(() => write([[p, v]])); return { ok: true, val: v }; },
+          patch: async o => { srv(() => write(Object.entries(o))); }
+        };
+        const r = await Game.handle(db, { uid: me.uid, name: me.name }, Date.now(), JSON.parse(JSON.stringify(b))); await nap(40); return r;
+      }),
       now: () => Date.now(),
       get: p => ready.then(() => fromFb(getAt(p))),
       last: (p, n) => ready.then(() => Object.fromEntries(Object.entries(fromFb(getAt(p)) || {}).sort((a, b) => a[1].t - b[1].t).slice(-n))),
@@ -196,6 +208,12 @@
     const dis = [];
     return {
       kind: 'firebase', auth,
+      // server Vercel: token login dikirim di header, server yang memeriksa dan menghitung
+      async api(b) {
+        const t = fa.currentUser && await fa.currentUser.getIdToken(); if (!t) throw new Error('belum login');
+        const r = await fetch('/api/game', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(b) });
+        const j = await r.json().catch(() => null); if (!j) throw new Error('server ' + r.status); return j;
+      },
       now: () => Date.now() + off, // jam server, supaya batas waktu sama di semua HP
       get: p => D.get(R(p)).then(s => s.val()),
       last: (p, n) => D.get(D.query(R(p), D.orderByChild('t'), D.limitToLast(n))).then(s => s.val()), // n data terakhir menurut waktu
