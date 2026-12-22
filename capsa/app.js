@@ -158,14 +158,14 @@ const pidBlk=pid=>{const p=O.players&&O.players[pid];return!!(p&&isBlk(p.uid))};
 // isi lingkaran avatar: foto (kalau av==='pic' dan fotonya ada) atau emoji dari daftar resmi
 function avInner(av,uid){if(isBlk(uid))return'🙂';if(av==='pic'){const p=picOf(uid);return okPic(p)?`<img src="${p}" alt="">`:'🙂'}return AVS.some(a=>a[0]===av)?av:'🙂'}
 // ---- tema: warna meja & belakang kartu, terbuka per level, hanya tampilan di HP sendiri ----
-const TBL=[['green','Hijau',1,'#0f5a3a','#0a3d28','#177a50'],['red','Marun',3,'#6a1420','#450c15','#8a1e2c'],['blue','Biru',6,'#123a6b','#0b2547','#1b5294'],['purple','Ungu',9,'#3d1a63','#260f40','#55248a'],['black','Hitam',12,'#1d1d22','#0f0f12','#2e2e36'],['royal','Royal',0,'#12306a','#0a1d45','#1f4a9a'],['velvet','Beludru',0,'#74102c','#470818','#9a1c40'],['midnight','Tengah Malam',0,'#161b3d','#0a0d22','#2a3370'],['jade','Giok',0,'#0c6a5c','#06433a','#16917e']];
-const CBK=[['red','Merah',1],['blue','Biru',2],['gold','Emas',5],['black','Hitam',8],['diamond','Wajik',11],['dragon','Naga',0],['neon','Neon',0],['galaxy','Galaksi',0],['royal','Kerajaan',0]];
+const TBL=[['green','Hijau',1,'#0f5a3a','#0a3d28','#177a50'],['red','Marun',3,'#6a1420','#450c15','#8a1e2c'],['blue','Biru',6,'#123a6b','#0b2547','#1b5294'],['purple','Ungu',9,'#3d1a63','#260f40','#55248a'],['black','Hitam',12,'#1d1d22','#0f0f12','#2e2e36'],['royal','Royal',0,'#12306a','#0a1d45','#1f4a9a'],['velvet','Beludru',0,'#74102c','#470818','#9a1c40'],['midnight','Tengah Malam',0,'#161b3d','#0a0d22','#2a3370'],['jade','Giok',0,'#0c6a5c','#06433a','#16917e'],['sunset','Senja',0,'#8a3a1c','#4a1630','#d0662a'],['abyss','Samudra',0,'#0d3f5a','#06202f','#1a6f8f']];
+const CBK=[['red','Merah',1],['blue','Biru',2],['gold','Emas',5],['black','Hitam',8],['diamond','Wajik',11],['dragon','Naga',0],['neon','Neon',0],['galaxy','Galaksi',0],['royal','Kerajaan',0],['batik','Batik',0],['aurora','Aurora',0]];
 // ---------- TOKO ----------
 // Item kosmetik dibeli pakai chip ONLINE + syarat level. Tidak ada yang bisa dibeli pakai uang sungguhan.
 // [jenis, id, nama, level minimal, harga chip]
 const SHOP=[['fr','fire','Api',5,5000],['fr','neon','Neon',8,15000],['fr','bolt','Petir',12,40000],['fr','shine','Emas Berkilau',15,100000],['fr','crown','Mahkota',20,250000],
-  ['tbl','royal','Royal',6,8000],['tbl','velvet','Beludru',10,20000],['tbl','midnight','Tengah Malam',14,50000],['tbl','jade','Giok',18,120000],
-  ['cb','dragon','Naga',7,10000],['cb','neon','Neon',11,25000],['cb','galaxy','Galaksi',16,75000],['cb','royal','Kerajaan',22,200000],
+  ['tbl','royal','Royal',6,8000],['tbl','velvet','Beludru',10,20000],['tbl','midnight','Tengah Malam',14,50000],['tbl','jade','Giok',18,120000],['tbl','sunset','Senja',5,75000],['tbl','abyss','Samudra',9,150000],
+  ['cb','dragon','Naga',7,10000],['cb','neon','Neon',11,25000],['cb','galaxy','Galaksi',16,75000],['cb','royal','Kerajaan',22,200000],['cb','batik','Batik',6,90000],['cb','aurora','Aurora',12,175000],
   ['fx','spark','Kilau',4,5000],['fx','fire','Api',9,20000],['fx','ice','Es',13,40000],['fx','confetti','Konfeti',15,60000],['fx','bolt','Petir',17,80000],
   ['fx','goldrain','Hujan Emas',18,120000],['fx','dragon','Naga',22,250000],['fx','blackhole','Lubang Hitam',24,350000],['fx','meteor','Meteor',26,500000]];
 // bingkai pencapaian chip online (tidak dijual) + bingkai Supporter (dipasang manual oleh developer lewat supporters/<uid>)

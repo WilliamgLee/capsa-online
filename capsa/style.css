@@ -814,3 +814,9 @@ a.btn{text-decoration:none;display:inline-flex;justify-content:center;align-item
 /* panel admin */
 .admlist{display:flex;flex-wrap:wrap;gap:6px}.admlist .btn{min-height:36px;padding:0 12px;font-size:14px}
 .admhist>div{align-items:flex-start}.admhist span small{display:block}
+
+/* kosmetik khusus Nocta (Des 2026) */
+.tbl-sunset{background:radial-gradient(ellipse at 50% 30%,#d0662a,#8a3a1c 50%,#4a1630)}.tbl-abyss{background:radial-gradient(ellipse at 50% 30%,#1a6f8f,#0d3f5a 50%,#06202f)}
+.cb-batik{--cbbg:radial-gradient(circle at 50% 50%,#e8b931 0 12%,transparent 13%) 0 0/12px 12px,radial-gradient(circle at 0 0,#7a3b12 0 22%,transparent 23%) 0 0/12px 12px,radial-gradient(circle at 100% 100%,#7a3b12 0 22%,transparent 23%) 0 0/12px 12px,#3b1a08;--cbbd:#e8b931}
+.cb-aurora{--cbbg:linear-gradient(160deg,transparent 30%,#3df2a8aa 45%,transparent 60%),linear-gradient(200deg,transparent 35%,#7b6bff99 50%,transparent 68%),linear-gradient(180deg,#071a2e,#02060f);--cbbd:#8ff5d0}
+.sitem .cbprev{display:inline-block}.sitem .cbprev .card{margin:0;display:block;animation:none}
