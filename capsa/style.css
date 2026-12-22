@@ -820,3 +820,7 @@ a.btn{text-decoration:none;display:inline-flex;justify-content:center;align-item
 .cb-batik{--cbbg:radial-gradient(circle at 50% 50%,#e8b931 0 12%,transparent 13%) 0 0/12px 12px,radial-gradient(circle at 0 0,#7a3b12 0 22%,transparent 23%) 0 0/12px 12px,radial-gradient(circle at 100% 100%,#7a3b12 0 22%,transparent 23%) 0 0/12px 12px,#3b1a08;--cbbd:#e8b931}
 .cb-aurora{--cbbg:linear-gradient(160deg,transparent 30%,#3df2a8aa 45%,transparent 60%),linear-gradient(200deg,transparent 35%,#7b6bff99 50%,transparent 68%),linear-gradient(180deg,#071a2e,#02060f);--cbbd:#8ff5d0}
 .sitem .cbprev{display:inline-block}.sitem .cbprev .card{margin:0;display:block;animation:none}
+
+/* lapisan avatar bingkai bentuk (ganti foreignObject, aman di Safari) */
+.svgclip{position:absolute;left:-22%;top:-22%;width:144%;height:144%;container-type:inline-size;pointer-events:none}
+.svgclip .svgav{pointer-events:auto}

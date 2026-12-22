@@ -186,7 +186,10 @@ let shopTab='fr',shopAsk='';
 // Avatar dengan bingkai: bingkai bentuk (SVG) membungkus avatar lewat clipPath; bingkai lama pakai kelas CSS fr-*.
 function avSpan(fr,inner,cls){const d=fr&&SVGFR[fr];cls=cls?' '+cls:'';
   if(!d)return `<span class="av${fr?' fr-'+fr:''}${cls}">${inner}</span>`;const [x,y,w,h]=d.ab;
-  return `<span class="av svgfr${cls}"><svg viewBox="0 0 200 200" aria-hidden="true"><defs>${d.defs}<clipPath id="cl-${fr}">${d.clip}</clipPath></defs>${d.deco}<foreignObject x="0" y="0" width="200" height="200" clip-path="url(#cl-${fr})"><div xmlns="http://www.w3.org/1999/xhtml" class="svgav" style="left:${x/2}%;top:${y/2}%;width:${w/2}%;height:${h/2}%;font-size:${Math.round(Math.min(w,h)*.62)}px">${inner}</div></foreignObject></svg></span>`}
+  // Avatar TIDAK pakai <foreignObject>: Safari (iPhone) tidak mengecilkan isinya sesuai SVG -> emoji jadi raksasa.
+  // Jadi: SVG cuma gambar bingkai; avatar = lapisan HTML seukuran kotak SVG, dipotong clipPath versi 0..1 (objectBoundingBox).
+  const fs=(Math.min(w,h)*.31).toFixed(1);
+  return `<span class="av svgfr${cls}"><svg viewBox="0 0 200 200" aria-hidden="true"><defs>${d.defs}<clipPath id="clh-${fr}" clipPathUnits="objectBoundingBox" transform="scale(.005)">${d.clip}</clipPath></defs>${d.deco}</svg><span class="svgclip" style="clip-path:url(#clh-${fr});-webkit-clip-path:url(#clh-${fr})"><span class="svgav" style="left:${x/2}%;top:${y/2}%;width:${w/2}%;height:${h/2}%;font-size:${fs}cqw">${inner}</span></span></span>`}
 function renderShop(){if(!$('shopGrid'))return;$('shopBank').textContent=fmt(S.on);$('shopLvl').textContent=S.level;
   document.querySelectorAll('#shopTabs [data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===shopTab));
   $('shopNoc').textContent=N.n==null?'–':fmt(N.n);
