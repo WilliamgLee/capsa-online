@@ -824,3 +824,9 @@ a.btn{text-decoration:none;display:inline-flex;justify-content:center;align-item
 /* lapisan avatar bingkai bentuk (ganti foreignObject, aman di Safari) */
 .svgclip{position:absolute;left:-22%;top:-22%;width:144%;height:144%;container-type:inline-size;pointer-events:none}
 .svgclip .svgav{pointer-events:auto}
+
+/* pesan penuh (akun dibuka di tempat lain / data gagal dimuat) + ganti password */
+.gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:#020605e6}.gate[hidden]{display:none}
+.gate .panel{max-width:360px;width:100%;margin:0;background:#0b1f17}.gate h2{margin:0 0 8px}.gate p{margin:0 0 16px;line-height:1.5}.gate .btn{width:100%}
+#pwBox summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.pwf{display:grid;gap:8px;margin-top:6px}.pwf label{font-weight:600;font-size:14px}.pwf input{min-height:46px;padding:0 14px;border-radius:12px;border:1px solid #ffffff2e;background:#0d2a1f;color:inherit;font:inherit;font-size:16px;width:100%;box-sizing:border-box}

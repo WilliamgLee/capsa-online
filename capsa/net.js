@@ -107,15 +107,21 @@
         if (!a || a.h !== await hash(name.toLowerCase() + ':' + pw)) throw err('auth/invalid-credential');
         setMe({ uid: a.uid, name: a.name });
       },
+      async changePw(o, n) {
+        const a = accts(), k = me.name.toLowerCase();
+        if (!a[k] || a[k].h !== await hash(k + ':' + o)) throw err('auth/invalid-credential');
+        a[k].h = await hash(k + ':' + n); localStorage.setItem(AK, JSON.stringify(a));
+      },
       async signOut() { setMe(null); }
     };
     return {
       kind: 'local', auth,
       now: () => Date.now(),
       get: p => ready.then(() => fromFb(getAt(p))),
-      last: (p, n) => ready.then(() => { const v = fromFb(getAt(p)) || {}; const ks = Object.keys(v).sort().slice(-n); const o = {}; ks.forEach(k => o[k] = v[k]); return o; }),
+      last: (p, n) => ready.then(() => Object.fromEntries(Object.entries(fromFb(getAt(p)) || {}).sort((a, b) => a[1].t - b[1].t).slice(-n))),
+      before: (p, c, v, n) => ready.then(() => Object.fromEntries(Object.entries(fromFb(getAt(p)) || {}).filter(e => e[1][c] <= v).slice(0, n))),
       set: (p, v) => { write([[p, v]]); return Promise.resolve(); },
-      update: (p, o) => { write(Object.entries(o).map(([k, v]) => [p + '/' + k, v])); return Promise.resolve(); },
+      update: (p, o) => { write(Object.entries(o).map(([k, v]) => [p ? p + '/' + k : k, v])); return Promise.resolve(); },
       remove: p => { write([[p, null]]); return Promise.resolve(); },
       push: (p, v) => { const k = pushId(); write([[p + '/' + k, v]]); return k; },
       add: async (p, v) => { const k = pushId(); write([[p + '/' + k, v]]); return k; },
@@ -175,6 +181,11 @@
         authSubs.forEach(f => f(cur));
       },
       async signIn(name, pw) { await U.signInWithEmailAndPassword(fa, emailOf(name), pw); },
+      async changePw(o, n) { // Firebase minta password lama dulu (bukti ini benar pemiliknya)
+        const u = fa.currentUser;
+        await U.reauthenticateWithCredential(u, U.EmailAuthProvider.credential(u.email, o));
+        await U.updatePassword(u, n);
+      },
       signOut: () => U.signOut(fa),
       token: () => fa.currentUser ? fa.currentUser.getIdToken() : Promise.resolve(null)
     };
@@ -187,7 +198,8 @@
       kind: 'firebase', auth,
       now: () => Date.now() + off, // jam server, supaya batas waktu sama di semua HP
       get: p => D.get(R(p)).then(s => s.val()),
-      last: (p, n) => D.get(D.query(R(p), D.limitToLast(n))).then(s => s.val()), // n data terakhir (kunci push urut waktu)
+      last: (p, n) => D.get(D.query(R(p), D.orderByChild('t'), D.limitToLast(n))).then(s => s.val()), // n data terakhir menurut waktu
+      before: (p, c, v, n) => D.get(D.query(R(p), D.orderByChild(c), D.endAt(v), D.limitToFirst(n))).then(s => s.val()),
       set: (p, v) => D.set(R(p), clean(v)),
       update: (p, o) => { const c = {}; for (const k in o) c[k] = clean(o[k]); return D.update(R(p), c); },
       remove: p => D.remove(R(p)),
@@ -218,7 +230,13 @@
     },
     init() {
       if (!inst) inst = (this.configured() ? Fire(window.FIREBASE_CONFIG) : Promise.resolve(Local()))
-        .catch(e => { console.warn('Firebase gagal dimuat, pakai mode lokal', e); const l = Local(); l.failed = String(e && e.message || e); return l; });
+        .catch(e => { console.warn('Firebase gagal dimuat, pakai mode lokal', e); const l = Local(); l.failed = String(e && e.message || e);
+          // di web asli jangan pura-pura jadi "server lokal": login ditolak dengan pesan jelas
+          if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+            const no = async () => { const x = new Error('net/down'); x.code = 'net/down'; throw x; };
+            Object.assign(l.auth, { user: () => null, onChange: cb => { setTimeout(() => cb(null), 0); }, signUp: no, signIn: no, changePw: no });
+          }
+          return l; });
       return inst;
     }
   };

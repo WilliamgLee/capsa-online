@@ -330,6 +330,7 @@
 </main>
 </div>
 <!-- Panel menu: muncul saat tombol navbar diklik (lembar bawah di HP, kotak tengah di laptop) -->
+<div class="gate" id="gate" role="alertdialog" aria-modal="true" aria-labelledby="gateH" aria-describedby="gateT" hidden><div class="panel"><h2 id="gateH"></h2><p id="gateT"></p><button type="button" class="btn gold" id="gateB"></button></div></div>
 <div class="sheetbg" id="sheetBg" hidden></div>
 <aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
   <div class="sheethead"><h2 id="sheetTitle">Menu</h2><button class="btn ghost iconbtn" id="sheetClose" aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
@@ -339,6 +340,16 @@
       <p class="note" id="accNote" style="text-align:left;margin:0 0 10px"></p>
       <button class="btn ghost" id="accBtn" style="width:100%"></button>
       <button class="btn gold" id="admBtn" style="width:100%;margin-top:8px" hidden>Panel admin</button>
+    </div>
+    <div class="panel" id="pwBox" hidden>
+      <details><summary>Ganti password</summary>
+      <form id="pwF" class="pwf">
+        <label for="pwOld">Password lama</label><input id="pwOld" type="password" autocomplete="current-password" required>
+        <label for="pwNew">Password baru</label><input id="pwNew" type="password" autocomplete="new-password" minlength="6" required>
+        <label for="pwNew2">Ulangi password baru</label><input id="pwNew2" type="password" autocomplete="new-password" minlength="6" required>
+        <button class="btn gold" id="pwGo" type="submit">Simpan password baru</button>
+        <p class="note" id="pwMsg" role="status" style="text-align:left;margin:0"></p>
+      </form></details>
     </div>
     <div class="panel">
       <h2>Suara</h2>
